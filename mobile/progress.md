@@ -142,3 +142,104 @@
 - File: `src/features/diagnosis/scanHelpers.ts`, `AnalysisResult.tsx`, `HistoryScreen.tsx`.
 - Kiểm tra: chạy `resultSummary` với 5 trạng thái đúng nội dung. Lint còn 6 lỗi + 1 cảnh báo như trước khi sửa. `tsc --noEmit` còn 7 lỗi ngoài phần sửa (`_layout.tsx` và các module chưa cài: expo-file-system, expo-print, expo-sharing, fflate). Chưa xem trên thiết bị.
 - # Vấn đề còn tồn tại: backend không lưu `diagnosis.status` nên Lịch sử chưa phân biệt được lần quét nghi ngờ; cần đổi backend/database (phải xin phép). Cần `npm install` để hết lỗi thiếu module.
+
+## 2026-11-30 — Design tokens Modern AgriTech và Bottom Navigation
+- Công việc: Đổi bảng màu, thêm token spacing/bo góc/đổ bóng; chuẩn hoá chữ cho các style dùng chung (tiêu đề trang, section, card, nhãn, badge, KPI); nút/ô nhập chính cao 48, bo 12; thẻ bo 14–16, viền 1px, elevation 1. Tab Bar mới cao 62 (cộng safe area), nút Quét 50x50 nhô 12; vùng cuộn có Tab Bar chừa đáy 95. Đưa Tab Bar ra ngoài KeyboardAvoidingView ở Screen và FarmPage. Giữ nguyên logic điều hướng.
+- Quyết định: Nhãn tab chưa chọn dùng #4B5563 (#9CA3AF quá nhạt cho chữ 11px); chữ trên nền cảnh báo dùng #92400E.
+- File: `src/constants/theme.ts` (mới), `src/styles/app.scss`, `src/styles/generated/styles.ts`, `BottomNavigation.tsx`, `Screen.tsx`, `FarmUI.tsx`, `authTheme.ts`, `app/_layout.tsx`, `app/farms/_layout.tsx`, các file TSX/TS có mã màu cũ.
+- Kiểm tra: `npm run check` còn 1 lỗi có sẵn (`translucent` ở `_layout.tsx`); lint 0 lỗi, 1 cảnh báo có sẵn; `node --test scripts/*.test.mjs` 58/61 đạt, 3 test HTTP cần chạy qua `backend/checks/mobile_http.py` (chưa chạy).
+- # Vấn đề còn tồn tại: Chưa kiểm tra trực quan trên thiết bị/emulator. Cỡ chữ, padding và card lồng nhau trong style riêng của từng màn hình chưa chỉnh (giai đoạn tiếp theo). Màu biểu đồ báo cáo và file PDF giữ nguyên.
+
+## 2026-11-30 — Thiết kế lại Trang chủ
+- Công việc: Header gọn (bỏ lời chào), thẻ chọn ruộng ngang ảnh 64x64, 4 thao tác nhanh không khung, banner cảnh báo mảnh, lưới IoT 2x2 nền trắng với thanh 4px, banner dự báo 72 giờ. Giữ nguyên state, hook dữ liệu, điều hướng và testID.
+- Thay đổi hiển thị: Badge "Trực tuyến" chỉ hiện khi số đo mới trong 5 phút, còn lại là "Ngoại tuyến" (API không có cờ trạng thái thiết bị). Nội dung cảnh báo chi tiết và mã ESP32 chuyển vào bảng cảm biến. Thẻ ruộng không còn hiện địa chỉ. Chấm đỏ ở chuông dựa trên cảnh báo của ruộng đang chọn, không phải số thông báo chưa đọc.
+- File: `DashboardScreen.tsx`, `dashboard/components/HomeUI.tsx`, `app.scss`, `styles.ts`.
+- Kiểm tra: `npm run check` còn 1 lỗi có sẵn; lint còn 1 cảnh báo có sẵn; test 58/61, 3 test HTTP cần runner backend.
+- # Vấn đề còn tồn tại: Chưa kiểm tra trực quan trên thiết bị/emulator.
+
+## 2026-11-30 — Thiết kế lại Danh sách và Chi tiết dự báo
+- Công việc: Header "Dự báo mùa vụ" kèm dòng tóm tắt; bỏ khung xám quanh nông trại; thẻ ruộng mới với 4 chỉ số trên một hàng. Chi tiết: hero viền theo mức nguy cơ có vòng tròn mức độ, ô số đo dùng chung với Trang chủ, khoảng cách 12px, khuyến nghị dạng checklist có nút "Mở Khám lúa AI".
+- Sửa lỗi: Trang chi tiết trắng khi ruộng chưa có số đo ESP32; nay hiện trạng thái chờ.
+- Nội dung: Không hiển thị tỷ lệ % nguy cơ vì không có dữ liệu xác suất; điểm mô hình (đường API) ghi là "điểm". Tên bệnh và mô tả vết đạo ôn theo `alert.disease` của cảnh báo. Bỏ ghi chú "mưa tích lũy 24 giờ" vì ESP32 không đo mưa.
+- File: `ForecastListScreen.tsx`, `ForecastDetailContent.tsx`, `PreviewForecastDetail.tsx`, `ForecastDetailUI.tsx`, `riskLevel.ts` (mới), `AppHeader.tsx` (thêm `subtitle`), `app.scss`, `styles.ts`.
+- Kiểm tra: `npm run check` còn 1 lỗi có sẵn; lint còn 1 cảnh báo có sẵn; test 58/61, 3 test HTTP cần runner backend.
+- # Vấn đề còn tồn tại: Chưa kiểm tra trực quan trên thiết bị/emulator. `PlotForecastScreen` và lịch sử dự báo chỉ hưởng style mới. `IOT_PREVIEW_ENABLED` vẫn bật.
+
+## 2026-11-30 — Thiết kế lại Khám lúa AI và Báo cáo thống kê
+- Khám lúa: khung ngắm cao 220 (viền nét đứt, 4 góc), 2 nút cao 46, 3 mẹo dạng pill cao 32, thẻ "Kết quả AI" có trạng thái chờ; kết quả có độ tin cậy và thanh mức độ, khung lưu ý vàng nhạt.
+- Báo cáo: bộ lọc Ruộng/Kỳ trên 1 hàng; segmented control 4 chỉ số, 1 biểu đồ kèm trung bình/cao nhất/thấp nhất; thẻ AI và thẻ xem trước gọn lại (bỏ bản thu nhỏ trang giấy và danh sách giờ quét, vẫn còn trong bản xem 2 trang); nút Xuất PDF cố định trên Tab Bar.
+- Ghi chú dữ liệu: nguồn báo cáo `preview` chỉ có số đo mới nhất là thật, các ngày trước được mô phỏng; thẻ quan trắc hiện cảnh báo này.
+- File: `DiagnosisScreen.tsx`, `ScanUI.tsx`, `AnalysisResult.tsx`, `ReportsScreen.tsx`, `ReportCharts.tsx`, `reportModel.ts` (thêm hàm thống kê), `ProfileUI.tsx` (thêm `footer`), `scripts/reports.test.mjs`, `app.scss`, `styles.ts`.
+- Kiểm tra: `npm run check` còn 1 lỗi có sẵn; lint còn 1 cảnh báo có sẵn; test 59/62 (thêm 1 test mới đạt), 3 test HTTP cần runner backend.
+- # Vấn đề còn tồn tại: Chưa kiểm tra trực quan trên thiết bị/emulator. Lịch sử quét và chi tiết lần quét dùng chung style nên đổi cỡ chữ/khoảng cách theo.
+
+## 2026-11-30 — Nông trại, Đăng nhập/Đăng ký và Tài khoản
+- Nông trại: chuẩn hoá cỡ chữ/khoảng đệm; dữ liệu mẫu demo đổi sang "Nông trại Hòa Khánh", "Ruộng bậc thang 01/02", "Vụ Đông Xuân 2026" (demo luôn ở ngày 25/90). Dữ liệu tài khoản thật không đổi.
+- Thẻ mùa vụ: tag giống lúa (đọc từ `cultivation-profile`, thiếu thì ghi "Lúa"), trạng thái, ngày x/y và thanh tiến độ. Không có ngày kết thúc thì không vẽ thanh.
+- Đăng nhập/Đăng ký/Quên mật khẩu: header #12332B cao 180 bo đáy 24 (logo, AEGIS, khẩu hiệu), form đặt trực tiếp trên nền, input 46, dòng chuyển trang 1 hàng; status bar chữ sáng khi đang ở các màn này.
+- Tài khoản: thẻ định danh padding 16, gộp menu thành 1 danh sách, icon 36.
+- File: `FarmScreens.tsx`, `FarmWorkspace.tsx`, `farms/client.ts` (thêm `riceVariety`, chỉ đọc), `seasonProgress.ts` (mới), `dashboard/mock.ts`, `AlertsScreen.tsx`, `AuthLayout.tsx`, `LoginScreen.tsx`, `RegisterScreen.tsx`, `ForgotPasswordScreen.tsx`, `ProfileScreen.tsx`, `app.scss`, `styles.ts`, `scripts/season-progress.test.mjs` (mới).
+- Kiểm tra: `npm run check` còn 1 lỗi có sẵn; lint còn 1 cảnh báo có sẵn; test 61/64, 3 test HTTP cần runner backend.
+- # Vấn đề còn tồn tại: Chưa kiểm tra trực quan trên thiết bị/emulator. Chi tiết ruộng gọi thêm 1 request hồ sơ cho mỗi mùa vụ. Thông báo, form thêm/sửa, hồ sơ cá nhân và lịch sử quét chủ yếu hưởng style chung.
+
+## 2026-11-30 — Giới hạn 500 dòng mỗi file
+- Kiểm tra: code viết tay TS/TSX/JS đều dưới 500 dòng (lớn nhất `FarmForms.tsx`, 217 dòng). Vượt giới hạn: `app.scss` (780) và `generated/styles.ts` (5725, tự sinh).
+- Công việc: tách SCSS thành `_tokens` và 10 file theo tính năng; `build-styles.mjs` sinh mỗi file một module (1 style mỗi dòng), `styles.ts` chỉ gộp; build báo lỗi nếu trùng tên class.
+- File: `src/styles/*.scss`, `src/styles/generated/*`, `scripts/build-styles.mjs`, `README.md`.
+- Kiểm tra: 711 style trước và sau giống hệt nhau; file lớn nhất sau tách 131 dòng; `npm run check` còn 1 lỗi có sẵn; lint còn 1 cảnh báo có sẵn; test 61/64, 3 test HTTP cần runner backend.
+- # Vấn đề còn tồn tại: nhiều file TSX có dòng rất dài nên số dòng thấp hơn so với khi format chuẩn; chưa đo được vì lệnh chạy Prettier tải ngoài bị chặn.
+
+## 2026-11-30 — Format code bằng Prettier
+- Công việc: thêm Prettier 3.6.2 (dev dependency), `.prettierrc.json`, `.prettierignore`, lệnh `npm run format`; format TS/TSX/JS/SCSS; tách thêm SCSS (`farmControls`, `scanHistory`, `forecastDetail`, `forecastHero`, `homeSheet`); file style tự sinh xuống dòng đầy đủ và tự chia phần.
+- Dọn dẹp: từng xoá thử 5 file không dùng và 81 style, sau đó **khôi phục toàn bộ** theo yêu cầu; không xoá gì.
+- Kiểm tra: 126 file code giữ nguyên cây cú pháp (đã gộp chữ JSX liền nhau); 711 style giống hệt; không file nào quá 500 dòng; Prettier check đạt; `npm run check` còn 1 lỗi có sẵn; lint còn 1 cảnh báo có sẵn; test 61/64, 3 test HTTP cần runner backend.
+- # Vấn đề còn tồn tại: chưa kiểm tra trực quan trên thiết bị/emulator; chưa commit.
+
+## 2026-12-01 — Sửa, kết thúc mùa vụ và chọn tên mùa vụ
+
+- Công việc: Chọn tên mùa vụ từ danh sách 6 vụ (mùa cũ giữ được tên cũ); thêm sửa mùa vụ và kết thúc mùa vụ (có hộp xác nhận); chặn thêm mùa mới khi ruộng còn mùa chưa kết thúc (chặn cả ở Backend). Backend (theo yêu cầu): thêm `PUT /api/farm/seasons/<id>`, `POST /api/farm/seasons/<id>/end`, trả thêm `status`, `actual_end_date`. MySQL dùng cột có sẵn, không migration; SQLite thêm migration 9.
+- Các file đã chỉnh sửa: `src/features/farms/{client.ts,seasonProgress.ts,FarmWorkspace.tsx,useFarmData.ts,FarmForms.tsx,FarmScreens.tsx,components/FarmUI.tsx}`, `src/app/farms/[farmId]/plots/[plotId]/seasons/[seasonId]/edit.tsx`, `src/styles/_farm.scss` và style sinh lại, `scripts/{season-progress,farm-http}.test.mjs`; `../backend/app/{farm.py,migrations.py,repositories/mysql.py,repositories/sqlite.py}`, `../backend/checks/{test_farm,test_farm_hierarchy,test_observability,test_mobile_filters,test_mysql_core}.py`.
+- Kết quả kiểm tra: `npm run lint` 0 lỗi, 1 cảnh báo có sẵn; `tsc` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. `backend/checks/mobile_http.py` đạt 3/3. Test mùa vụ mới đạt trên SQLite và MySQL tạm. Bộ test Backend giữ nguyên 34 fail + 2 error có từ trước khi sửa.
+- Vấn đề còn tồn tại: Chưa bấm thử giao diện mới trên thiết bị. Danh sách tên vụ chỉ ràng buộc ở app, Backend vẫn nhận tên tự do. Không mở lại được mùa đã kết thúc.
+
+## 2026-12-01 — Gọn nút mùa vụ, khóa mùa đã kết thúc, xóa mùa, tên vụ dạng dropdown
+
+- Công việc: Nút trên thẻ mùa vụ dạng nhỏ (mùa đang mở: Sửa, Kết thúc; mùa đã kết thúc: Xóa); Hủy/Lưu cùng một hàng; tên mùa vụ là ô đổ xuống, chọn xong thu lại. Mùa đã kết thúc không sửa được (app và Backend). Thêm `DELETE /api/farm/seasons/<id>` theo kiểu xóa mềm: ẩn khỏi app nông dân, giữ thiết bị/dự báo liên quan. MySQL migration 015 (cột `crop_cycles.deleted_at`), đã backup tại `D:/demoAEGIS/aegis-backups/truoc-migration-015` trước khi áp dụng; SQLite migration 10.
+- Kết quả kiểm tra: lint 0 lỗi, 1 cảnh báo có sẵn; `tsc` còn 1 lỗi có sẵn; `mobile_http.py` 3/3; test MySQL tạm chỉ còn 1 lỗi cũ về dữ liệu ruộng. Toàn bộ test Backend trên SQLite còn 2 error do thiếu `FM02_PYTHON` và lỗi test lọc đã sửa (chạy lại đạt 6/6).
+- Lưu ý: test pilot mặc định ghi vào MySQL đang cấu hình; khi chạy test đặt `AEGIS_STORAGE_BACKEND=sqlite`. Các lần chạy toàn bộ test ngày 30/11–01/12 đã tạo khoảng 70 pilot store trong database `aegis`, chưa dọn.
+- # Vấn đề còn tồn tại: Chưa bấm thử các thao tác trên thiết bị. Ruộng từng có mùa vụ (kể cả đã xóa) không xóa được. Tài liệu API chưa cập nhật.
+
+## 2026-12-01 — Gọn nút mùa vụ, khóa sửa và cho xóa mùa đã kết thúc, tên vụ dạng danh sách đổ xuống
+
+- Công việc: Thẻ mùa vụ dùng nút nhỏ (mùa đang mở: Sửa, Kết thúc; mùa đã kết thúc: Xóa); form và hộp xác nhận xếp nút một hàng; tên mùa vụ là danh sách đổ xuống, chọn xong tự thu gọn. Backend: chặn sửa mùa đã kết thúc, thêm `DELETE /api/farm/seasons/<id>` (xóa mềm, giữ thiết bị và dữ liệu liên quan). Migration MySQL 015 (cột `crop_cycles.deleted_at`), SQLite migration 10.
+- Các file đã chỉnh sửa: `src/features/farms/{client.ts,FarmWorkspace.tsx,FarmForms.tsx,FarmScreens.tsx,components/FarmUI.tsx}`, `src/styles/_farm.scss` và style sinh lại, `scripts/farm-http.test.mjs`; `../backend/database/mysql/015_season_soft_delete.sql`, `../backend/app/{farm.py,migrations.py,repositories/mysql.py,repositories/sqlite.py}`, các test trong `../backend/checks`.
+- Kết quả kiểm tra: lint 0 lỗi, 1 cảnh báo có sẵn; `tsc` còn 1 lỗi có sẵn; `mobile_http.py` 3/3. Backend với `AEGIS_STORAGE_BACKEND=sqlite`: 422 test, còn 2 error do thiếu `FM02_PYTHON` (lỗi lọc test đã sửa và chạy lại 6/6). MySQL tạm: 57 test, 1 fail có sẵn ở dữ liệu ruộng.
+- Vấn đề còn tồn tại: Chưa bấm thử trên thiết bị. Ruộng từng có mùa vụ (kể cả đã xóa) vẫn không xóa được. Chạy test backend mặc định sẽ ghi bảng `p_…` vào MySQL thật.
+
+## 2026-12-01 — Xóa được dấu "/" khi nhập ngày mùa vụ
+
+- Công việc: Ô ngày bắt đầu/kết thúc chỉ tự thêm "/" khi đang gõ; khi xóa thì xóa liên tiếp qua dấu "/".
+- File đã chỉnh sửa: `src/features/farms/FarmForms.tsx`.
+- Kết quả kiểm tra: Không chạy lint/typecheck theo yêu cầu người dùng.
+- # Vấn đề còn tồn tại: Chưa thử trên thiết bị.
+
+## 2026-12-01 — Thông báo dùng cảnh báo thật
+
+- Công việc: Bỏ toàn bộ thông báo mẫu; màn Thông báo đọc `/api/alerts` (nguy cơ bệnh từ số đo IoT, ngưỡng, mất kết nối). Bấm thông báo thì đánh dấu đã đọc (lưu database) rồi mở trang chi tiết dự báo của ruộng. Chấm đỏ trên chuông theo số chưa đọc. Backend (đã được đồng ý): tạo cảnh báo `device_offline` khi thiết bị đã gán im lặng quá 5 phút, mỗi lần mất kết nối một cảnh báo; không migration.
+- Các file đã chỉnh sửa: `../backend/app/{iot_alerts.py,alerts_api.py}`; `src/features/forecast-notifications/{client.ts,ForecastNotificationsScreen.tsx,NotificationCard.tsx,useUnreadAlerts.ts}`; `src/features/dashboard/DashboardScreen.tsx`.
+- Kết quả kiểm tra: Không chạy test/lint/typecheck theo yêu cầu người dùng. Chỉ chạy thử câu SELECT thiết bị (chỉ đọc) và khởi động lại Backend.
+- # Vấn đề còn tồn tại: Chưa thử trên thiết bị. Cảnh báo mất kết nối chỉ được tạo khi app tải thông báo, không gửi push. MQTT đang tắt.
+
+## 2026-12-01 — Rút gọn trạng thái trống của trang Thông báo
+
+- Công việc: Khi không có thông báo chỉ hiện biểu tượng chuông và "Chưa có thông báo"; ẩn dòng lưu ý khi danh sách trống.
+- File đã chỉnh sửa: `src/features/forecast-notifications/ForecastNotificationsScreen.tsx`.
+- Kết quả kiểm tra: Không chạy lint/typecheck theo yêu cầu người dùng.
+- # Vấn đề còn tồn tại: Chưa thử trên thiết bị.
+
+## 2026-12-01 — Build bản release và cài vào LDPlayer
+
+- Công việc: Build APK release x86_64 và cài vào LDPlayer (`emulator-5554`), chạy không cần Expo Go/Metro; nối cổng 5000 bằng `adb reverse`. Dùng `GRADLE_USER_HOME=D:\dev-cache\gradle` và dọn output native cũ (`android/{build,app/build,app/.cxx}`, `node_modules/**/android/{build,.cxx}`) để hết lỗi đường dẫn quá 260 ký tự.
+- Các file đã chỉnh sửa: `android/app/src/main/AndroidManifest.xml` (thêm `android:usesCleartextTraffic="true"`, đã được đồng ý; thư mục `android/` không được git theo dõi).
+- Kết quả kiểm tra: `BUILD SUCCESSFUL`, cài `Success`, app mở tới Trang chủ; gọi `/health` từ LDPlayer trả HTTP 200. Không chạy lint/typecheck theo yêu cầu người dùng.
+- # Vấn đề còn tồn tại: Chưa thử từng chức năng trên app. Chạy lại prebuild sẽ phải thêm lại thuộc tính cleartext. `scripts/run-android-emulator.ps1` vẫn dùng `.expo/gradle-home` nên có thể gặp lại lỗi đường dẫn dài.

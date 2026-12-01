@@ -2,10 +2,41 @@ import { request } from '../../services/api';
 
 export type FarmValues = { name: string; address: string; manager: string; notes: string };
 export type Farm = FarmValues & {
-  id: string; version: number; plot_count: number; area_ha: number; plots_without_area: number;
+  id: string;
+  version: number;
+  plot_count: number;
+  area_ha: number;
+  plots_without_area: number;
 };
-export type FarmPlot = { id: string; farm_id: string; name: string; location_text: string; area_ha: number | null };
-export type FarmSeason = { id: string; plot_id: string; name: string; start_date: string; end_date: string | null };
+export type FarmPlot = {
+  id: string;
+  farm_id: string;
+  name: string;
+  location_text: string;
+  area_ha: number | null;
+};
+// The season API has no variety; it comes from the cultivation profile. Demo seasons carry it inline.
+export type FarmSeason = {
+  id: string;
+  plot_id: string;
+  name: string;
+  start_date: string;
+  end_date: string | null;
+  status?: 'planned' | 'active' | 'completed' | 'cancelled';
+  actual_end_date?: string | null;
+  rice_variety?: string;
+};
+export const SEASON_NAMES = [
+  'Vụ Đông Xuân (Vụ Chiêm Xuân)',
+  'Vụ Hè Thu',
+  'Vụ Mùa',
+  'Vụ Thu Đông (Vụ 3 / Vụ Lúa chạy lũ)',
+  'Vụ Xuân Hè',
+  'Vụ Lúa Tôm (Lúa mùa ven biển)',
+];
+/** A plot accepts a new season only once every earlier one has been ended. */
+export const isOpenSeason = (season: Pick<FarmSeason, 'status'>) =>
+  season.status !== 'completed' && season.status !== 'cancelled';
 export type PlotValues = { name: string; location_text: string; area_ha: number | null };
 export type SeasonValues = { name: string; start_date: string; end_date?: string };
 type Page<T> = { items: T[]; pagination: { page: number; has_next: boolean } };
@@ -13,8 +44,15 @@ type Page<T> = { items: T[]; pagination: { page: number; has_next: boolean } };
 async function all<T>(path: string, token: string): Promise<T[]> {
   const items: T[] = [];
   for (let page = 1; ; page++) {
-    const result = await request<Page<T>>(`${path}?page=${page}&page_size=100`, {}, token, 15000, 'Tải dữ liệu quá lâu. Vui lòng thử lại.');
-    if (result.pagination.page !== page || !Array.isArray(result.items)) throw new Error('Dữ liệu phân trang không hợp lệ.');
+    const result = await request<Page<T>>(
+      `${path}?page=${page}&page_size=100`,
+      {},
+      token,
+      15000,
+      'Tải dữ liệu quá lâu. Vui lòng thử lại.',
+    );
+    if (result.pagination.page !== page || !Array.isArray(result.items))
+      throw new Error('Dữ liệu phân trang không hợp lệ.');
     items.push(...result.items);
     if (!result.pagination.has_next) return items;
   }
@@ -23,24 +61,73 @@ const id = encodeURIComponent;
 export const farmClient = {
   farms: (token: string) => all<Farm>('/farm/farms', token),
   plots: (token: string, farmId: string) => all<FarmPlot>(`/farm/farms/${id(farmId)}/plots`, token),
-  seasons: (token: string, plotId: string) => all<FarmSeason>(`/farm/plots/${id(plotId)}/seasons`, token),
-  save: (token: string, values: FarmValues, farm?: Farm) => request<{ item: Farm }>(
-    farm ? `/farm/farms/${id(farm.id)}` : '/farm/farms',
-    { method: farm ? 'PUT' : 'POST', body: JSON.stringify({ ...values, ...(farm ? { version: farm.version } : {}) }) }, token),
-  remove: (token: string, farm: Farm) => request(`/farm/farms/${id(farm.id)}`,
-    { method: 'DELETE', body: JSON.stringify({ version: farm.version }) }, token),
-  createPlot: (token: string, farmId: string, values: PlotValues) => request<{ item: FarmPlot }>(
-    `/farm/farms/${id(farmId)}/plots`, { method: 'POST', body: JSON.stringify(values) }, token),
-  savePlot: (token: string, plotId: string, values: PlotValues) => request<{ item: Partial<FarmPlot> & Pick<FarmPlot, 'id' | 'name' | 'location_text'> }>(
-    `/farm/plots/${id(plotId)}`, { method: 'PUT', body: JSON.stringify(values) }, token),
-  removePlot: (token: string, plotId: string) => request(`/farm/plots/${id(plotId)}`,
-    { method: 'DELETE', body: JSON.stringify({}) }, token),
-  createSeason: (token: string, plotId: string, values: SeasonValues) => request<{ item: FarmSeason }>(
-    `/farm/plots/${id(plotId)}/seasons`, { method: 'POST', body: JSON.stringify(values) }, token),
+  seasons: (token: string, plotId: string) =>
+    all<FarmSeason>(`/farm/plots/${id(plotId)}/seasons`, token),
+  save: (token: string, values: FarmValues, farm?: Farm) =>
+    request<{ item: Farm }>(
+      farm ? `/farm/farms/${id(farm.id)}` : '/farm/farms',
+      {
+        method: farm ? 'PUT' : 'POST',
+        body: JSON.stringify({ ...values, ...(farm ? { version: farm.version } : {}) }),
+      },
+      token,
+    ),
+  remove: (token: string, farm: Farm) =>
+    request(
+      `/farm/farms/${id(farm.id)}`,
+      { method: 'DELETE', body: JSON.stringify({ version: farm.version }) },
+      token,
+    ),
+  createPlot: (token: string, farmId: string, values: PlotValues) =>
+    request<{ item: FarmPlot }>(
+      `/farm/farms/${id(farmId)}/plots`,
+      { method: 'POST', body: JSON.stringify(values) },
+      token,
+    ),
+  savePlot: (token: string, plotId: string, values: PlotValues) =>
+    request<{ item: Partial<FarmPlot> & Pick<FarmPlot, 'id' | 'name' | 'location_text'> }>(
+      `/farm/plots/${id(plotId)}`,
+      { method: 'PUT', body: JSON.stringify(values) },
+      token,
+    ),
+  removePlot: (token: string, plotId: string) =>
+    request(`/farm/plots/${id(plotId)}`, { method: 'DELETE', body: JSON.stringify({}) }, token),
+  riceVariety: async (token: string, seasonId: string): Promise<string | null> => {
+    const { item } = await request<{
+      item: { season_id: string; profile: { rice_variety?: unknown } } | null;
+    }>(`/farm/seasons/${id(seasonId)}/cultivation-profile`, {}, token);
+    const variety = item && item.season_id === seasonId ? item.profile?.rice_variety : null;
+    return typeof variety === 'string' && variety.trim() ? variety.trim() : null;
+  },
+  updateSeason: (token: string, seasonId: string, values: SeasonValues) =>
+    request<{ item: FarmSeason }>(
+      `/farm/seasons/${id(seasonId)}`,
+      { method: 'PUT', body: JSON.stringify(values) },
+      token,
+    ),
+  endSeason: (token: string, seasonId: string) =>
+    request<{ item: FarmSeason }>(
+      `/farm/seasons/${id(seasonId)}/end`,
+      { method: 'POST', body: JSON.stringify({}) },
+      token,
+    ),
+  removeSeason: (token: string, seasonId: string) =>
+    request(`/farm/seasons/${id(seasonId)}`, { method: 'DELETE', body: JSON.stringify({}) }, token),
+  createSeason: (token: string, plotId: string, values: SeasonValues) =>
+    request<{ item: FarmSeason }>(
+      `/farm/plots/${id(plotId)}/seasons`,
+      { method: 'POST', body: JSON.stringify(values) },
+      token,
+    ),
 };
 
 export function searchText(value: string) {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLocaleLowerCase('vi-VN').trim();
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLocaleLowerCase('vi-VN')
+    .trim();
 }
 
 export function validDay(value: string) {

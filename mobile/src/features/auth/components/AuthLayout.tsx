@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -8,9 +11,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors } from '../../../constants/theme';
 import { Icon } from '../../../components/Design';
-import type { IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
 import { authThemes, type AuthVariant } from '../authTheme';
 
@@ -20,25 +23,39 @@ type AuthLayoutProps = {
   description: string;
   children: ReactNode;
   onDemo?: () => void;
-  heroIcon?: IconName;
 };
 
-export function AuthLayout({ variant, title, description, children, onDemo, heroIcon = 'shield' }: AuthLayoutProps) {
+export function AuthLayout({ variant, title, description, children, onDemo }: AuthLayoutProps) {
   const theme = authThemes[variant];
-  const isLogin = variant === 'login';
+  const { top } = useSafeAreaInsets();
+  // Light status bar over the dark header; other screens keep the dark one.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
 
   function showHelp() {
     Alert.alert(
       'Hỗ trợ AEGIS',
       'Dùng email và mật khẩu để đăng nhập, hoặc chọn Đăng ký để tạo tài khoản. Nếu cần hỗ trợ, liên hệ nhóm dự án C1SE.21 tại Đại học Duy Tân.',
       onDemo
-        ? [{ text: 'Đóng', style: 'cancel' }, { text: 'Khám phá bản demo', onPress: onDemo }]
+        ? [
+            { text: 'Đóng', style: 'cancel' },
+            { text: 'Khám phá bản demo', onPress: onDemo },
+          ]
         : [{ text: 'Đóng' }],
     );
   }
 
   return (
-    <SafeAreaView style={[s.authPage, { backgroundColor: theme.background }]}>
+    <SafeAreaView
+      edges={['left', 'right', 'bottom']}
+      style={[s.authPage, { backgroundColor: theme.background }]}
+    >
+      {/* Stays put so the status bar always has a dark backdrop. */}
+      <View style={[s.authStatusBackdrop, { height: top }]} />
       <KeyboardAvoidingView
         style={s.authPageKeyboard}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -49,34 +66,38 @@ export function AuthLayout({ variant, title, description, children, onDemo, hero
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <View style={s.authPageColumn}>
-            <View style={[s.authPageHeader, isLogin && s.authLoginHeader]}>
-              <Text style={[s.authPageBrand, { color: theme.text }]}>AEGIS</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Hỗ trợ AEGIS"
-                accessibilityHint={onDemo ? 'Xem hướng dẫn hoặc khám phá bản demo' : 'Xem hướng dẫn tạo tài khoản'}
-                onPress={showHelp}
-                style={({ pressed }) => [s.authPageHelp, pressed && s.authPagePressed]}
-              >
-                <Icon name="help-circle" size={22} color={theme.text} />
-              </Pressable>
-            </View>
-
-            <View style={[s.authPageCard, s.authHero, isLogin && s.authLoginHero]}>
-              <View
+          <View style={s.authBanner}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Hỗ trợ AEGIS"
+              accessibilityHint={
+                onDemo ? 'Xem hướng dẫn hoặc khám phá bản demo' : 'Xem hướng dẫn tạo tài khoản'
+              }
+              onPress={showHelp}
+              style={({ pressed }) => [s.authBannerHelp, pressed && s.authPagePressed]}
+            >
+              <Icon name="help-circle" size={20} color={colors.textOnPrimary} />
+            </Pressable>
+            <View style={s.authBannerLogo}>
+              <Image
+                source={require('../../../../assets/icons/app-logo.png')}
+                style={s.authBannerLogoImage}
+                resizeMode="contain"
                 accessible={false}
-                importantForAccessibility="no-hide-descendants"
-                style={[s.authHeroIcon, isLogin && s.authLoginHeroIcon, { backgroundColor: theme.iconBackground }]}
-              >
-                <Icon name={heroIcon} size={30} color={theme.icon} />
-                {heroIcon === 'shield' && <View style={s.authHeroCheck}><Icon name="check" size={12} color={theme.icon} /></View>}
-              </View>
-              <Text accessibilityRole="header" style={[s.authHeroTitle, isLogin && s.authLoginHeroTitle, { color: theme.text }]}>
-                {title}
-              </Text>
-              <Text style={[s.authHeroDescription, { color: theme.muted }]}>{description}</Text>
+              />
             </View>
+            <Text maxFontSizeMultiplier={1.2} style={s.authBannerBrand}>
+              AEGIS
+            </Text>
+            <Text maxFontSizeMultiplier={1.2} style={s.authBannerSlogan}>
+              Chăm lúa chủ động, an tâm mùa vụ.
+            </Text>
+          </View>
+          <View style={s.authPageColumn}>
+            <Text accessibilityRole="header" style={s.authPageFormTitle}>
+              {title}
+            </Text>
+            <Text style={s.authPageFormDescription}>{description}</Text>
             {children}
           </View>
         </ScrollView>
@@ -85,7 +106,12 @@ export function AuthLayout({ variant, title, description, children, onDemo, hero
   );
 }
 
-export function AuthSubmitButton({ title, disabled, onPress, variant }: {
+export function AuthSubmitButton({
+  title,
+  disabled,
+  onPress,
+  variant,
+}: {
   title: string;
   disabled: boolean;
   onPress: () => void;

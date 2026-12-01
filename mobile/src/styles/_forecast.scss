@@ -1,0 +1,249 @@
+// Forecast list and forecast detail.
+@use 'tokens' as *;
+
+.forecastPage {
+  flex: 1;
+  background-color: $bg;
+}
+.forecastScroll {
+  flex-grow: 1;
+  padding: $spacePage;
+  padding-top: 4px;
+  padding-bottom: $tabBarInset;
+}
+.forecastColumn {
+  width: 100%;
+  max-width: 600px;
+  align-self: center;
+}
+.forecastHeader {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.forecastGrow {
+  flex: 1;
+  min-width: 0px;
+}
+.forecastEyebrow {
+  color: $accent;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 5px;
+}
+.forecastPageTitle {
+  color: $ink;
+  font-size: 21px;
+  line-height: 27px;
+  font-weight: 800;
+}
+.forecastSubtitle {
+  color: $muted;
+  font-size: 13px;
+  line-height: 21px;
+}
+.forecastRefresh {
+  width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $divider;
+}
+.forecastPressed {
+  opacity: 0.6;
+}
+.forecastFarm {
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.forecastFarmName {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.forecastFarmAddress {
+  color: $muted;
+  font-size: 12px;
+  font-weight: 500;
+}
+.forecastField {
+  background-color: $card;
+  border-radius: $radiusCardSmall;
+  padding: 14px;
+  gap: 12px;
+  border-width: 1px;
+  border-color: $divider;
+  box-shadow: $shadowSoft;
+  elevation: 1;
+}
+.forecastFieldPressed {
+  border-color: $accent;
+  background-color: $primaryTint;
+}
+.forecastFieldHeader {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+.forecastFieldName {
+  color: $ink;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.forecastFieldMeta {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.forecastRisk {
+  max-width: 55%;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.forecastRiskHigh {
+  background-color: $warnBg;
+}
+.forecastRiskLow {
+  background-color: $primaryTint;
+}
+.forecastRiskPending {
+  background-color: $bg;
+}
+.forecastRiskText {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.forecastMetrics {
+  flex-direction: row;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-top-width: 1px;
+  border-top-color: $divider;
+  border-bottom-width: 1px;
+  border-bottom-color: $divider;
+}
+.forecastMetric {
+  flex: 1;
+  min-width: 0px;
+  align-items: center;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+.forecastMetricLabel {
+  color: $muted;
+  font-size: 11px;
+  line-height: 15px;
+}
+.forecastMetricValue {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.forecastMetricUnit {
+  color: $muted;
+  font-size: 11px;
+  font-weight: 500;
+}
+.forecastMissingValue {
+  color: $subtle;
+}
+.forecastFieldFooter {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.forecastTimeText {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  flex-shrink: 1;
+}
+.forecastViewLink {
+  color: $accent;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.forecastFarmEmpty {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+}
+.forecastInlineError {
+  color: $danger;
+  font-size: 13px;
+  line-height: 19px;
+}
+.forecastDataNote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.forecastLoading {
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.forecastEmpty {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  padding: 20px;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+.forecastEmptyIcon {
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+}
+.forecastEmptyTitle {
+  color: $ink;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+.forecastEmptyText {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+}
+.forecastAction {
+  min-height: $controlHeight;
+  padding: 12px 24px;
+  border-radius: $radiusControl;
+  background-color: $primary;
+  align-items: center;
+  justify-content: center;
+}
+.forecastActionText {
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.forecastMetricDivided {
+  border-left-width: 1px;
+  border-left-color: $divider;
+}

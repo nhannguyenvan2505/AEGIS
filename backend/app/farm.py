@@ -12,11 +12,12 @@ from .auth import require_auth
 from .blast_conditions import PROFILE, digest, evaluate, parse_time
 from .limits import check_limit
 from .repositories import repository as connect
-from .cultivation import (validate_profile, latest_profile, serialize as cultivation_revision,
+from .cultivation import (FIELDS as CULTIVATION_FIELDS, validate_profile, latest_profile, serialize as cultivation_revision,
                           envelope as cultivation_envelope, assessment_context)
 
 farm = Blueprint('farm', __name__, url_prefix='/api/farm')
 LOCAL_TZ = timezone(timedelta(hours=7))
+OPEN_SEASON = ('planned', 'active')
 TABLES = {'farms': 'farm_holdings', 'plots': 'farm_plots', 'seasons': 'farm_seasons', 'devices': 'farm_devices', 'assessments': 'farm_assessments'}
 
 
@@ -240,6 +241,27 @@ def create_plot(db, data, farm_id=None):
     return db.add_plot(item, farm_id=farm_id, area_ha=fields['area_ha'])
 
 
+def season_fields(data):
+    start = day(data['start_date'])
+    end = day(data['end_date']) if data.get('end_date') is not None else None
+    if end and end < start:
+        raise FarmError('invalid_dates', 'Ngày kết thúc trước ngày bắt đầu.')
+    return dict(name=text(data['name']), start_date=start, end_date=end)
+
+
+def check_season_dates(db, season, fields):
+    """An edit must stay consistent with what is already recorded for the season."""
+    row = latest_profile(db, season['id'], g.user['id'])
+    if row is None:
+        return
+    profile = json.loads(row['profile_json'])
+    try:
+        validate_profile({key: profile[key] for key in CULTIVATION_FIELDS},
+                         dict(season, **fields), now().astimezone(LOCAL_TZ).date())
+    except ValueError as exc:
+        raise FarmError('season_profile_conflict', str(exc), 409)
+
+
 def plot_fields(data):
     size = data.get('area_ha')
     if size is not None and (type(size) not in (int, float) or not 0 < size <= 1000000 or not math.isfinite(size)):
@@ -291,7 +313,7 @@ def plot_detail(identifier):
             return jsonify(success=True, item=db.plot_summary(owned(db, 'plots', identifier)))
         owned(db, 'plots', identifier)
         if not db.delete_plot(str(identifier), g.user['id']):
-            raise FarmError('plot_not_empty', 'Chỉ có thể xóa ruộng khi chưa có mùa vụ.', 409)
+            raise FarmError('plot_not_empty', 'Chỉ xóa được ruộng chưa từng có mùa vụ (kể cả mùa đã xóa).', 409)
         return jsonify(success=True, deleted_id=str(identifier))
 
 
@@ -304,20 +326,54 @@ def seasons(identifier):
         parent = owned(db, 'plots', identifier)
         if data is None:
             return paginate(db, 'farm_seasons', 'user_id=? AND plot_id=?', (g.user['id'], parent['id']))
-        start = day(data['start_date'])
-        end = day(data['end_date']) if data.get('end_date') is not None else None
-        if end and end < start:
-            raise FarmError('invalid_dates', 'Ngày kết thúc trước ngày bắt đầu.')
-        item = dict(id=str(uuid.uuid4()), user_id=g.user['id'], plot_id=parent['id'], name=text(data['name']),
-                    crop='rice', start_date=start, end_date=end, created_at=now().isoformat())
+        fields = season_fields(data)
+        if db.has_open_season(parent['id'], g.user['id']):
+            raise FarmError('season_still_open',
+                            'Ruộng đang có mùa vụ chưa kết thúc. Hãy kết thúc mùa vụ đó trước khi thêm mùa mới.', 409)
+        item = dict(id=str(uuid.uuid4()), user_id=g.user['id'], plot_id=parent['id'], name=fields['name'],
+                    crop='rice', start_date=fields['start_date'], end_date=fields['end_date'],
+                    created_at=now().isoformat(), status='active', actual_end_date=None)
         db.add_season(item)
     return jsonify(success=True, item=item), 201
 
 
-@farm.get('/seasons/<uuid:identifier>')
+@farm.route('/seasons/<uuid:identifier>', methods=['GET', 'PUT', 'DELETE'])
 @require_auth
 def season_detail(identifier):
+    data = body({'name', 'start_date'}, {'end_date'}) if request.method == 'PUT' else (
+        body(set()) if request.method == 'DELETE' else None)
     with connect(current_app.config) as db:
+        db.begin(data is not None)
+        season = owned(db, 'seasons', identifier)
+        if data is None:
+            return jsonify(success=True, item=dict(season))
+        if request.method == 'DELETE':
+            if season['status'] in OPEN_SEASON:
+                raise FarmError('season_still_open', 'Hãy kết thúc mùa vụ trước khi xóa.', 409)
+            db.delete_season(season['id'], g.user['id'], now().isoformat())
+            return jsonify(success=True, deleted_id=season['id'])
+        if season['status'] not in OPEN_SEASON:
+            raise FarmError('season_ended_readonly', 'Mùa vụ đã kết thúc nên không thể sửa.', 409)
+        fields = season_fields(data)
+        check_season_dates(db, season, fields)
+        db.update_season(dict(**fields, id=season['id'], user_id=g.user['id']))
+        return jsonify(success=True, item=dict(owned(db, 'seasons', identifier)))
+
+
+@farm.post('/seasons/<uuid:identifier>/end')
+@require_auth
+def season_end(identifier):
+    body(set())
+    with connect(current_app.config) as db:
+        db.begin(True)
+        season = owned(db, 'seasons', identifier)
+        if season['status'] not in OPEN_SEASON:
+            raise FarmError('season_already_ended', 'Mùa vụ này đã kết thúc.', 409)
+        today = now().astimezone(LOCAL_TZ).date().isoformat()
+        # A season that has not started yet has no real end date: it is cancelled instead.
+        started = season['start_date'] <= today
+        db.close_season(season['id'], g.user['id'], 'completed' if started else 'cancelled',
+                        today if started else None)
         return jsonify(success=True, item=dict(owned(db, 'seasons', identifier)))
 
 

@@ -1,0 +1,220 @@
+// IoT forecast notification inbox.
+@use 'tokens' as *;
+
+.noticePage {
+  flex: 1;
+  background-color: $bg;
+}
+.noticeScroll {
+  padding: $spacePage;
+  padding-bottom: $tabBarInset;
+  padding-top: 10px;
+}
+.noticeColumn {
+  width: 100%;
+  max-width: 560px;
+  align-self: center;
+  gap: 10px;
+}
+.noticeHeader {
+  min-height: 38px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.noticeBack {
+  width: 38px;
+  min-height: 42px;
+  align-items: flex-start;
+  justify-content: center;
+}
+.noticePageTitle {
+  flex: 1;
+  color: $ink;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.noticeFilterIcon {
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+.noticeTabs {
+  flex-direction: row;
+  gap: 7px;
+  margin-top: 7px;
+}
+.noticeTab {
+  flex: 1;
+  min-height: 38px;
+  border-width: 1px;
+  border-color: $border;
+  border-radius: 24px;
+  background-color: $card;
+  align-items: center;
+  justify-content: center;
+}
+.noticeTabSelected {
+  background-color: $strong;
+  border-color: $strong;
+}
+.noticeTabText {
+  color: $muted;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.noticeTabTextSelected {
+  color: #ffffff;
+}
+.noticeSubheader {
+  min-height: 30px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.noticeNewest {
+  color: $muted;
+  font-size: 11px;
+  line-height: 17px;
+}
+.noticeMarkAll {
+  color: $accent;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.noticeMarkAllDisabled {
+  opacity: 0.45;
+}
+.noticeCard {
+  min-height: 112px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 15px;
+  background-color: $card;
+  box-shadow: $shadowSoft;
+  elevation: 1;
+  border-width: 1px;
+  border-color: $divider;
+}
+.noticePressed {
+  opacity: 0.82;
+}
+.noticeIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.noticeIconHigh {
+  background-color: $warnBg;
+}
+.noticeIconData {
+  background-color: $primaryTint;
+}
+.noticeContent {
+  flex: 1;
+  gap: 5px;
+}
+.noticeTitleRow {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 7px;
+}
+.noticeTitle {
+  flex: 1;
+  color: $ink;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 700;
+}
+.noticeDot {
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 4px;
+  background-color: $primary;
+}
+.noticeMessage {
+  color: $muted;
+  font-size: 12px;
+  line-height: 19px;
+}
+.noticeMeta {
+  color: $muted;
+  font-size: 11px;
+  line-height: 17px;
+}
+.noticeFootnote {
+  color: $muted;
+  font-size: 10px;
+  line-height: 16px;
+  margin-top: 1px;
+}
+.noticeError {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 11px;
+  border-radius: 12px;
+  background-color: $warnBg;
+}
+.noticeErrorText {
+  flex: 1;
+  color: $danger;
+  font-size: 12px;
+  line-height: 18px;
+}
+.noticeLoading {
+  min-height: 190px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.noticeEmpty {
+  min-height: 210px;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 22px;
+  border-radius: 16px;
+  background-color: $card;
+  margin-top: 10px;
+}
+.noticeEmptyTitle {
+  color: $ink;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+.noticeEmptyText {
+  color: $muted;
+  font-size: 12px;
+  line-height: 19px;
+  text-align: center;
+}
+.noticeForecastAction {
+  min-height: 42px;
+  padding: 10px;
+  padding-left: 20px;
+  padding-right: 20px;
+  border-radius: 16px;
+  background-color: $strong;
+  align-items: center;
+  justify-content: center;
+  margin-top: 3px;
+}
+.noticeForecastActionText {
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 700;
+}

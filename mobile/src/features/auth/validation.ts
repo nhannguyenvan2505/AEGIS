@@ -16,9 +16,14 @@ function validateEmail(email: string): string | undefined {
   }
 }
 
-function validatePassword(password: string, label: string, minimumLength = false): string | undefined {
+function validatePassword(
+  password: string,
+  label: string,
+  minimumLength = false,
+): string | undefined {
   if (!password.trim()) return `Vui lòng nhập ${label}.`;
-  if (minimumLength && (password.length < 12 || password.length > 128)) return 'Mật khẩu phải có từ 12 đến 128 ký tự.';
+  if (minimumLength && (password.length < 12 || password.length > 128))
+    return 'Mật khẩu phải có từ 12 đến 128 ký tự.';
 }
 
 export function validateLogin(values: LoginValues): FieldErrors<LoginValues> {
@@ -35,16 +40,22 @@ export function validateRegister(values: RegisterValues): FieldErrors<RegisterVa
     password: validatePassword(values.password, 'mật khẩu', true),
     confirmPassword: !values.confirmPassword.trim()
       ? 'Vui lòng xác nhận mật khẩu.'
-      : values.confirmPassword !== values.password ? 'Mật khẩu xác nhận không trùng khớp.' : undefined,
+      : values.confirmPassword !== values.password
+        ? 'Mật khẩu xác nhận không trùng khớp.'
+        : undefined,
   };
 }
 
-export function validateChangePassword(values: ChangePasswordValues): FieldErrors<ChangePasswordValues> {
+export function validateChangePassword(
+  values: ChangePasswordValues,
+): FieldErrors<ChangePasswordValues> {
   return {
     currentPassword: validatePassword(values.currentPassword, 'mật khẩu hiện tại'),
     newPassword: validatePassword(values.newPassword, 'mật khẩu mới', true),
     confirmPassword: !values.confirmPassword.trim()
       ? 'Vui lòng xác nhận mật khẩu mới.'
-      : values.confirmPassword !== values.newPassword ? 'Mật khẩu mới xác nhận không trùng khớp.' : undefined,
+      : values.confirmPassword !== values.newPassword
+        ? 'Mật khẩu mới xác nhận không trùng khớp.'
+        : undefined,
   };
 }

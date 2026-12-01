@@ -1,6 +1,8 @@
 import { buildPreviewReport, type ReportData, type ReportInput } from './reportModel';
 
-export type ReportDataSource = { load: (input: ReportInput, token?: string) => Promise<ReportData> };
+export type ReportDataSource = {
+  load: (input: ReportInput, token?: string) => Promise<ReportData>;
+};
 
 // Keep the API boundary here: future endpoints should return this normalized report DTO.
 export const reportDataSource: ReportDataSource = {

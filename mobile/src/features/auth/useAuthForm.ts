@@ -13,7 +13,7 @@ export function useAuthForm<T extends Record<string, string>>(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const errors = submitted ? validate(values) : {} as FieldErrors<T>;
+  const errors = submitted ? validate(values) : ({} as FieldErrors<T>);
 
   const reset = useCallback(() => {
     setValues(initialValues);
@@ -32,10 +32,18 @@ export function useAuthForm<T extends Record<string, string>>(
     setSubmitted(true);
     Keyboard.dismiss();
     if (Object.values(validate(values)).some(Boolean)) return;
-    submitting.current = true; setBusy(true); setError('');
-    try { await onValid(values); reset(); }
-    catch (err) { setError(err instanceof Error ? err.message : 'Không thể kết nối Backend.'); }
-    finally { submitting.current = false; setBusy(false); }
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await onValid(values);
+      reset();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể kết nối Backend.');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   }
 
   return { values, errors, setField, submit, busy, error };

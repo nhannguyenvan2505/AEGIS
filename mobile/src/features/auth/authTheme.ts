@@ -1,26 +1,18 @@
+import { colors } from '../../constants/theme';
+
+const base = {
+  background: colors.background,
+  text: colors.textPrimary,
+  muted: colors.textSecondary,
+  placeholder: colors.textMuted,
+  border: colors.border,
+  primary: colors.primary,
+  link: colors.primary,
+};
+
 export const authThemes = {
-  login: {
-    background: '#f7f3e8',
-    text: '#12332b',
-    muted: '#566a63',
-    placeholder: '#7b8e87',
-    border: '#d9d2bf',
-    primary: '#0b7a54',
-    link: '#0b7a54',
-    iconBackground: '#0b7a54',
-    icon: '#ffffff',
-  },
-  register: {
-    background: '#f7f3e8',
-    text: '#12332b',
-    muted: '#566a63',
-    placeholder: '#7b8e87',
-    border: '#d9d2bf',
-    primary: '#0b7a54',
-    link: '#0b7a54',
-    iconBackground: '#d3f1e2',
-    icon: '#0b7a54',
-  },
+  login: { ...base, iconBackground: colors.primary, icon: colors.textOnPrimary },
+  register: { ...base, iconBackground: colors.primaryTint, icon: colors.primary },
 } as const;
 
 export type AuthVariant = keyof typeof authThemes;

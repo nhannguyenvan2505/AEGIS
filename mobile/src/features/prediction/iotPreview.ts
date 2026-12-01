@@ -5,12 +5,20 @@ import { forecastNumber, type FieldStatus } from './forecastFields';
 export const IOT_PREVIEW_ENABLED = true;
 
 export type IotReadings = {
-  temperature: number | null; humidity: number | null; soilPh: number | null; rainfall: number | null;
+  temperature: number | null;
+  humidity: number | null;
+  soilPh: number | null;
+  rainfall: number | null;
   observedAt: string | null;
 };
 export type PreviewForecast = {
-  status: FieldStatus; issuedAt: string; targetWindowEnd: string; horizonHours: number;
-  title: string; explanation: string; outlook: string;
+  status: FieldStatus;
+  issuedAt: string;
+  targetWindowEnd: string;
+  horizonHours: number;
+  title: string;
+  explanation: string;
+  outlook: string;
 };
 export type IotSnapshot = { readings: IotReadings; forecast: PreviewForecast; revision: number };
 
@@ -30,13 +38,19 @@ const normalFrames = [
 function assessment(readings: IotReadings): PreviewForecast {
   // Presentation scenario, not a validated disease model. Weather alone cannot confirm infection.
   // Agronomic context: https://ipm.ucanr.edu/agriculture/rice/rice-blast/
-  const high = readings.humidity! >= 90 && readings.temperature! >= 24 && readings.temperature! <= 30 && readings.rainfall! > 0;
+  const high =
+    readings.humidity! >= 90 &&
+    readings.temperature! >= 24 &&
+    readings.temperature! <= 30 &&
+    readings.rainfall! > 0;
   const conditions = `Độ ẩm không khí ${forecastNumber(readings.humidity!)}%, nhiệt độ ${forecastNumber(readings.temperature!)} °C và lượng mưa ${forecastNumber(readings.rainfall!)} mm trong 24 giờ`;
   const horizonHours = 72;
   return {
     status: { label: high ? 'Nguy cơ cao' : 'Nguy cơ thấp', tone: high ? 'high' : 'low' },
     issuedAt: readings.observedAt!,
-    targetWindowEnd: new Date(Date.parse(readings.observedAt!) + horizonHours * 3600000).toISOString(),
+    targetWindowEnd: new Date(
+      Date.parse(readings.observedAt!) + horizonHours * 3600000,
+    ).toISOString(),
     horizonHours,
     title: high ? 'Ưu tiên · Nguy cơ đạo ôn lá cao' : 'Nguy cơ đạo ôn lá thấp',
     explanation: high

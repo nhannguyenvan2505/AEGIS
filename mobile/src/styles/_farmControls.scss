@@ -1,0 +1,169 @@
+// Farm buttons, form fields and dialogs.
+@use 'tokens' as *;
+
+.farmButton {
+  min-height: $controlHeight;
+  border-radius: $radiusControl;
+  background-color: $primary;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.farmButtonText {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: center;
+  flex-shrink: 1;
+}
+.farmButtonNavy {
+  background-color: $strong;
+}
+.farmButtonOutline {
+  background-color: $card;
+  border-width: 1px;
+  border-color: $border;
+}
+.farmButtonDanger {
+  background-color: $dangerStrong;
+}
+.farmButtonDangerOutline {
+  background-color: $card;
+  border-width: 1px;
+  border-color: $danger;
+}
+.farmButtonLightText {
+  color: #ffffff;
+}
+.farmDangerText {
+  color: $danger;
+}
+.farmButtonGap {
+  height: 10px;
+}
+.farmDisabled {
+  opacity: 0.5;
+}
+.farmPressed {
+  opacity: 0.72;
+}
+.farmFootnote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 12px;
+}
+.farmDemoNote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 4px;
+}
+.farmFormHint {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+  margin-bottom: 12px;
+}
+.farmFormCard {
+  padding-bottom: 4px;
+}
+.farmField {
+  margin-bottom: 12px;
+}
+.farmFieldLabel {
+  color: $ink;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.farmInput {
+  min-height: $controlHeight;
+  background-color: $bg;
+  border-width: 1px;
+  border-color: $border;
+  border-radius: $radiusControl;
+  padding: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+}
+.farmTextArea {
+  min-height: 80px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.farmInputInvalid {
+  border-color: $danger;
+}
+.farmFieldError {
+  color: $danger;
+  font-size: 12px;
+  line-height: 18px;
+  margin-top: 4px;
+}
+.farmErrorBox {
+  background-color: $dangerBg;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+.farmRetry {
+  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.farmModalBackdrop {
+  flex: 1;
+  background-color: rgba(14, 60, 42, 0.1);
+}
+.farmModalScroll {
+  flex-grow: 1;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+}
+.farmModalCard {
+  width: 100%;
+  max-width: 440px;
+  border-radius: $radiusCard;
+  background-color: $card;
+  padding: 18px;
+}
+.farmTrashIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background-color: $dangerBg;
+  align-items: center;
+  justify-content: center;
+}
+.farmModalTitle {
+  color: $ink;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  margin-top: 14px;
+  margin-bottom: 10px;
+}
+.farmModalDescription {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+  margin-bottom: 10px;
+}
+.farmModalNote {
+  color: $muted;
+  font-size: 12px;
+  line-height: 18px;
+  margin-bottom: 12px;
+}

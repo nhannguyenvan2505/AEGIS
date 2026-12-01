@@ -1,0 +1,370 @@
+// AI leaf diagnosis and scan history.
+@use 'tokens' as *;
+
+.scanScreen {
+  flex: 1;
+  background-color: $bg;
+}
+.scanScroll {
+  flex-grow: 1;
+  padding: 16px;
+  padding-top: 4px;
+  padding-bottom: $tabBarInset;
+}
+.scanColumn {
+  width: 100%;
+  max-width: 600px;
+  align-self: center;
+  gap: 12px;
+}
+.scanHeader {
+  min-height: 64px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.scanBack {
+  width: 40px;
+  min-height: 44px;
+  justify-content: center;
+  align-items: center;
+}
+.scanTitle {
+  flex: 1;
+  color: $ink;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.scanSmall {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.scanPreviewCard {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  overflow: hidden;
+}
+.scanPreview {
+  width: 100%;
+  height: 220px;
+  background-color: $divider;
+}
+.scanImageCaption {
+  padding: 10px 14px;
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.scanRemoveImage {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background-color: $card;
+  align-items: center;
+  justify-content: center;
+}
+.scanActions {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 10px;
+}
+.scanActionItem {
+  flex: 1;
+  min-width: 0px;
+}
+.scanButton {
+  flex: 1;
+  width: 100%;
+  min-height: $controlHeight;
+  border-width: 1px;
+  border-color: $accent;
+  border-radius: $radiusControl;
+  background-color: $primary;
+  padding: 12px 8px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.scanButtonOutline {
+  background-color: $card;
+  border-width: 1px;
+  border-color: $accent;
+}
+.scanButtonText {
+  flex-shrink: 1;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: #ffffff;
+  text-align: center;
+}
+.scanOutlineText {
+  color: $accent;
+}
+.scanPressed {
+  opacity: 0.7;
+}
+.scanDisabled {
+  opacity: 0.5;
+}
+.scanResult {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  padding: 14px;
+  gap: 10px;
+}
+.scanResultTop {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scanAiBadge {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background-color: $primaryTint;
+  align-self: flex-start;
+  flex-shrink: 1;
+}
+.scanAiBadgeText {
+  color: $accent;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  flex-shrink: 1;
+}
+.scanResultTitle {
+  color: $ink;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.scanBody {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+}
+.scanDetection {
+  gap: 6px;
+  padding-top: 10px;
+  border-top-width: 1px;
+  border-top-color: $divider;
+}
+.scanDetectionName {
+  flex: 1;
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.scanConfidence {
+  color: $accent;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.scanWarning {
+  background-color: $warnBg;
+  border-radius: $radiusControl;
+  border-width: 1px;
+  border-color: #fde68a;
+  padding: 10px 12px;
+  gap: 4px;
+}
+.scanWarningHeading {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.scanWarningTitle {
+  color: $warnInk;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+  flex: 1;
+}
+.scanWarningText {
+  color: $warnInk;
+  font-size: 12px;
+  line-height: 18px;
+}
+.scanFootnote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.scanSaved {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.scanTips {
+  background-color: $primaryTint;
+  border-radius: 12px;
+  padding: 12px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.scanTipText {
+  flex: 1;
+  color: $muted;
+  font-size: 13px;
+  line-height: 21px;
+}
+.scanFormat {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  margin-top: -4px;
+}
+.scanError {
+  background-color: $dangerBg;
+  border-radius: 12px;
+  padding: 14px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+.scanErrorText {
+  color: $danger;
+  font-size: 14px;
+  line-height: 22px;
+  flex: 1;
+}
+.scanFinder {
+  min-height: 220px;
+  border-radius: $radiusCard;
+  background-color: rgba(234, 246, 239, 0.5);
+  border-width: 1.5px;
+  border-style: dashed;
+  border-color: $accent;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+}
+.scanCorner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: $accent;
+}
+.scanCornerTL {
+  top: 10px;
+  left: 10px;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: 6px;
+}
+.scanCornerTR {
+  top: 10px;
+  right: 10px;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: 6px;
+}
+.scanCornerBL {
+  bottom: 10px;
+  left: 10px;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: 6px;
+}
+.scanCornerBR {
+  bottom: 10px;
+  right: 10px;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: 6px;
+}
+.scanFinderIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: $card;
+  align-items: center;
+  justify-content: center;
+}
+.scanFinderTitle {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.scanFinderText {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+  max-width: 260px;
+}
+.scanTipsRow {
+  flex-direction: row;
+  gap: 8px;
+}
+.scanTipChip {
+  flex: 1;
+  min-width: 0px;
+  height: 32px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-left: 6px;
+  padding-right: 6px;
+  border-radius: 16px;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $divider;
+}
+.scanTipChipText {
+  flex-shrink: 1;
+  color: $ink;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+}
+.scanButtonCompact {
+  min-height: 46px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.scanResultHeading {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.scanDetectionHeading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.scanBar {
+  height: 6px;
+  border-radius: 3px;
+  background-color: $divider;
+  overflow: hidden;
+}
+.scanBarFill {
+  height: 6px;
+  border-radius: 3px;
+  background-color: $primary;
+}

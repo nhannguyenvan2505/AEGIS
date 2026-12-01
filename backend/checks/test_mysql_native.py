@@ -173,14 +173,17 @@ class NativeFarmUpgradeTests(NativeDatabaseFixture, unittest.TestCase):
             repo.add_season(dict(id=season_id,user_id=owner,plot_id=plot_id,name='Existing season',crop='rice',
                                 start_date='2026-01-01',end_date=None,created_at=stamp))
             plot_before = repo.owned('farm_plots',plot_id,owner)
-            season_before = repo.owned('farm_seasons',season_id,owner)
+            # The season reader needs the newest columns, so read the old schema directly.
+            stored = 'SELECT name,crop_type,start_date,expected_end_date,api_created_at FROM crop_cycles WHERE external_id=%s'
+            season_before = repo.one(stored,(season_id,))
         with pymysql.connect(**dict(self.admin,database=self.database),autocommit=True,
                              client_flag=CLIENT.MULTI_STATEMENTS) as connection:
             apply_schema(connection)
             apply_schema(connection)
         with repository(config) as repo:
             self.assertEqual(repo.owned('farm_plots',plot_id,owner),plot_before)
-            self.assertEqual(repo.owned('farm_seasons',season_id,owner),season_before)
+            self.assertEqual(repo.one(stored,(season_id,)),season_before)
+            self.assertEqual(repo.owned('farm_seasons',season_id,owner)['status'],'active')
             total, farms = repo.page('farm_holdings','user_id=?',(owner,),100,0,None)
             self.assertEqual(total,1)
             self.assertEqual(farms[0]['name'],'Nông trại của tôi')

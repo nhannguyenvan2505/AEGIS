@@ -5,9 +5,23 @@ thresholds administrators keep in alert_thresholds. MySQL only: SQLite fixtures
 have no alerts tables. Runs on the caller's cursor so the reading, its alerts and
 the queued notifications commit together.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hashlib
 
 from .push import enqueue
+
+OFFLINE_AFTER_SECONDS = 5 * 60  # same window the mobile home screen calls online
+_LOCAL_TZ = timezone(timedelta(hours=7))
+# The devices on one owner's plots. A binding wins over the admin registry, as at ingest.
+_PLOT_DEVICES = '''SELECT b.device_uid, b.device_name, f.field_id, f.field_name, f.external_id plot_id
+    FROM esp32_device_bindings b JOIN farm_fields f ON f.external_id=b.plot_id
+    JOIN users u ON u.user_id=f.user_id WHERE u.external_id=%s
+    UNION ALL
+    SELECT d.device_uid, d.device_name, f.field_id, f.field_name, f.external_id plot_id
+    FROM iot_devices d JOIN farm_fields f ON f.field_id=d.field_id
+    JOIN users u ON u.user_id=f.user_id
+    WHERE u.external_id=%s AND d.source<>'mock' AND d.status NOT IN ('inactive','maintenance')
+      AND NOT EXISTS (SELECT 1 FROM esp32_device_bindings b WHERE b.device_uid=d.device_uid)'''
 
 # Decided 25/11/2026: 'high' (rice blast) and 'medium' (sheath blight) only.
 ALERT_SEVERITY = {'high': 'high', 'medium': 'warning'}
@@ -86,3 +100,36 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
         if item['severity'] != SILENT_SEVERITY:
             enqueue(cur, field['user_id'], created[-1], item['title'], item['message'])
     return created
+
+
+def raise_offline_alerts(repo, user_id, now=None):
+    """Create one alert per outage for each silent device on the owner's plots.
+
+    A device counts as connected to a plot once it has sent a reading there. The
+    server receipt time is used, because a device clock cannot be trusted. No push
+    is queued: this runs while the owner is already reading the alert list.
+    """
+    now = now or datetime.now(timezone.utc)
+    for device in repo.all(_PLOT_DEVICES, (user_id, user_id)):
+        last = repo.one('''SELECT created_at FROM esp32_telemetry_readings
+                           WHERE device_uid=%s AND plot_id=%s ORDER BY reading_id DESC LIMIT 1''',
+                        (device['device_uid'], device['plot_id']))
+        if last is None:
+            continue
+        seen = last['created_at'].replace(tzinfo=timezone.utc)  # DATETIME(6), stored as naive UTC
+        if (now - seen).total_seconds() <= OFFLINE_AFTER_SECONDS:
+            continue
+        source_key = 'offline:' + hashlib.sha1(device['device_uid'].upper().encode()).hexdigest()
+        # The field row lock serializes two requests that notice the same outage.
+        repo.one('SELECT field_id FROM farm_fields WHERE field_id=%s FOR UPDATE', (device['field_id'],))
+        # An alert raised after the last reading already reports this outage.
+        if repo.one('''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
+                       AND generated_at>=%s LIMIT 1 FOR UPDATE''',
+                    (device['field_id'], source_key, seen.replace(tzinfo=None))):
+            continue
+        name = device['device_name'] or device['device_uid']
+        message = (f"{name} tại ruộng {device['field_name']} không gửi số đo từ "
+                   f"{seen.astimezone(_LOCAL_TZ):%H:%M %d/%m/%Y}. Kiểm tra nguồn điện và mạng của thiết bị.")
+        repo.execute('''INSERT INTO alerts(field_id,alert_type,severity,title,message,generated_at,source_key)
+                        VALUES (%s,'device_offline','warning','Thiết bị IoT mất kết nối',%s,UTC_TIMESTAMP(),%s)''',
+                     (device['field_id'], message, source_key))

@@ -3,8 +3,18 @@ import { useAuth } from '../../state/AuthContext';
 import { useDemo } from '../../state/DemoContext';
 import type { ForecastSource } from './client';
 import { fieldReadings, forecastNumber } from './forecastFields';
-import { fetchLatestEsp32, type Esp32Alert, type Esp32Reading, type Esp32TelemetryResponse } from './iotClient';
-import { createIotPreviewStore, type IotPreviewStore, type IotReadings, type PreviewForecast } from './iotPreview';
+import {
+  fetchLatestEsp32,
+  type Esp32Alert,
+  type Esp32Reading,
+  type Esp32TelemetryResponse,
+} from './iotClient';
+import {
+  createIotPreviewStore,
+  type IotPreviewStore,
+  type IotReadings,
+  type PreviewForecast,
+} from './iotPreview';
 
 export type LiveIotMeta = {
   isLive: boolean;
@@ -25,13 +35,18 @@ function ScopedIotProvider({ children }: { children: ReactNode }) {
 export function IotPreviewProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const { generation } = useDemo();
-  return <ScopedIotProvider key={session?.user.id ?? `iot-demo-${generation}`}>{children}</ScopedIotProvider>;
+  return (
+    <ScopedIotProvider key={session?.user.id ?? `iot-demo-${generation}`}>
+      {children}
+    </ScopedIotProvider>
+  );
 }
 
 function buildEsp32Forecast(item: Esp32Reading): PreviewForecast {
   const horizonHours = 72;
   const tone = item.alert.level === 'safe' ? 'low' : 'high';
-  const label = tone === 'high' ? (item.alert.level === 'high' ? 'Nguy cơ cao' : 'Cần chú ý') : 'Nguy cơ thấp';
+  const label =
+    tone === 'high' ? (item.alert.level === 'high' ? 'Nguy cơ cao' : 'Cần chú ý') : 'Nguy cơ thấp';
   const conditions = `Nhiệt độ ${forecastNumber(item.temperature)} °C, độ ẩm ${forecastNumber(item.humidity)}% (ESP32 ${item.device_uid})`;
   return {
     status: { label, tone },
@@ -40,9 +55,10 @@ function buildEsp32Forecast(item: Esp32Reading): PreviewForecast {
     horizonHours,
     title: item.alert.title,
     explanation: `${conditions}. ${item.alert.message}`,
-    outlook: tone === 'high'
-      ? 'Theo dõi lá trong 24 giờ tới và kiểm tra độ ẩm ruộng. Đây là cảnh báo vi khí hậu từ cảm biến, chưa xác nhận lúa đã nhiễm bệnh.'
-      : 'Điều kiện vi khí hậu từ cảm biến đang ổn định. Tiếp tục theo dõi định kỳ khi thời tiết thay đổi.',
+    outlook:
+      tone === 'high'
+        ? 'Theo dõi lá trong 24 giờ tới và kiểm tra độ ẩm ruộng. Đây là cảnh báo vi khí hậu từ cảm biến, chưa xác nhận lúa đã nhiễm bệnh.'
+        : 'Điều kiện vi khí hậu từ cảm biến đang ổn định. Tiếp tục theo dõi định kỳ khi thời tiết thay đổi.',
   };
 }
 
@@ -51,7 +67,10 @@ export function usePlotIot(plotId?: string, source: ForecastSource | null = null
   const { session } = useAuth();
   if (!store) throw new Error('Missing IotPreviewProvider');
 
-  const [liveResponse, setLiveResponse] = useState<{ plotId?: string; data: Esp32TelemetryResponse } | null>(null);
+  const [liveResponse, setLiveResponse] = useState<{
+    plotId?: string;
+    data: Esp32TelemetryResponse;
+  } | null>(null);
   const token = session?.access_token;
 
   const pullLive = useCallback(async () => {
@@ -69,19 +88,25 @@ export function usePlotIot(plotId?: string, source: ForecastSource | null = null
     let active = true;
     const sync = () => {
       void fetchLatestEsp32(token, plotId, 24)
-        .then(data => { if (active) setLiveResponse({ plotId, data }); })
+        .then(data => {
+          if (active) setLiveResponse({ plotId, data });
+        })
         .catch(() => {});
     };
     sync();
     const timer = setInterval(sync, 5000);
-    return () => { active = false; clearInterval(timer); };
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [token, plotId]);
 
   const refresh = useCallback(() => {
     void pullLive();
   }, [pullLive]);
 
-  const liveData = liveResponse && plotId && liveResponse.plotId === plotId ? liveResponse.data : null;
+  const liveData =
+    liveResponse && plotId && liveResponse.plotId === plotId ? liveResponse.data : null;
   const liveItem = liveData?.item ?? null;
   if (liveItem && liveData) {
     const readings: IotReadings = {
@@ -103,5 +128,10 @@ export function usePlotIot(plotId?: string, source: ForecastSource | null = null
   }
 
   // No live ESP32 reading for this plot: never show the simulated preview frames as if measured.
-  return { readings: fieldReadings(source), forecast: undefined, refresh, liveIot: null as LiveIotMeta | null };
+  return {
+    readings: fieldReadings(source),
+    forecast: undefined,
+    refresh,
+    liveIot: null as LiveIotMeta | null,
+  };
 }
