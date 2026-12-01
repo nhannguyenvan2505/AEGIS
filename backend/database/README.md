@@ -162,10 +162,14 @@ Set-Location D:\AEGIS
 & backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 & backend\.venv\Scripts\python.exe backend/database/apply_core_runtime.py
 & backend\.venv\Scripts\python.exe backend/database/apply_hybrid.py
+& backend\.venv\Scripts\python.exe backend/database/apply_farm_hierarchy.py
+& backend\.venv\Scripts\python.exe backend/database/migrate.py
 & backend\.venv\Scripts\python.exe backend/serve_mysql.py
 ```
 
-Volume mới chạy tự động cả bốn SQL script trong bootstrap. Các script nâng cấp kiểm tra marker và bỏ qua migration đã hoàn tất. Launcher serve_mysql chạy ở `http://127.0.0.1:5001`; run.py/serve_mobile.py dùng cổng 5000. Endpoint và UUID contract giữ nguyên. Cấu hình từ `.env` và environment; ảnh riêng dưới `backend/mysql-instance/uploads`. Dịch vụ nhận diện ảnh vẫn cần AI API đang chạy.
+`migrate.py` áp mọi migration còn thiếu (bỏ qua bản đã hoàn tất). Volume cũ có dữ liệu: backup trước, vì DDL của MySQL commit ngay.
+
+Volume mới chạy tự động mọi file SQL đánh số trong `mysql/` khi khởi tạo. Các script nâng cấp kiểm tra marker và bỏ qua migration đã hoàn tất. Launcher serve_mysql chạy ở `http://127.0.0.1:5001`; run.py/serve_mobile.py dùng cổng 5000. Endpoint và UUID contract giữ nguyên. Cấu hình từ `.env` và environment; ảnh riêng dưới `backend/mysql-instance/uploads`. Dịch vụ nhận diện ảnh vẫn cần AI API đang chạy.
 
 Factory nhận dict `MYSQL={host, port, user, password, database}` và `MONGO`; mặc định chọn MySQL. Environment hỗ trợ `AEGIS_MYSQL_HOST`, `AEGIS_MYSQL_PORT`, `AEGIS_MYSQL_USER`, `AEGIS_MYSQL_PASSWORD`, `AEGIS_MYSQL_DATABASE` và các khóa MONGO tương ứng. Startup yêu cầu mọi migration 2–14 hoàn tất, không tự nâng schema hoặc fallback. Core dùng repository; SQL nội bộ của pilot dùng dialect adapter và API views thay vì mở SQLite.
 
