@@ -1,0 +1,489 @@
+// Field reports and report preview.
+@use 'tokens' as *;
+
+.reportPlotName {
+  color: $ink;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.reportMuted {
+  color: $muted;
+  font-size: 12px;
+  line-height: 18px;
+  flex-shrink: 1;
+}
+.reportAsOf {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: -4px;
+}
+.reportCard {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  padding: 14px;
+}
+.reportCardHeading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.reportCardTitle {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  flex-shrink: 1;
+}
+.reportIconAction {
+  width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+.reportEnvironmentChart {
+  padding-top: 12px;
+}
+.reportLegend {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.reportLegendLine {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+.reportChartLabel {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  flex-shrink: 1;
+}
+.reportChartBody {
+  flex-direction: row;
+  gap: 7px;
+  margin-top: 14px;
+}
+.reportYAxis {
+  width: 29px;
+  height: 94px;
+  justify-content: space-between;
+}
+.reportAxisText {
+  color: $muted;
+  font-size: 10px;
+  line-height: 15px;
+}
+.reportChartGrow {
+  flex: 1;
+  min-width: 0px;
+}
+.reportPlot {
+  height: 94px;
+}
+.reportGridLine {
+  position: absolute;
+  left: 0px;
+  right: 0px;
+  height: 1px;
+  background-color: $divider;
+}
+.reportChartSegment {
+  position: absolute;
+  height: 2px;
+  border-radius: 1px;
+}
+.reportChartDot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+}
+.reportXAxis {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 1px;
+  margin-top: 10px;
+  min-height: 18px;
+}
+.reportChartCaption {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 6px;
+}
+.reportFootnote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 6px;
+}
+.reportSummaryRow {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.reportSummaryValue {
+  color: $ink;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  flex-shrink: 1;
+}
+.reportLegends {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 13px;
+}
+.reportRiskChart {
+  flex-direction: row;
+  gap: 7px;
+  margin-top: 14px;
+}
+.reportRiskYAxis {
+  width: 24px;
+  height: 94px;
+  justify-content: space-between;
+}
+.reportRiskBars {
+  flex-grow: 1;
+  min-width: 100%;
+  gap: 8px;
+}
+.reportRiskDay {
+  flex: 1;
+  min-width: 42px;
+  align-items: center;
+  gap: 9px;
+}
+.reportRiskColumns {
+  height: 94px;
+  width: 100%;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  padding-top: 7px;
+  border-top-width: 1px;
+  border-top-color: $divider;
+  border-bottom-width: 1px;
+  border-bottom-color: $divider;
+}
+.reportRiskBar {
+  width: 18px;
+  border-top-left-radius: 2px;
+  border-top-right-radius: 2px;
+}
+.reportAlertLink {
+  min-height: 49px;
+  padding-top: 13px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reportAlertLinkText {
+  color: $accent;
+  font-size: 12px;
+  line-height: 21px;
+  font-weight: 600;
+  flex-shrink: 1;
+}
+.reportAlertDetail {
+  background-color: $bg;
+  border-radius: 12px;
+  padding: 13px;
+  gap: 5px;
+}
+.reportPaper {
+  border-width: 1px;
+  border-color: $divider;
+  background-color: $card;
+  border-radius: 9px;
+  padding: 15px;
+  gap: 10px;
+}
+.reportPaperBrand {
+  color: $accent;
+  font-size: 10px;
+  line-height: 17px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.reportPaperTitle {
+  color: $ink;
+  font-size: 14px;
+  line-height: 23px;
+  font-weight: 700;
+}
+.reportPaperText {
+  color: $muted;
+  font-size: 12px;
+  line-height: 20px;
+}
+.reportPaperRule {
+  height: 1px;
+  background-color: $divider;
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+.reportPaperRow {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reportPaperMuted {
+  color: $muted;
+  font-size: 12px;
+  line-height: 20px;
+}
+.reportPaperValue {
+  color: $ink;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.reportPaperHeading {
+  color: $ink;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+.reportPaperObservation {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom-width: 1px;
+  border-bottom-color: $divider;
+  gap: 5px;
+}
+.reportPaperConclusion {
+  color: $muted;
+  font-size: 11px;
+  line-height: 19px;
+  margin-top: 3px;
+}
+.reportPaperFooter {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.reportPaperSmall {
+  color: $subtle;
+  font-size: 9px;
+  line-height: 16px;
+}
+.reportPreviewPage {
+  flex: 1;
+  background-color: $bg;
+}
+.reportPreviewHeader {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+}
+.reportPreviewScroll {
+  padding: 16px;
+  padding-bottom: 36px;
+}
+.reportExportRow {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.reportExportItem {
+  flex: 1;
+  min-width: 140px;
+}
+.reportLoading {
+  background-color: $divider;
+  border-radius: 17px;
+  padding: 17px;
+  min-height: 96px;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.reportEmpty {
+  background-color: $card;
+  border-radius: $radiusCard;
+  padding: 23px;
+  gap: 16px;
+  align-items: stretch;
+}
+.reportEmptyTitle {
+  color: $ink;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+.reportEmptyText {
+  color: $muted;
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+}
+.reportPeriodPresets {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 5px;
+  padding-bottom: 7px;
+}
+.reportPeriodChip {
+  background-color: $primaryTint;
+  border-radius: 12px;
+  padding: 11px;
+  padding-left: 16px;
+  padding-right: 16px;
+  min-height: 44px;
+  justify-content: center;
+}
+.reportPeriodChipText {
+  color: $accent;
+  font-size: 13px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.reportFilters {
+  flex-direction: row;
+  gap: 10px;
+}
+.reportFilter {
+  flex: 1;
+  min-width: 0px;
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  border-radius: $radiusControl;
+  padding: 8px 10px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.reportFilterLabel {
+  color: $muted;
+  font-size: 11px;
+  line-height: 15px;
+}
+.reportFilterValue {
+  color: $ink;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+}
+.reportSegments {
+  flex-direction: row;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background-color: $bg;
+}
+.reportSegment {
+  flex: 1;
+  min-width: 0px;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding-left: 2px;
+  padding-right: 2px;
+  border-radius: 8px;
+  border-width: 1px;
+  border-color: transparent;
+}
+.reportSegmentSelected {
+  background-color: $card;
+  border-color: $divider;
+}
+.reportSegmentText {
+  color: $muted;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 500;
+}
+.reportSegmentTextSelected {
+  color: $accent;
+  font-weight: 700;
+}
+.reportChartEmpty {
+  height: 128px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.reportStats {
+  flex-direction: row;
+  margin-top: 10px;
+  padding-top: 10px;
+  padding-bottom: 6px;
+  border-top-width: 1px;
+  border-top-color: $divider;
+}
+.reportStat {
+  flex: 1;
+  min-width: 0px;
+  align-items: center;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.reportStatDivided {
+  border-left-width: 1px;
+  border-left-color: $divider;
+}
+.reportStatValue {
+  color: $ink;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.reportStatLabel {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.reportPreviewNote {
+  color: $warnInk;
+  background-color: $warnBg;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+.reportPreviewCard {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  padding: 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.reportPreviewIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+}

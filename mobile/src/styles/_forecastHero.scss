@@ -1,0 +1,110 @@
+// Forecast detail hero card and action checklist.
+@use 'tokens' as *;
+
+.forecastHeroRing {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  border-width: 4px;
+  align-items: center;
+  justify-content: center;
+}
+.forecastHeroScore {
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.forecastHeroLevel {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.forecastChecklist {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+.forecastStep {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.forecastStepDivided {
+  border-top-width: 1px;
+  border-top-color: $divider;
+}
+.forecastStepNumber {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+}
+.forecastStepNumberText {
+  color: $accent;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.forecastStepTitle {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.forecastStepAction {
+  align-self: flex-start;
+  min-height: 36px;
+  margin-top: 8px;
+  padding-left: 12px;
+  padding-right: 14px;
+  border-radius: 10px;
+  background-color: $primary;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.forecastStepActionText {
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.forecastHero {
+  background-color: $card;
+  border-radius: $radiusCard;
+  padding: 16px;
+  gap: 10px;
+  border-width: 1.5px;
+}
+.forecastHeroPlotName {
+  color: $muted;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.forecastHeroMain {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.forecastHeroTitle {
+  color: $ink;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+.forecastHeroNote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}

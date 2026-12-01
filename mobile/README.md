@@ -51,5 +51,5 @@ tác vụ mới. History/farms/detect chưa có xử lý 401/cooldown đồng đ
 Ảnh private/vẽ box, tạo observation/device/profile và gắn ảnh chưa có UI
 tương ứng dù các API Backend đã có. Không gọi bundle export là nghiệm thu native.
 
-Styles: sửa src/styles/app.scss rồi npm run styles. Giữ component ngoài src/app; dùng Expo Router. Script android:emulator được giữ từ upstream, chưa chạy/xác minh APK trong lượt tích hợp này.
+Styles: sửa file SCSS theo tính năng trong src/styles (_base, _home, _farm…; token ở _tokens.scss) rồi npm run styles. Thêm file mới thì khai báo @use trong app.scss. Mỗi file sinh một module trong src/styles/generated; component vẫn import `s` từ generated/styles. Giữ component ngoài src/app; dùng Expo Router. Script android:emulator được giữ từ upstream, chưa chạy/xác minh APK trong lượt tích hợp này.
 

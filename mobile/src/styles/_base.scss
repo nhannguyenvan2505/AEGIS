@@ -1,0 +1,316 @@
+// Shared primitives used across screens.
+@use 'tokens' as *;
+
+.screen {
+  flex: 1;
+  background-color: $bg;
+}
+.content {
+  padding: $spacePage;
+  padding-top: 12px;
+  padding-bottom: $tabBarInset;
+}
+.brand {
+  color: $accent;
+  font-size: 18px;
+  font-weight: 800;
+}
+.brandLogo {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+.title {
+  color: $ink;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+}
+.subtitle {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+  margin-bottom: 16px;
+}
+.card {
+  background-color: $card;
+  border-radius: $radiusCard;
+  padding: $spaceCard;
+  margin-bottom: 12px;
+  border-width: 1px;
+  border-color: $divider;
+}
+.heading {
+  color: $ink;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  line-height: 22px;
+}
+.label {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.value {
+  color: $ink;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+}
+.row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.metric {
+  flex-grow: 1;
+  flex-basis: 40%;
+  background-color: $surface;
+  border-radius: 16px;
+  padding: 12px;
+  align-items: center;
+}
+.button {
+  background-color: $primary;
+  border-radius: $radiusControl;
+  padding: 13px;
+  align-items: center;
+  margin-top: 10px;
+  min-height: $controlHeight;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.buttonText {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.secondary {
+  background-color: $primaryTint;
+}
+.secondaryText {
+  color: $accent;
+}
+.input {
+  min-height: $controlHeight;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $border;
+  border-radius: $radiusControl;
+  padding: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: $ink;
+  margin-bottom: 12px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.inputMultiline {
+  min-height: 88px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.badge {
+  color: $muted;
+  font-size: 11px;
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+.error {
+  color: $danger;
+  margin-bottom: 12px;
+}
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background-color: $divider;
+  margin-top: 12px;
+}
+.fill {
+  height: 8px;
+  border-radius: 4px;
+  background-color: $primary;
+}
+.image {
+  width: 100%;
+  height: 240px;
+  border-radius: $radiusCard;
+  margin-bottom: 16px;
+}
+.header {
+  padding: 16px;
+  padding-top: 12px;
+  padding-bottom: 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.between {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: $dangerStrong;
+  align-items: center;
+  justify-content: center;
+}
+.avatarText {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+}
+.back {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background-color: $card;
+  align-items: center;
+  justify-content: center;
+}
+.pill {
+  background-color: $primaryTint;
+  border-radius: 10px;
+  padding: 6px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.pillText {
+  color: $accent;
+  font-size: 11px;
+  font-weight: 500;
+}
+.alert {
+  background-color: $dangerBg;
+  border-width: 1px;
+  border-color: $dangerBorder;
+  padding: 14px;
+  border-radius: $radiusCard;
+  margin-bottom: 12px;
+  flex-direction: row;
+  gap: 12px;
+}
+.alertTitle {
+  color: $danger;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  line-height: 20px;
+}
+.alertText {
+  color: $danger;
+  font-size: 13px;
+  line-height: 19px;
+}
+.feature {
+  background-color: $card;
+  border-radius: $radiusCard;
+  padding: $spaceCard;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-basis: 46%;
+  flex-grow: 1;
+  min-height: 132px;
+  border-width: 1px;
+  border-color: $divider;
+}
+.iconBox {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background-color: $surface;
+  align-items: center;
+  justify-content: center;
+}
+.featureText {
+  color: $ink;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.history {
+  background-color: $card;
+  padding: 14px;
+  border-radius: $radiusCard;
+  margin-bottom: 12px;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  border-width: 1px;
+  border-color: $divider;
+}
+.historyTitle {
+  color: $ink;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  line-height: 20px;
+}
+.upload {
+  border-width: 2px;
+  border-style: dashed;
+  border-color: $border;
+  background-color: $card;
+  border-radius: $radiusCard;
+  padding: $spaceCard;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.center {
+  align-items: center;
+}
+.chart {
+  height: 160px;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 9px;
+  border-bottom-width: 1px;
+  border-bottom-color: $primarySoft;
+  margin-top: 16px;
+}
+.chartColumn {
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  height: 160px;
+  gap: 6px;
+}
+.chartBar {
+  width: 100%;
+  border-top-left-radius: 5px;
+  border-top-right-radius: 5px;
+  background-color: $primary;
+}
+.setting {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  border-bottom-width: 1px;
+  border-bottom-color: $bg;
+  min-height: 56px;
+}
+.preview {
+  height: 240px;
+  background-color: $strong;
+  border-radius: $radiusCard;
+  padding: $spaceCard;
+  margin-bottom: 20px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.contentTabInset {
+  padding-bottom: $tabBarInset;
+}

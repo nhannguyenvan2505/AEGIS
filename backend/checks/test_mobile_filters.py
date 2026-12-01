@@ -75,7 +75,8 @@ class MobileFilterTests(unittest.TestCase):
         self.assertEqual(r.json['pagination'],dict(page=1,page_size=20,total=0,total_pages=0,has_next=False))
         self.assertEqual(self.get('?state=acknowledged').json['pagination']['total'],2)
         # Another owned season must not inherit this season's matching cases.
-        r=self.f.client.post('/api/farm/plots/'+self.f.season['plot_id']+'/seasons',headers=self.f.headers[0],
+        plot=self.f.client.post('/api/farm/plots',headers=self.f.headers[0],json=dict(name='Other filter plot')).json['item']
+        r=self.f.client.post('/api/farm/plots/'+plot['id']+'/seasons',headers=self.f.headers[0],
             json=dict(name='Other filter season',start_date='2027-01-01',end_date='2027-03-01'))
         self.assertEqual(r.status_code,201)
         url='/api/farm/seasons/'+r.json['item']['id']+'/follow-ups?state=open'

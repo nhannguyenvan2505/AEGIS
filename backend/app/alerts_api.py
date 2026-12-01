@@ -10,6 +10,7 @@ import uuid
 from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import require_auth
+from .iot_alerts import raise_offline_alerts
 from .limits import check_limit
 from .repositories import repository
 
@@ -84,6 +85,7 @@ def list_alerts():
         except ValueError:
             return _error('invalid_plot_id', 'plot_id phải là UUID hợp lệ.', 400)
     with repository(current_app.config) as repo:
+        raise_offline_alerts(repo, g.user['id'])
         scope, params = _OWNED, [g.user['id']]
         if plot_id is not None:
             if repo.owned('farm_plots', plot_id, g.user['id']) is None:

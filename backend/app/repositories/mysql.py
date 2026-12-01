@@ -50,7 +50,7 @@ def mysql_repository(config):
             connection.close()
 
 
-REQUIRED_SCHEMA_VERSIONS = range(2, 15)
+REQUIRED_SCHEMA_VERSIONS = range(2, 16)
 
 
 def check_schema(config):
@@ -76,7 +76,8 @@ PROJECTIONS = {
                   f.api_created_at created_at''', 'farm_fields f JOIN users u ON u.user_id=f.user_id', 'f.field_id', 'f.external_id', 'u.external_id'),
  'farm_seasons': ('''c.external_id id,u.external_id user_id,f.external_id plot_id,c.name,c.crop_type crop,
                     DATE_FORMAT(c.start_date,'%%Y-%%m-%%d') start_date,DATE_FORMAT(c.expected_end_date,'%%Y-%%m-%%d') end_date,
-                    c.api_created_at created_at''', 'crop_cycles c JOIN farm_fields f ON f.field_id=c.field_id JOIN users u ON u.user_id=c.user_id', 'c.crop_cycle_id', 'c.external_id', 'u.external_id'),
+                    c.api_created_at created_at,c.status,
+                    DATE_FORMAT(c.actual_end_date,'%%Y-%%m-%%d') actual_end_date''', 'crop_cycles c JOIN farm_fields f ON f.field_id=c.field_id JOIN users u ON u.user_id=c.user_id', 'c.crop_cycle_id', 'c.external_id', 'u.external_id'),
  'farm_devices': ('''d.external_id id,u.external_id user_id,c.external_id season_id,d.device_name name,
                     d.device_code,d.source,d.api_created_at created_at''', "iot_devices d JOIN crop_cycles c ON c.crop_cycle_id=d.crop_cycle_id AND d.source='mock' JOIN users u ON u.user_id=d.user_id", 'd.device_id','d.external_id','u.external_id'),
  'farm_telemetry': ('''d.external_id device_id,u.external_id user_id,t.start_at,t.air_temperature_c,t.relative_humidity_pct,
@@ -226,7 +227,8 @@ class MySQLRepository:
 
     def owned(self, kind, identifier, user_id):
         projection, source, _, external_column, owner_column = PROJECTIONS[kind]
-        return self.one(f'SELECT {projection} FROM {source} WHERE {external_column}=%s AND {owner_column}=%s', (identifier,user_id))
+        hidden = ' AND c.deleted_at IS NULL' if kind == 'farm_seasons' else ''
+        return self.one(f'SELECT {projection} FROM {source} WHERE {external_column}=%s AND {owner_column}=%s{hidden}', (identifier,user_id))
 
     def page(self, table, where, params, size, offset, order):
         projection, source, _, _, _ = PROJECTIONS[table]
@@ -234,8 +236,8 @@ class MySQLRepository:
         queries = {
           ('farm_holdings','user_id=?'): ('u.external_id=%s', 'h.api_created_at DESC,h.external_id DESC'),
           ('farm_plots','user_id=?'): ('u.external_id=%s', 'f.api_created_at DESC,f.external_id DESC'),
-          ('farm_seasons','user_id=?'): ('u.external_id=%s', 'c.api_created_at DESC,c.external_id DESC'),
-          ('farm_seasons','user_id=? AND plot_id=?'): ('u.external_id=%s AND f.external_id=%s', 'c.api_created_at DESC,c.external_id DESC'),
+          ('farm_seasons','user_id=?'): ('u.external_id=%s AND c.deleted_at IS NULL', 'c.api_created_at DESC,c.external_id DESC'),
+          ('farm_seasons','user_id=? AND plot_id=?'): ('u.external_id=%s AND f.external_id=%s AND c.deleted_at IS NULL', 'c.api_created_at DESC,c.external_id DESC'),
           ('farm_devices','user_id=? AND season_id=?'): ('u.external_id=%s AND c.external_id=%s', 'd.api_created_at DESC,d.external_id DESC'),
           ('farm_telemetry','device_id=? AND user_id=?'): ('d.external_id=%s AND u.external_id=%s', 't.start_at DESC'),
           ('farm_assessments','device_id=? AND user_id=?'): ('d.external_id=%s AND u.external_id=%s','a.created_at DESC,a.external_id DESC'),
@@ -328,6 +330,24 @@ class MySQLRepository:
         field = self.pk('farm_plots',item['plot_id'],item['user_id'])
         self.execute('''INSERT INTO crop_cycles(external_id,field_id,user_id,name,crop_type,start_date,expected_end_date,api_created_at)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s)''', (item['id'],field,self.uid(item['user_id']),item['name'],item['crop'],item['start_date'],item['end_date'],item['created_at']))
+
+    def has_open_season(self, plot_id, user_id):
+        field = self.pk('farm_plots',plot_id,user_id)
+        return self.one('''SELECT crop_cycle_id FROM crop_cycles WHERE field_id=%s
+            AND status IN ('planned','active') LIMIT 1 FOR UPDATE''', (field,)) is not None
+
+    def update_season(self, item):
+        self.execute('''UPDATE crop_cycles SET name=%s,start_date=%s,expected_end_date=%s
+            WHERE external_id=%s AND user_id=%s''',
+            (item['name'],item['start_date'],item['end_date'],item['id'],self.uid(item['user_id'])))
+
+    def close_season(self, identifier, user_id, status, ended_on):
+        self.execute('UPDATE crop_cycles SET status=%s,actual_end_date=%s WHERE external_id=%s AND user_id=%s',
+                     (status,ended_on,identifier,self.uid(user_id)))
+
+    def delete_season(self, identifier, user_id, deleted_at):
+        self.execute('UPDATE crop_cycles SET deleted_at=%s WHERE external_id=%s AND user_id=%s',
+                     (deleted_at,identifier,self.uid(user_id)))
 
     def device_code_exists(self, user_id, code):
         return self.one('SELECT device_id FROM iot_devices WHERE user_id=%s AND device_code=%s', (self.uid(user_id),code)) is not None

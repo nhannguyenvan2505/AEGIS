@@ -1,0 +1,407 @@
+// Forecast detail: hero, checklist, history and actions.
+@use 'tokens' as *;
+
+.forecastDetailPage {
+  flex: 1;
+  background-color: $bg;
+}
+.forecastDetailScroll {
+  flex-grow: 1;
+  padding: $spacePage;
+  padding-top: 4px;
+  padding-bottom: $tabBarInset;
+}
+.forecastDetailColumn {
+  width: 100%;
+  max-width: 600px;
+  align-self: center;
+  gap: 12px;
+}
+.forecastDetailHeader {
+  min-height: 68px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.forecastDetailBack {
+  width: 40px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.forecastDetailPageTitle {
+  flex: 1;
+  color: $ink;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.forecastDetailCard {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  padding: 14px;
+  gap: 8px;
+}
+.forecastDetailSummaryTop {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.forecastDetailBadge {
+  align-self: flex-start;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  border-radius: 18px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 9px;
+  padding-right: 11px;
+}
+.forecastDetailBadgeText {
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 600;
+  flex-shrink: 1;
+}
+.forecastDetailReadState {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+.forecastDetailReadDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: $primary;
+}
+.forecastDetailReadText {
+  color: $accent;
+  font-size: 11px;
+  line-height: 16px;
+}
+.forecastDetailSummaryTitle {
+  color: $ink;
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 700;
+}
+.forecastDetailTimeRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.forecastDetailBody {
+  color: $ink;
+  font-size: 13px;
+  line-height: 19px;
+}
+.forecastDetailMuted {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  flex-shrink: 1;
+}
+.forecastDetailHeading {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.forecastDetailSectionTitle {
+  color: $ink;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.forecastDetailPlot {
+  background-color: $card;
+  border-radius: $radiusCard;
+  padding: 17px;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  box-shadow: $shadowSoft;
+  elevation: 1;
+  border-width: 1px;
+  border-color: $divider;
+}
+.forecastDetailPlant {
+  width: 24px;
+  height: 28px;
+  tint-color: $accent;
+}
+.forecastDetailPlotName {
+  color: $ink;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.forecastDetailSeasonLine {
+  color: $muted;
+  font-size: 12px;
+  line-height: 20px;
+}
+.forecastDetailSeasonOptions {
+  flex-direction: row;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+.forecastDetailSeasonChip {
+  min-height: 42px;
+  border-radius: 12px;
+  padding: 10px;
+  padding-left: 14px;
+  padding-right: 14px;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $divider;
+  justify-content: center;
+}
+.forecastDetailSeasonSelected {
+  background-color: $primaryTint;
+  border-color: $primaryMid;
+}
+.forecastDetailSeasonText {
+  color: $muted;
+  font-size: 12px;
+  line-height: 20px;
+}
+.forecastDetailSeasonTextSelected {
+  color: $accent;
+  font-weight: 600;
+}
+.forecastDetailMetadata {
+  gap: 9px;
+  padding-top: 2px;
+}
+.forecastDetailMetaRow {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.forecastDetailMetaValue {
+  color: $ink;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  flex-shrink: 1;
+  text-align: right;
+}
+.forecastDetailReadings {
+  flex-direction: row;
+  flex-wrap: wrap;
+  background-color: $card;
+  border-radius: $radiusCard;
+  overflow: hidden;
+}
+.forecastDetailReadingFull {
+  width: 100%;
+}
+.forecastDetailReadingBottom {
+  border-bottom-width: 1px;
+  border-bottom-color: $divider;
+}
+.forecastDetailReadingLeft {
+  border-left-width: 1px;
+  border-left-color: $divider;
+}
+.forecastDetailReadingTitle {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.forecastDetailReadingLabel {
+  color: $muted;
+  font-size: 12px;
+  line-height: 20px;
+  flex-shrink: 1;
+}
+.forecastDetailReadingValue {
+  color: $ink;
+  font-size: 20px;
+  line-height: 27px;
+  font-weight: 700;
+}
+.forecastDetailReadingUnit {
+  color: $muted;
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.forecastDetailReadingTime {
+  color: $muted;
+  font-size: 10px;
+  line-height: 17px;
+}
+.forecastDetailFootnote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.forecastDetailOutlook {
+  border-radius: $radiusCardSmall;
+  border-left-width: 4px;
+  padding: 14px;
+  gap: 8px;
+}
+.forecastDetailOutlookHigh {
+  background-color: $warnBg;
+  border-left-color: $warn;
+}
+.forecastDetailOutlookLow {
+  background-color: $primaryTint;
+  border-left-color: $primary;
+}
+.forecastDetailOutlookPending {
+  background-color: $surface;
+  border-left-color: $subtle;
+}
+.forecastDetailOutlookLabel {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.forecastDetailOutlookEyebrow {
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  flex: 1;
+}
+.forecastDetailOutlookTitle {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.forecastDetailButton {
+  min-height: $controlHeight;
+  padding: 12px 8px;
+  border-radius: $radiusControl;
+  background-color: $strong;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.forecastDetailButtonText {
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 23px;
+  font-weight: 700;
+  text-align: center;
+  flex-shrink: 1;
+}
+.forecastDetailButtonOutline {
+  border-width: 1px;
+  border-color: $divider;
+  background-color: $card;
+}
+.forecastDetailButtonOutlineText {
+  color: $ink;
+}
+.forecastDetailDisabled {
+  opacity: 0.48;
+}
+.forecastDetailReadReceipt {
+  border-radius: 13px;
+  background-color: $primaryTint;
+  padding: 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+}
+.forecastDetailReadReceiptText {
+  flex: 1;
+  color: $accent;
+  font-size: 13px;
+  line-height: 21px;
+}
+.forecastDetailError {
+  background-color: $dangerBg;
+  border-radius: $radiusControl;
+  padding: 12px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+.forecastDetailErrorText {
+  color: $danger;
+  font-size: 13px;
+  line-height: 19px;
+  flex: 1;
+}
+.forecastDetailHistory {
+  background-color: $card;
+  border-radius: $radiusCard;
+  border-width: 1px;
+  border-color: $divider;
+  padding: 14px;
+}
+.forecastDetailHistoryToggle {
+  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.forecastDetailHistoryList {
+  gap: 12px;
+  padding-top: 14px;
+}
+.forecastDetailHistoryItem {
+  border-width: 1px;
+  border-color: $divider;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.forecastDetailHistoryRow {
+  min-height: 64px;
+  padding: 12px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.forecastDetailHistoryTitle {
+  color: $ink;
+  font-size: 13px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.forecastDetailHistoryBody {
+  padding: 12px;
+  padding-top: 0px;
+  gap: 8px;
+}
+.forecastDetailPagination {
+  flex-direction: row;
+  gap: 10px;
+}
+.forecastDetailReadingsHeader {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.forecastDetailReadingsRefresh {
+  min-height: 44px;
+  padding-left: 10px;
+  padding-right: 10px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.forecastDetailRefreshText {
+  color: $accent;
+  font-size: 13px;
+  line-height: 21px;
+  font-weight: 600;
+}

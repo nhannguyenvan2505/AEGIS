@@ -7,7 +7,12 @@ import { useAuth } from '../state/AuthContext';
 
 export default function Page() {
   const { session, error } = useAuth();
-  return session ? <FollowupScreen key={session.access_token} token={session.access_token} /> :
-    <Screen title="Công việc theo dõi"><Text>{error || 'Đăng nhập đúng kho pilot để xem công việc của bạn.'}</Text>
-      <Button title="Đăng nhập" onPress={() => router.navigate('/login')} /></Screen>;
+  return session ? (
+    <FollowupScreen key={session.access_token} token={session.access_token} />
+  ) : (
+    <Screen title="Công việc theo dõi">
+      <Text>{error || 'Đăng nhập đúng kho pilot để xem công việc của bạn.'}</Text>
+      <Button title="Đăng nhập" onPress={() => router.navigate('/login')} />
+    </Screen>
+  );
 }

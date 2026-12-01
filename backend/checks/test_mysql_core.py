@@ -218,6 +218,32 @@ class MySQLCoreTests(unittest.TestCase):
         body.update(extra)
         return self.client.post('/api/admin/devices',headers=admin,json=body)
 
+    def test_season_lifecycle_sql(self):
+        plot = self.post('/plots',dict(name='Lifecycle plot',location_text='x')).json['item']
+        seasons = '/plots/'+plot['id']+'/seasons'
+        created = self.post(seasons,dict(name='Vụ Mùa',start_date='2026-01-01')).json['item']
+        url = '/api/farm/seasons/'+created['id']
+        self.assertEqual(self.client.get(url,headers=self.headers[0]).json['item'],created)
+        following = dict(name='Vụ Hè Thu',start_date='2099-01-01')
+        self.assertEqual(self.post(seasons,following).json['error']['code'],'season_still_open')
+        saved = self.client.put(url,headers=self.headers[0],
+            json=dict(name='Vụ Thu Đông',start_date='2026-02-01',end_date='2026-12-31'))
+        self.assertEqual(saved.status_code,200)
+        self.assertEqual(saved.json['item'],dict(created,name='Vụ Thu Đông',start_date='2026-02-01',end_date='2026-12-31'))
+        ended = self.post('/seasons/'+created['id']+'/end',{}).json['item']
+        self.assertEqual(ended['status'],'completed')
+        self.assertRegex(ended['actual_end_date'],r'^\d{4}-\d{2}-\d{2}$')
+        upcoming = self.post(seasons,following)
+        self.assertEqual(upcoming.status_code,201)
+        cancelled = self.post('/seasons/'+upcoming.json['item']['id']+'/end',{}).json['item']
+        self.assertEqual((cancelled['status'],cancelled['actual_end_date']),('cancelled',None))
+        self.assertEqual(self.client.put(url,headers=self.headers[0],
+            json=dict(name='X',start_date='2026-02-01')).json['error']['code'],'season_ended_readonly')
+        self.assertEqual(self.client.delete(url,json={},headers=self.headers[0]).status_code,200)
+        self.assertEqual(self.client.get(url,headers=self.headers[0]).status_code,404)
+        listing = self.client.get('/api/farm'+seasons,headers=self.headers[0]).json
+        self.assertEqual([item['id'] for item in listing['items']],[upcoming.json['item']['id']])
+
     def farmer_with_season(self, owner):
         plot = self.post('/plots',dict(name='Ruộng '+uuid.uuid4().hex[:6],location_text='x'),owner).json['item']
         season = self.post('/plots/'+plot['id']+'/seasons',
@@ -771,7 +797,7 @@ class MySQLCoreTests(unittest.TestCase):
                 path.write_bytes(b'earlier-test')
         admin = dict(self.mysql)
         record = backup(work/'backup',self.config['UPLOAD_DIR'],mysql=admin)
-        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,14))
+        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,15))
         target = 'aegis_test_'+uuid.uuid4().hex
         self.root_sql(f"CREATE DATABASE `{target}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; "
                       f"GRANT ALL ON `{target}`.* TO '{admin['user']}'@'{self.grant_host}';")
