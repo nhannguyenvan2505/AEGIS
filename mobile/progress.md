@@ -236,3 +236,10 @@
 - File đã chỉnh sửa: `src/features/forecast-notifications/ForecastNotificationsScreen.tsx`.
 - Kết quả kiểm tra: Không chạy lint/typecheck theo yêu cầu người dùng.
 - # Vấn đề còn tồn tại: Chưa thử trên thiết bị.
+
+## 2026-12-01 — Build bản release và cài vào LDPlayer
+
+- Công việc: Build APK release x86_64 và cài vào LDPlayer (`emulator-5554`), chạy không cần Expo Go/Metro; nối cổng 5000 bằng `adb reverse`. Dùng `GRADLE_USER_HOME=D:\dev-cache\gradle` và dọn output native cũ (`android/{build,app/build,app/.cxx}`, `node_modules/**/android/{build,.cxx}`) để hết lỗi đường dẫn quá 260 ký tự.
+- Các file đã chỉnh sửa: `android/app/src/main/AndroidManifest.xml` (thêm `android:usesCleartextTraffic="true"`, đã được đồng ý; thư mục `android/` không được git theo dõi).
+- Kết quả kiểm tra: `BUILD SUCCESSFUL`, cài `Success`, app mở tới Trang chủ; gọi `/health` từ LDPlayer trả HTTP 200. Không chạy lint/typecheck theo yêu cầu người dùng.
+- # Vấn đề còn tồn tại: Chưa thử từng chức năng trên app. Chạy lại prebuild sẽ phải thêm lại thuộc tính cleartext. `scripts/run-android-emulator.ps1` vẫn dùng `.expo/gradle-home` nên có thể gặp lại lỗi đường dẫn dài.
