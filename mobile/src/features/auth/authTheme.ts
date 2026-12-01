@@ -1,16 +1,17 @@
-import { colors } from '../../constants/theme';
-
-// Auth screens use a white page and a deeper green than the rest of the app.
-const authGreen = '#14532d';
+// Auth screens have their own forest green palette.
+// Keep in sync with the $auth* tokens in src/styles/_tokens.scss.
+const muted = '#52665c';
 
 const base = {
-  background: colors.surface,
-  text: colors.textPrimary,
-  muted: colors.textSecondary,
-  placeholder: '#6b7280',
+  background: '#f8faf9',
+  heading: '#162b22',
+  text: '#2c3e35',
+  muted,
+  placeholder: muted,
   border: '#d1d5db',
-  primary: authGreen,
-  link: authGreen,
+  primary: '#195e3e',
+  onPrimary: '#f8faf9',
+  link: '#15803d',
 };
 
 export const authThemes = {

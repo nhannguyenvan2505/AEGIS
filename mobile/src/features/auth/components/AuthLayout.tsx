@@ -9,6 +9,7 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../../../components/Design';
@@ -16,6 +17,9 @@ import { s } from '../../../styles/generated/styles';
 import { authThemes, type AuthVariant } from '../authTheme';
 
 const appLogo = require('../../../../assets/icons/app-logo.png');
+// Matches .authWatermarkImage. The centre sits slightly above the middle of the screen.
+const watermarkSize = 300;
+const watermarkCenter = 0.47;
 
 type AuthLayoutProps = {
   variant: AuthVariant;
@@ -35,6 +39,8 @@ export function AuthLayout({
   onDemo,
 }: AuthLayoutProps) {
   const theme = authThemes[variant];
+  // The window keeps its height while the keyboard is open.
+  const { height: windowHeight } = useWindowDimensions();
 
   function showHelp() {
     Alert.alert(
@@ -51,6 +57,19 @@ export function AuthLayout({
 
   return (
     <SafeAreaView style={[s.authPage, { backgroundColor: theme.background }]}>
+      {/* Placed by window height, not by the form, so it stays put on every auth page.
+          Drawn first so the page sits on top of it. */}
+      <View
+        pointerEvents="none"
+        style={[s.authWatermark, { top: windowHeight * watermarkCenter - watermarkSize / 2 }]}
+      >
+        <Image
+          source={appLogo}
+          style={s.authWatermarkImage}
+          resizeMode="contain"
+          accessible={false}
+        />
+      </View>
       <KeyboardAvoidingView
         style={s.authPageKeyboard}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -85,11 +104,14 @@ export function AuthLayout({
               <View style={s.authHeaderText}>
                 <Text
                   maxFontSizeMultiplier={1.2}
-                  style={[s.authHeaderName, { color: theme.primary }]}
+                  style={[s.authHeaderName, { color: theme.heading }]}
                 >
                   AEGIS
                 </Text>
-                <Text maxFontSizeMultiplier={1.1} style={s.authHeaderSlogan}>
+                <Text
+                  maxFontSizeMultiplier={1.1}
+                  style={[s.authHeaderSlogan, { color: theme.muted }]}
+                >
                   Chăm lúa chủ động, an tâm mùa vụ.
                 </Text>
               </View>
@@ -109,23 +131,12 @@ export function AuthLayout({
           <View style={s.authPageColumn}>
             <Text
               accessibilityRole="header"
-              style={[s.authPageFormTitle, { color: theme.primary }]}
+              style={[s.authPageFormTitle, { color: theme.heading }]}
             >
               {title}
             </Text>
-            <Text style={s.authPageFormDescription}>{description}</Text>
-            <View>
-              {/* Drawn first so the form sits on top of the faded logo. */}
-              <View pointerEvents="none" style={s.authWatermark}>
-                <Image
-                  source={appLogo}
-                  style={s.authWatermarkImage}
-                  resizeMode="contain"
-                  accessible={false}
-                />
-              </View>
-              {children}
-            </View>
+            <Text style={[s.authPageFormDescription, { color: theme.muted }]}>{description}</Text>
+            {children}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -159,7 +170,7 @@ export function AuthSubmitButton({
       ]}
     >
       <Text style={s.authPageSubmitText}>{title}</Text>
-      <Icon name="arrow-right" size={18} color="#ffffff" />
+      <Icon name="arrow-right" size={18} color={authThemes[variant].onPrimary} />
     </Pressable>
   );
 }

@@ -1,5 +1,6 @@
 import { forwardRef, useState, type ReactNode } from 'react';
 import { router, type Href } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   Image,
@@ -145,7 +146,7 @@ export function ProfileSetting({
 }: {
   title: string;
   subtitle?: string;
-  icon: IconName;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
   onPress: () => void;
   last?: boolean;
   testID?: string;
@@ -156,20 +157,19 @@ export function ProfileSetting({
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={({ pressed }) => [
-        s.profileSetting,
-        !last && s.profileSettingBorder,
-        pressed && s.profilePressed,
-      ]}
+      style={({ pressed }) => [s.profileSetting, pressed && s.profilePressed]}
     >
       <View style={s.profileSettingIcon}>
-        <Icon name={icon} size={20} color={profileColors.muted} />
+        <Ionicons name={icon} size={20} color={profileColors.ink} />
       </View>
-      <View style={s.profileGrow}>
-        <Text style={s.profileSettingTitle}>{title}</Text>
-        {subtitle && <Text style={s.profileSettingSubtitle}>{subtitle}</Text>}
+      {/* The divider belongs to this part, so it starts after the icon. */}
+      <View style={[s.profileSettingBody, !last && s.profileSettingBorder]}>
+        <View style={s.profileGrow}>
+          <Text style={s.profileSettingTitle}>{title}</Text>
+          {subtitle && <Text style={s.profileSettingSubtitle}>{subtitle}</Text>}
+        </View>
+        <Icon name="chevron-right" size={20} color={profileColors.muted} />
       </View>
-      <Icon name="chevron-right" size={20} color={profileColors.muted} />
     </Pressable>
   );
 }

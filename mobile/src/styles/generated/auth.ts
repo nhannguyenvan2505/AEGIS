@@ -80,8 +80,8 @@ export const auth = StyleSheet.create({
     "flexDirection": "row",
     "alignItems": "center",
     "gap": 12,
-    "marginTop": 22,
-    "marginBottom": 18
+    "marginTop": 10,
+    "marginBottom": 10
   },
   authDividerLine: {
     "flexGrow": 1,
@@ -91,7 +91,7 @@ export const auth = StyleSheet.create({
     "backgroundColor": "#e5e9e6"
   },
   authDividerText: {
-    "color": "#4b5563",
+    "color": "#52665c",
     "fontSize": 12
   },
   authGoogleButton: {
@@ -107,19 +107,23 @@ export const auth = StyleSheet.create({
     "borderRightColor": "#e5e9e6",
     "borderBottomColor": "#e5e9e6",
     "borderLeftColor": "#e5e9e6",
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12,
+    "borderTopLeftRadius": 24,
+    "borderTopRightRadius": 24,
+    "borderBottomRightRadius": 24,
+    "borderBottomLeftRadius": 24,
     "backgroundColor": "#ffffff",
-    "paddingTop": 12,
+    "paddingTop": 10,
     "paddingRight": 12,
-    "paddingBottom": 12,
+    "paddingBottom": 10,
     "paddingLeft": 12,
     "minHeight": 48
   },
+  authGoogleLogo: {
+    "width": 20,
+    "height": 20
+  },
   authGoogleText: {
-    "color": "#111827",
+    "color": "#2c3e35",
     "fontSize": 14,
     "fontWeight": "600",
     "flexShrink": 1
@@ -217,12 +221,9 @@ export const auth = StyleSheet.create({
   },
   authWatermark: {
     "position": "absolute",
-    "top": 0,
     "right": 0,
-    "bottom": 0,
     "left": 0,
-    "alignItems": "center",
-    "justifyContent": "center"
+    "alignItems": "center"
   },
   authWatermarkImage: {
     "width": 300,
@@ -320,7 +321,7 @@ export const auth = StyleSheet.create({
     "elevation": 3
   },
   authPageSubmitText: {
-    "color": "#ffffff",
+    "color": "#f8faf9",
     "fontSize": 15,
     "lineHeight": 20,
     "fontWeight": "600",

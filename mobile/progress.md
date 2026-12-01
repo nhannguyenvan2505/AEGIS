@@ -271,3 +271,59 @@
 - Các file đã chỉnh sửa: `src/components/PageBackdrop.tsx` (mới), `src/components/Screen.tsx`, `ScanUI.tsx`, `FarmUI.tsx`, `ForecastListScreen.tsx`, `ForecastDetailUI.tsx`, `ForecastNotificationsScreen.tsx`, `ProfileUI.tsx`, `DashboardScreen.tsx`, `src/styles/{_base,_navigation}.scss` và style sinh lại.
 - Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trên LDPlayer (Expo Go): Trang chủ, Nông trại, Dự báo, Tài khoản.
 - # Vấn đề còn tồn tại: Chưa xem các trang con, nhóm Quét/Lịch sử, Thông báo và iOS. `FarmUI.tsx` vượt 500 dòng (507 trước thay đổi, 509 sau).
+
+## 2026-12-02 — Thu gọn trang Tài khoản
+
+- Công việc: Bỏ dòng "Thông tin cá nhân" (vẫn mở được bằng thẻ người dùng) và dòng "Ngôn ngữ"; gộp "Hỗ trợ / góp ý" và "Về AEGIS" thành "Hỗ trợ & giới thiệu" với một bảng chung. Nút "?" trên tiêu đề mở cùng bảng này.
+- Các file đã chỉnh sửa: `src/features/profile/ProfileScreen.tsx`, `src/styles/_profile.scss`, `src/styles/generated/profile2.ts` (tự sinh).
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trang và bảng gộp trên LDPlayer (Expo Go).
+- # Vấn đề còn tồn tại: Không.
+
+## 2026-12-02 — Cân đối lại bố cục trang Tài khoản
+
+- Công việc: Thẻ người dùng chuyển sang bố cục căn giữa (ảnh có viền, tên, email, nút "Xem hồ sơ"/"Đăng nhập"); thêm mô tả cho "Đổi mật khẩu"; biểu tượng menu màu xanh (áp dụng cả menu ở trang Chỉnh sửa hồ sơ vì dùng chung `ProfileSetting`); nút Đăng xuất có biểu tượng và nền đỏ nhạt (style nút `danger` dùng chung).
+- Các file đã chỉnh sửa: `src/features/profile/{ProfileScreen.tsx,components/ProfileUI.tsx}`, `src/styles/_profile.scss` và style sinh lại.
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trang Tài khoản trên LDPlayer: vừa một màn hình 360×640dp.
+- # Vấn đề còn tồn tại: Chưa xem trạng thái chưa đăng nhập và trang Chỉnh sửa hồ sơ.
+
+## 2026-12-02 — Bỏ khung xanh của thẻ người dùng
+
+- Công việc: Bỏ nền xanh đậm sau thẻ người dùng ở trang Tài khoản; ảnh, tên, email nằm trên nền ruộng lúa với chữ đậm màu; nút "Xem hồ sơ" nền trắng chữ xanh.
+- Các file đã chỉnh sửa: `src/features/profile/ProfileScreen.tsx`, `src/styles/_profile.scss` và style sinh lại.
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trên LDPlayer.
+- # Vấn đề còn tồn tại: Chưa xem trạng thái chưa đăng nhập và khi dùng ảnh đại diện thật.
+
+## 2026-12-02 — Biểu tượng đặc, đường kẻ và khung menu trang Tài khoản
+
+- Công việc: Biểu tượng menu chuyển sang Ionicons dạng đặc màu đen; đường kẻ ngăn dòng chỉ nằm dưới phần chữ; đẩy khung menu lên và tăng chiều cao dòng 54 → 60. `ProfileSetting` dùng chung nên menu đổi ảnh ở trang Chỉnh sửa hồ sơ cũng đổi theo.
+- Các file đã chỉnh sửa: `src/features/profile/{ProfileScreen.tsx,components/ProfileUI.tsx}`, `src/styles/_profile.scss` và style sinh lại.
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` (sau khi đổi biểu tượng) còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trên LDPlayer. Sau khi đổi bộ biểu tượng phải chạy lại Metro với `--clear` vì app còn dùng bản cũ.
+- # Vấn đề còn tồn tại: Chưa xem trang Chỉnh sửa hồ sơ.
+
+## 2026-12-02 — Nút "Đăng nhập với Google" (chỉ giao diện)
+
+- Công việc: Gắn nút Google có sẵn vào trang Đăng nhập; đổi chữ thành "Đăng nhập với Google"; bấm vào hiện "Tính năng chưa phát triển.". Chỉnh bo góc nút và khoảng cách dòng "hoặc". Chưa kết nối Google/Backend.
+- Các file đã chỉnh sửa: `src/features/auth/{LoginScreen.tsx,authActions.ts,components/GoogleLoginButton.tsx}`, `src/styles/_auth.scss` và style sinh lại.
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trên LDPlayer: vừa một màn hình, bấm nút hiện đúng thông báo.
+- # Vấn đề còn tồn tại: Đăng nhập Google chưa được phát triển.
+
+## 2026-12-02 — Thay logo Google nhiều màu
+
+- Công việc: Thay biểu tượng một màu trên nút Google bằng logo người dùng cung cấp. File gốc `logo-google.png` có ô caro vẽ thẳng vào ảnh nên tạo bản tách nền `logo-google-cutout.png` (96×96, cắt sát logo); giữ nguyên file gốc.
+- Các file đã chỉnh sửa: `src/features/auth/components/GoogleLoginButton.tsx`, `src/styles/_auth.scss` và style sinh lại, `assets/icons/logo-google-cutout.png` (mới).
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trên LDPlayer.
+- # Vấn đề còn tồn tại: `logo-google.png` không được app sử dụng.
+
+## 2026-12-02 — Bảng màu mới cho Đăng nhập, Đăng ký, Quên mật khẩu
+
+- Công việc: Áp dụng Hướng 1 (AgriTech) có điều chỉnh: nền `#f8faf9`, tiêu đề `#162b22`, nội dung/nhãn `#2c3e35`, chữ phụ và placeholder `#52665c`, liên kết `#15803d`, nút chính `#195e3e` với chữ `#f8faf9`. "Quên mật khẩu?" chuyển sang màu liên kết. Chưa áp dụng cho phần còn lại của app và trang Đổi mật khẩu.
+- Các file đã chỉnh sửa: `src/features/auth/{authTheme.ts,LoginScreen.tsx,components/AuthLayout.tsx}`, `src/styles/{_tokens,_auth,_authPassword}.scss` và style sinh lại.
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem 3 trang trên LDPlayer.
+- # Vấn đề còn tồn tại: Chưa xem trạng thái đã gửi yêu cầu ở trang Quên mật khẩu.
+
+## 2026-12-02 — Cố định logo nền ở 3 trang đăng nhập
+
+- Công việc: Logo mờ trước đây canh giữa theo form nên lệch giữa Đăng nhập, Đăng ký, Quên mật khẩu. Chuyển ra ngoài `ScrollView`, đặt theo chiều cao cửa sổ (tâm ở 47%), không đổi vị trí khi cuộn.
+- Các file đã chỉnh sửa: `src/features/auth/components/AuthLayout.tsx`, `src/styles/_auth.scss` và style sinh lại.
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã so ảnh chụp 3 trang trên LDPlayer: cùng vị trí.
+- # Vấn đề còn tồn tại: Chưa thử khi mở bàn phím.

@@ -17,5 +17,5 @@ export function handleChangePassword() {
 
 export function handleGoogleLogin() {
   Keyboard.dismiss();
-  Alert.alert('Đăng nhập Google', 'Chức năng đăng nhập Google sẽ sớm được hỗ trợ');
+  Alert.alert('Đăng nhập với Google', 'Tính năng chưa phát triển.');
 }

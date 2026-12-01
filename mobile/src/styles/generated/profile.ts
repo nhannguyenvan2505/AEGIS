@@ -88,30 +88,76 @@ export const profile = StyleSheet.create({
     "paddingRight": 14
   },
   profileIdentity: {
-    "backgroundColor": "#12332b",
-    "borderTopLeftRadius": 16,
-    "borderTopRightRadius": 16,
-    "borderBottomRightRadius": 16,
-    "borderBottomLeftRadius": 16,
-    "paddingTop": 16,
+    "paddingTop": 4,
     "paddingRight": 16,
-    "paddingBottom": 16,
+    "paddingBottom": 2,
     "paddingLeft": 16,
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 12
+    "alignItems": "center"
+  },
+  profileIdentityRing: {
+    "paddingTop": 4,
+    "paddingRight": 4,
+    "paddingBottom": 4,
+    "paddingLeft": 4,
+    "borderTopLeftRadius": 30,
+    "borderTopRightRadius": 30,
+    "borderBottomRightRadius": 30,
+    "borderBottomLeftRadius": 30,
+    "backgroundColor": "#ffffff",
+    "shadowOffset": {
+      "width": 0,
+      "height": 1
+    },
+    "shadowRadius": 2,
+    "shadowColor": "rgba(18, 51, 43, 0.05)",
+    "shadowOpacity": 1,
+    "elevation": 2,
+    "marginBottom": 8
   },
   profileIdentityName: {
-    "color": "#ffffff",
-    "fontSize": 16,
-    "lineHeight": 22,
-    "fontWeight": "700"
+    "color": "#12332b",
+    "fontSize": 17,
+    "lineHeight": 23,
+    "fontWeight": "700",
+    "textAlign": "center"
   },
   profileIdentityEmail: {
-    "color": "#bfe3d2",
+    "color": "#12332b",
     "fontSize": 12,
     "lineHeight": 18,
-    "marginTop": 4
+    "textAlign": "center"
+  },
+  profileIdentityAction: {
+    "minWidth": 108,
+    "minHeight": 28,
+    "flexDirection": "row",
+    "alignItems": "center",
+    "justifyContent": "center",
+    "gap": 4,
+    "paddingTop": 4,
+    "paddingRight": 14,
+    "paddingBottom": 4,
+    "paddingLeft": 14,
+    "borderTopLeftRadius": 15,
+    "borderTopRightRadius": 15,
+    "borderBottomRightRadius": 15,
+    "borderBottomLeftRadius": 15,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "backgroundColor": "#ffffff",
+    "marginTop": 8
+  },
+  profileIdentityActionText: {
+    "color": "#0b7a54",
+    "fontSize": 12,
+    "lineHeight": 18,
+    "fontWeight": "600"
   },
   profileAvatar: {
     "width": 52,
@@ -207,12 +253,22 @@ export const profile = StyleSheet.create({
     "marginBottom": 12
   },
   profileSetting: {
-    "minHeight": 54,
-    "paddingTop": 8,
-    "paddingBottom": 8,
+    "minHeight": 60,
     "flexDirection": "row",
     "alignItems": "center",
     "gap": 12
+  },
+  profileSettingBody: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 0,
+    "minWidth": 0,
+    "alignSelf": "stretch",
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": 12,
+    "paddingTop": 8,
+    "paddingBottom": 8
   },
   profileSettingBorder: {
     "borderBottomWidth": 1,
@@ -276,11 +332,11 @@ export const profile = StyleSheet.create({
     "borderRightWidth": 1,
     "borderBottomWidth": 1,
     "borderLeftWidth": 1,
-    "borderTopColor": "#dc2626",
-    "borderRightColor": "#dc2626",
-    "borderBottomColor": "#dc2626",
-    "borderLeftColor": "#dc2626",
-    "backgroundColor": "#ffffff"
+    "borderTopColor": "#fecaca",
+    "borderRightColor": "#fecaca",
+    "borderBottomColor": "#fecaca",
+    "borderLeftColor": "#fecaca",
+    "backgroundColor": "#fef2f2"
   },
   profileButtonText: {
     "fontSize": 14,
@@ -422,63 +478,5 @@ export const profile = StyleSheet.create({
     "borderBottomColor": "#0b7a54",
     "borderLeftColor": "#0b7a54",
     "backgroundColor": "#ffffff"
-  },
-  profileInputReadOnly: {
-    "backgroundColor": "#f6f7f5",
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6"
-  },
-  profileReadOnlyText: {
-    "color": "#4b5563"
-  },
-  profileInputError: {
-    "borderTopColor": "#dc2626",
-    "borderRightColor": "#dc2626",
-    "borderBottomColor": "#dc2626",
-    "borderLeftColor": "#dc2626",
-    "backgroundColor": "#ffffff"
-  },
-  profileInput: {
-    "flexGrow": 1,
-    "flexShrink": 1,
-    "flexBasis": 0,
-    "minWidth": 0,
-    "paddingTop": 8,
-    "paddingBottom": 8,
-    "color": "#111827",
-    "fontSize": 14,
-    "lineHeight": 22
-  },
-  profileFieldError: {
-    "color": "#dc2626",
-    "fontSize": 12,
-    "lineHeight": 20,
-    "marginTop": 6
-  },
-  profileSuccess: {
-    "alignItems": "center",
-    "gap": 13,
-    "paddingTop": 16,
-    "paddingBottom": 20
-  },
-  profileSuccessIcon: {
-    "width": 60,
-    "height": 60,
-    "borderTopLeftRadius": 30,
-    "borderTopRightRadius": 30,
-    "borderBottomRightRadius": 30,
-    "borderBottomLeftRadius": 30,
-    "alignItems": "center",
-    "justifyContent": "center",
-    "backgroundColor": "#eaf6ef",
-    "marginBottom": 4
-  },
-  profileLoading: {
-    "paddingTop": 28,
-    "paddingRight": 28,
-    "paddingBottom": 28,
-    "paddingLeft": 28
   },
 });

@@ -6,6 +6,7 @@ import { useAuth } from '../../state/AuthContext';
 import { authThemes } from './authTheme';
 import { AuthField } from './components/AuthField';
 import { AuthLayout, AuthSecurityNote, AuthSubmitButton } from './components/AuthLayout';
+import { GoogleLoginButton } from './components/GoogleLoginButton';
 import { useAuthForm } from './useAuthForm';
 import { validateLogin, type LoginValues } from './validation';
 
@@ -63,7 +64,7 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
           onPress={() => router.push('/forgot-password')}
           style={({ pressed }) => [s.authForgotPassword, pressed && s.authPagePressed]}
         >
-          <Text style={[s.authForgotPasswordText, { color: authThemes.login.text }]}>
+          <Text style={[s.authForgotPasswordText, { color: authThemes.login.link }]}>
             Quên mật khẩu?
           </Text>
         </Pressable>
@@ -78,6 +79,7 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
           disabled={busy || !ready}
           onPress={() => void submit()}
         />
+        <GoogleLoginButton />
         <Link href="/register" asChild>
           <Pressable accessibilityRole="link" style={s.authPageSwitch}>
             <Text

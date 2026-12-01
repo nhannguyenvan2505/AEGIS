@@ -10,7 +10,7 @@ export const authPassword = StyleSheet.create({
     "marginTop": 8
   },
   forgotBackText: {
-    "color": "#0b7a54",
+    "color": "#15803d",
     "fontSize": 13,
     "lineHeight": 19,
     "fontWeight": "700"
@@ -35,13 +35,13 @@ export const authPassword = StyleSheet.create({
     "marginBottom": 16
   },
   forgotStatusText: {
-    "color": "#0b7a54",
+    "color": "#15803d",
     "fontSize": 12,
     "lineHeight": 18,
     "fontWeight": "700"
   },
   forgotMessage: {
-    "color": "#111827",
+    "color": "#2c3e35",
     "fontSize": 13,
     "lineHeight": 19,
     "marginBottom": 12
@@ -72,12 +72,12 @@ export const authPassword = StyleSheet.create({
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "color": "#111827",
+    "color": "#2c3e35",
     "fontSize": 13,
     "lineHeight": 19
   },
   forgotHint: {
-    "color": "#4b5563",
+    "color": "#52665c",
     "fontSize": 12,
     "lineHeight": 18,
     "marginBottom": 12
@@ -90,10 +90,10 @@ export const authPassword = StyleSheet.create({
     "borderRightWidth": 1,
     "borderBottomWidth": 1,
     "borderLeftWidth": 1,
-    "borderTopColor": "#0b7a54",
-    "borderRightColor": "#0b7a54",
-    "borderBottomColor": "#0b7a54",
-    "borderLeftColor": "#0b7a54",
+    "borderTopColor": "#15803d",
+    "borderRightColor": "#15803d",
+    "borderBottomColor": "#15803d",
+    "borderLeftColor": "#15803d",
     "borderTopLeftRadius": 12,
     "borderTopRightRadius": 12,
     "borderBottomRightRadius": 12,
@@ -105,7 +105,7 @@ export const authPassword = StyleSheet.create({
     "paddingLeft": 12
   },
   forgotResendText: {
-    "color": "#0b7a54",
+    "color": "#15803d",
     "fontSize": 14,
     "lineHeight": 20,
     "fontWeight": "600"

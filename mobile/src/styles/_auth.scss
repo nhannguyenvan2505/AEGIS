@@ -63,8 +63,8 @@
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  margin-top: 22px;
-  margin-bottom: 18px;
+  margin-top: 10px;
+  margin-bottom: 10px;
 }
 .authDividerLine {
   flex: 1;
@@ -72,7 +72,7 @@
   background-color: $divider;
 }
 .authDividerText {
-  color: $muted;
+  color: $authMuted;
   font-size: 12px;
 }
 .authGoogleButton {
@@ -82,13 +82,17 @@
   gap: 12px;
   border-width: 1px;
   border-color: $border;
-  border-radius: $radiusControl;
+  border-radius: 24px;
   background-color: $card;
-  padding: 12px;
+  padding: 10px 12px;
   min-height: $controlHeight;
 }
+.authGoogleLogo {
+  width: 20px;
+  height: 20px;
+}
 .authGoogleText {
-  color: $ink;
+  color: $authText;
   font-size: 14px;
   font-weight: 600;
   flex-shrink: 1;
@@ -170,15 +174,12 @@
   font-size: 10px;
   line-height: 14px;
 }
-// Faded app logo behind the form.
+// Faded app logo behind the page; its top is set in AuthLayout.
 .authWatermark {
   position: absolute;
-  top: 0px;
   right: 0px;
-  bottom: 0px;
   left: 0px;
   align-items: center;
-  justify-content: center;
 }
 .authWatermarkImage {
   width: 300px;
@@ -259,7 +260,7 @@
   elevation: 3;
 }
 .authPageSubmitText {
-  color: #ffffff;
+  color: $authOnPrimary;
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
