@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from './AppHeader';
 import { BottomNavigation } from './BottomNavigation';
+import { PageBackdrop } from './PageBackdrop';
 import { useAuth } from '../state/AuthContext';
 import { s } from '../styles/generated/styles';
 export function Screen({
@@ -33,6 +34,7 @@ export function Screen({
   const { session } = useAuth();
   return (
     <SafeAreaView style={s.screen}>
+      <PageBackdrop />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : form ? 'height' : undefined}

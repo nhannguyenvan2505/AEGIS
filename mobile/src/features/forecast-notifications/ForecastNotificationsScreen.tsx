@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomNavigation } from '../../components/BottomNavigation';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
+import { PageBackdrop } from '../../components/PageBackdrop';
 import { Icon } from '../../components/Design';
 import { farmClient } from '../farms/client';
 import { useAuth } from '../../state/AuthContext';
@@ -107,6 +108,7 @@ function ConnectedNotifications({ token }: { token: string }) {
 
   return (
     <SafeAreaView style={s.noticePage}>
+      <PageBackdrop />
       <AppHeader
         title="Thông báo"
         eyebrow="DỰ BÁO IOT"
@@ -217,6 +219,7 @@ export function ForecastNotificationsScreen() {
     return <ConnectedNotifications key={session.access_token} token={session.access_token} />;
   return (
     <SafeAreaView style={s.noticePage}>
+      <PageBackdrop />
       <AppHeader title="Thông báo" eyebrow="DỰ BÁO IOT" onBack={() => router.back()} avatar />
       <View style={s.noticeColumn}>
         <View style={s.noticeEmpty}>

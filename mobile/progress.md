@@ -243,3 +243,31 @@
 - Các file đã chỉnh sửa: `android/app/src/main/AndroidManifest.xml` (thêm `android:usesCleartextTraffic="true"`, đã được đồng ý; thư mục `android/` không được git theo dõi).
 - Kết quả kiểm tra: `BUILD SUCCESSFUL`, cài `Success`, app mở tới Trang chủ; gọi `/health` từ LDPlayer trả HTTP 200. Không chạy lint/typecheck theo yêu cầu người dùng.
 - # Vấn đề còn tồn tại: Chưa thử từng chức năng trên app. Chạy lại prebuild sẽ phải thêm lại thuộc tính cleartext. `scripts/run-android-emulator.ps1` vẫn dùng `.expo/gradle-home` nên có thể gặp lại lỗi đường dẫn dài.
+
+## 2026-12-01 — Thu gọn trang Đăng nhập / Đăng ký
+
+- Công việc: Đổi banner đầu trang thành thanh ngang (logo, tên và slogan, nút hỗ trợ); giảm khoảng cách tiêu đề, mô tả, ô nhập, nút gửi và phần cuối trang để vừa một màn hình. Trang Quên mật khẩu dùng chung bố cục nên cũng gọn theo.
+- Các file đã chỉnh sửa: `src/features/auth/components/{AuthLayout,AuthField}.tsx`, `src/styles/_auth.scss`, `src/styles/generated/auth.ts` (tự sinh).
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx` (`translucent`). Không chạy lint.
+- # Vấn đề còn tồn tại: Chưa xem trên thiết bị/LDPlayer. Khi mở bàn phím, hiện lỗi nhập liệu, màn hình quá thấp hoặc cỡ chữ hệ thống lớn thì vẫn có thể phải cuộn.
+
+## 2026-12-01 — Xem thử trang Đăng nhập / Đăng ký bằng Expo Go (LDPlayer)
+
+- Công việc: Chạy Metro bằng `NODE_OPTIONS=--dns-result-order=ipv4first npx expo start --go --localhost`, nối cổng 8081 và 5000 bằng `adb reverse`. Nếu thiếu tùy chọn IPv4, Metro chỉ nghe `::1` và Expo Go báo "Something went wrong".
+- Các file đã chỉnh sửa: Không sửa code.
+- Kết quả kiểm tra: Trên màn hình 540×960 (360×640dp), trang Đăng ký và Đăng nhập (kể cả khi có một dòng báo lỗi) hiển thị đủ trong một màn hình. Mục "Chưa xem trên thiết bị/LDPlayer" ở trên đã được kiểm tra.
+- # Vấn đề còn tồn tại: Chưa thử khi mở bàn phím và chưa xem trang Quên mật khẩu.
+
+## 2026-12-02 00:07 — Thiết kế lại trang Đăng nhập / Đăng ký theo ảnh mẫu
+
+- Công việc: Nền trắng, đầu trang gồm nút quay lại, logo và tên app ở giữa, nút hỗ trợ; logo app mờ phía sau form; icon nằm bên trái ô nhập, ô nhập nền trắng hơi trong; nút gửi bo tròn có mũi tên; màu xanh đậm riêng cho nhóm trang xác thực. Trang Đăng ký còn 4 ô, bỏ dòng gợi ý độ dài mật khẩu (vẫn báo lỗi khi nhập sai). Trang Quên mật khẩu dùng chung bố cục nên đổi theo. Tách style quên/đổi mật khẩu sang file riêng.
+- Các file đã chỉnh sửa: `src/features/auth/{authTheme.ts,RegisterScreen.tsx,ForgotPasswordScreen.tsx}`; `src/features/auth/components/{AuthLayout,AuthField}.tsx`; `src/styles/{_auth.scss,_authPassword.scss,app.scss}`; `src/styles/generated/` (tự sinh).
+- Kết quả kiểm tra: `npm run styles` OK; Prettier OK cho các file xác thực. Không chạy lint/typecheck theo yêu cầu người dùng.
+- # Vấn đề còn tồn tại: Chưa xem trên thiết bị/LDPlayer.
+
+## 2026-12-02 — Nền ảnh ruộng lúa đầu trang
+
+- Công việc: Thêm ảnh ruộng lúa (có sẵn) làm mờ dần ở đầu các trang ngoài nhóm dùng `AuthLayout`; header `AppHeader` chuyển sang nền trong suốt. Không cài thêm thư viện (dùng `experimental_backgroundImage`). Không áp dụng cho bảng trượt và trang xem trước báo cáo.
+- Các file đã chỉnh sửa: `src/components/PageBackdrop.tsx` (mới), `src/components/Screen.tsx`, `ScanUI.tsx`, `FarmUI.tsx`, `ForecastListScreen.tsx`, `ForecastDetailUI.tsx`, `ForecastNotificationsScreen.tsx`, `ProfileUI.tsx`, `DashboardScreen.tsx`, `src/styles/{_base,_navigation}.scss` và style sinh lại.
+- Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã xem trên LDPlayer (Expo Go): Trang chủ, Nông trại, Dự báo, Tài khoản.
+- # Vấn đề còn tồn tại: Chưa xem các trang con, nhóm Quét/Lịch sử, Thông báo và iOS. `FarmUI.tsx` vượt 500 dòng (507 trước thay đổi, 509 sau).

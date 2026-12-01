@@ -175,90 +175,92 @@ export const auth = StyleSheet.create({
     "flexShrink": 1,
     "flexBasis": 0
   },
-  authStatusBackdrop: {
-    "backgroundColor": "#12332b"
-  },
-  authBanner: {
-    "minHeight": 180,
+  authHeader: {
+    "flexDirection": "row",
     "alignItems": "center",
-    "justifyContent": "center",
-    "paddingTop": 20,
-    "paddingRight": 56,
-    "paddingBottom": 20,
-    "paddingLeft": 56,
-    "backgroundColor": "#12332b",
-    "borderBottomLeftRadius": 24,
-    "borderBottomRightRadius": 24
+    "paddingTop": 6,
+    "paddingRight": 8,
+    "paddingBottom": 6,
+    "paddingLeft": 8
   },
-  authBannerHelp: {
-    "position": "absolute",
-    "top": 8,
-    "right": 8,
+  authHeaderButton: {
     "width": 44,
     "height": 44,
     "alignItems": "center",
     "justifyContent": "center"
   },
-  authBannerLogo: {
-    "width": 56,
-    "height": 56,
-    "borderTopLeftRadius": 16,
-    "borderTopRightRadius": 16,
-    "borderBottomRightRadius": 16,
-    "borderBottomLeftRadius": 16,
-    "backgroundColor": "#ffffff",
+  authHeaderBrand: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 0,
+    "flexDirection": "row",
+    "alignItems": "center",
+    "justifyContent": "center",
+    "gap": 8
+  },
+  authHeaderLogo: {
+    "width": 44,
+    "height": 44
+  },
+  authHeaderText: {
+    "flexShrink": 1
+  },
+  authHeaderName: {
+    "fontSize": 18,
+    "lineHeight": 22,
+    "fontWeight": "800"
+  },
+  authHeaderSlogan: {
+    "color": "#4b5563",
+    "fontSize": 10,
+    "lineHeight": 14
+  },
+  authWatermark: {
+    "position": "absolute",
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0,
     "alignItems": "center",
     "justifyContent": "center"
   },
-  authBannerLogoImage: {
-    "width": 40,
-    "height": 40
-  },
-  authBannerBrand: {
-    "color": "#ffffff",
-    "fontSize": 20,
-    "lineHeight": 26,
-    "fontWeight": "700",
-    "letterSpacing": 3,
-    "marginTop": 10
-  },
-  authBannerSlogan: {
-    "color": "#bfe3d2",
-    "fontSize": 13,
-    "lineHeight": 19,
-    "textAlign": "center",
-    "marginTop": 2
+  authWatermarkImage: {
+    "width": 300,
+    "height": 300,
+    "opacity": 0.16
   },
   authPageFormDescription: {
     "color": "#4b5563",
     "fontSize": 13,
     "lineHeight": 19,
-    "marginTop": 4,
-    "marginBottom": 16
+    "marginTop": 2,
+    "marginBottom": 12
   },
   authPageContent: {
     "flexGrow": 1,
-    "paddingBottom": 24
+    "paddingBottom": 8
   },
   authPageColumn: {
     "width": "100%",
     "maxWidth": 480,
     "alignSelf": "center",
-    "paddingTop": 20,
-    "paddingRight": 16,
+    "paddingTop": 8,
+    "paddingRight": 20,
     "paddingBottom": 0,
-    "paddingLeft": 16
+    "paddingLeft": 20
   },
   authPageFormTitle: {
-    "color": "#111827",
-    "fontSize": 20,
-    "lineHeight": 26,
-    "fontWeight": "700"
+    "fontSize": 28,
+    "lineHeight": 36,
+    "fontWeight": "800"
+  },
+  authPageField: {
+    "marginBottom": 8
   },
   authPageFieldLabel: {
     "fontSize": 13,
     "lineHeight": 18,
-    "marginBottom": 6
+    "marginBottom": 4
   },
   authPageInputRow: {
     "minHeight": 46,
@@ -266,9 +268,9 @@ export const auth = StyleSheet.create({
     "borderTopRightRadius": 12,
     "borderBottomRightRadius": 12,
     "borderBottomLeftRadius": 12,
-    "paddingLeft": 12,
-    "paddingRight": 2,
-    "gap": 0
+    "backgroundColor": "rgba(255, 255, 255, 0.72)",
+    "paddingLeft": 14,
+    "paddingRight": 2
   },
   authPageInput: {
     "paddingTop": 6,
@@ -276,16 +278,10 @@ export const auth = StyleSheet.create({
     "fontSize": 14,
     "lineHeight": 20
   },
-  authPageFieldIcon: {
-    "width": 44,
-    "minHeight": 44,
-    "alignItems": "center",
-    "justifyContent": "center"
-  },
   authPageHint: {
     "fontSize": 11,
     "lineHeight": 16,
-    "marginTop": 4
+    "marginTop": 2
   },
   authForgotPassword: {
     "minHeight": 44,
@@ -300,21 +296,32 @@ export const auth = StyleSheet.create({
     "fontWeight": "600"
   },
   authPageSubmit: {
+    "flexDirection": "row",
     "minHeight": 48,
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12,
+    "borderTopLeftRadius": 24,
+    "borderTopRightRadius": 24,
+    "borderBottomRightRadius": 24,
+    "borderBottomLeftRadius": 24,
     "alignItems": "center",
     "justifyContent": "center",
-    "paddingTop": 12,
+    "gap": 8,
+    "paddingTop": 10,
     "paddingRight": 12,
-    "paddingBottom": 12,
-    "paddingLeft": 12
+    "paddingBottom": 10,
+    "paddingLeft": 12,
+    "marginTop": 6,
+    "shadowOffset": {
+      "width": 0,
+      "height": 1
+    },
+    "shadowRadius": 2,
+    "shadowColor": "rgba(18, 51, 43, 0.05)",
+    "shadowOpacity": 1,
+    "elevation": 3
   },
   authPageSubmitText: {
     "color": "#ffffff",
-    "fontSize": 14,
+    "fontSize": 15,
     "lineHeight": 20,
     "fontWeight": "600",
     "textAlign": "center"
@@ -327,7 +334,7 @@ export const auth = StyleSheet.create({
   },
   authPageSwitch: {
     "minHeight": 44,
-    "marginTop": 10,
+    "marginTop": 4,
     "paddingTop": 8,
     "paddingBottom": 8,
     "alignSelf": "stretch",
@@ -348,123 +355,11 @@ export const auth = StyleSheet.create({
     "alignItems": "center",
     "justifyContent": "center",
     "gap": 6,
-    "marginTop": 8
+    "marginTop": 2
   },
   authSecurityText: {
     "fontSize": 11,
     "lineHeight": 16,
     "flexShrink": 1
-  },
-  forgotBack: {
-    "minHeight": 44,
-    "flexDirection": "row",
-    "alignItems": "center",
-    "justifyContent": "center",
-    "gap": 8,
-    "marginTop": 8
-  },
-  forgotBackText: {
-    "color": "#0b7a54",
-    "fontSize": 13,
-    "lineHeight": 19,
-    "fontWeight": "700"
-  },
-  forgotSuccessCard: {
-    "paddingTop": 4
-  },
-  forgotStatus: {
-    "flexDirection": "row",
-    "alignSelf": "flex-start",
-    "alignItems": "center",
-    "gap": 6,
-    "paddingTop": 6,
-    "paddingRight": 10,
-    "paddingBottom": 6,
-    "paddingLeft": 10,
-    "borderTopLeftRadius": 18,
-    "borderTopRightRadius": 18,
-    "borderBottomRightRadius": 18,
-    "borderBottomLeftRadius": 18,
-    "backgroundColor": "#eaf6ef",
-    "marginBottom": 16
-  },
-  forgotStatusText: {
-    "color": "#0b7a54",
-    "fontSize": 12,
-    "lineHeight": 18,
-    "fontWeight": "700"
-  },
-  forgotMessage: {
-    "color": "#111827",
-    "fontSize": 13,
-    "lineHeight": 19,
-    "marginBottom": 12
-  },
-  forgotEmail: {
-    "minHeight": 46,
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 10,
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12,
-    "backgroundColor": "#ffffff",
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6",
-    "paddingLeft": 12,
-    "paddingRight": 12,
-    "marginBottom": 12
-  },
-  forgotEmailText: {
-    "flexGrow": 1,
-    "flexShrink": 1,
-    "flexBasis": 0,
-    "color": "#111827",
-    "fontSize": 13,
-    "lineHeight": 19
-  },
-  forgotHint: {
-    "color": "#4b5563",
-    "fontSize": 12,
-    "lineHeight": 18,
-    "marginBottom": 12
-  },
-  forgotResend: {
-    "minHeight": 48,
-    "alignItems": "center",
-    "justifyContent": "center",
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#0b7a54",
-    "borderRightColor": "#0b7a54",
-    "borderBottomColor": "#0b7a54",
-    "borderLeftColor": "#0b7a54",
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12,
-    "backgroundColor": "#ffffff",
-    "paddingTop": 12,
-    "paddingRight": 12,
-    "paddingBottom": 12,
-    "paddingLeft": 12
-  },
-  forgotResendText: {
-    "color": "#0b7a54",
-    "fontSize": 14,
-    "lineHeight": 20,
-    "fontWeight": "600"
-  },
-  forgotSuccessBack: {
-    "marginTop": 16
   },
 });

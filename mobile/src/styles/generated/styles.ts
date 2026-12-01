@@ -2,7 +2,7 @@
 import { base } from './base';
 import { navigation } from './navigation';
 import { auth } from './auth';
-import { auth2 } from './auth2';
+import { authPassword } from './authPassword';
 import { farm } from './farm';
 import { farm2 } from './farm2';
 import { farmControls } from './farmControls';
@@ -24,7 +24,7 @@ export const s = {
   ...base,
   ...navigation,
   ...auth,
-  ...auth2,
+  ...authPassword,
   ...farm,
   ...farm2,
   ...farmControls,

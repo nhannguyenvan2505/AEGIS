@@ -34,6 +34,7 @@ export function ForgotPasswordScreen() {
       variant="register"
       title="Quên mật khẩu"
       description="Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu."
+      showBack
     >
       {!requested ? (
         <View>

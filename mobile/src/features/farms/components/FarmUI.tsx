@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomNavigation } from '../../../components/BottomNavigation';
 import { colors } from '../../../constants/theme';
 import { AppHeader } from '../../../components/AppHeader';
+import { PageBackdrop } from '../../../components/PageBackdrop';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
 import type { Farm, FarmPlot } from '../client';
@@ -61,6 +62,7 @@ export function FarmPage({
   }, []);
   return (
     <SafeAreaView style={s.farmPage}>
+      <PageBackdrop />
       <AppHeader
         title={title}
         eyebrow={root ? 'NÔNG TRẠI' : undefined}

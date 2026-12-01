@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../../components/Design';
 import { BottomNavigation } from '../../../components/BottomNavigation';
 import { AppHeader } from '../../../components/AppHeader';
+import { PageBackdrop } from '../../../components/PageBackdrop';
 import { s } from '../../../styles/generated/styles';
 import { scanColors } from '../scanHelpers';
 
@@ -21,6 +22,7 @@ export function ScanPage({
 }) {
   return (
     <SafeAreaView style={s.scanScreen}>
+      <PageBackdrop />
       <AppHeader
         title={title}
         eyebrow={backTo === '/' ? 'AI CHẨN ĐOÁN' : undefined}

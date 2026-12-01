@@ -2,7 +2,7 @@
 import { StyleSheet } from 'react-native';
 export const navigation = StyleSheet.create({
   appHeader: {
-    "backgroundColor": "#f6f7f5",
+    "backgroundColor": "transparent",
     "paddingTop": 10,
     "paddingRight": 16,
     "paddingBottom": 12,

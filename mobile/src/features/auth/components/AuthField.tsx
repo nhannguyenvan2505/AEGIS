@@ -30,7 +30,7 @@ export function AuthField({
   const iconColor = error ? '#dc2626' : (theme?.placeholder ?? '#4b5563');
 
   return (
-    <View style={s.authField}>
+    <View style={[s.authField, theme && s.authPageField]}>
       <Text
         style={[s.authFieldLabel, theme && s.authPageFieldLabel, theme && { color: theme.text }]}
       >
@@ -45,7 +45,7 @@ export function AuthField({
           !!error && s.authInputInvalid,
         ]}
       >
-        {!theme && <Icon name={icon} size={19} color={iconColor} />}
+        <Icon name={icon} size={19} color={iconColor} />
         <TextInput
           ref={ref}
           accessibilityLabel={label}
@@ -71,11 +71,6 @@ export function AuthField({
             inputProps.onBlur?.(event);
           }}
         />
-        {!!theme && !password && (
-          <View style={s.authPageFieldIcon}>
-            <Icon name={icon} size={20} color={iconColor} />
-          </View>
-        )}
         {password && (
           <Pressable
             accessibilityRole="button"

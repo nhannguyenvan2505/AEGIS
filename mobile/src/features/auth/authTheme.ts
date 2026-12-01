@@ -1,18 +1,21 @@
 import { colors } from '../../constants/theme';
 
+// Auth screens use a white page and a deeper green than the rest of the app.
+const authGreen = '#14532d';
+
 const base = {
-  background: colors.background,
+  background: colors.surface,
   text: colors.textPrimary,
   muted: colors.textSecondary,
-  placeholder: colors.textMuted,
-  border: colors.border,
-  primary: colors.primary,
-  link: colors.primary,
+  placeholder: '#6b7280',
+  border: '#d1d5db',
+  primary: authGreen,
+  link: authGreen,
 };
 
 export const authThemes = {
-  login: { ...base, iconBackground: colors.primary, icon: colors.textOnPrimary },
-  register: { ...base, iconBackground: colors.primaryTint, icon: colors.primary },
+  login: base,
+  register: base,
 } as const;
 
 export type AuthVariant = keyof typeof authThemes;
