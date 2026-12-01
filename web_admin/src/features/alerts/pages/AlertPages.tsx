@@ -22,7 +22,7 @@ const NEXT: Record<AlertRow['status'], { to: AlertRow['status']; label: string }
   acknowledged: [{ to: 'resolved', label: 'Đã xử lý' }, { to: 'open', label: 'Mở lại' }],
   resolved: [{ to: 'open', label: 'Mở lại' }],
 };
-const TYPES = [['environment_anomaly', 'Môi trường bất thường'], ['disease_detected', 'Phát hiện bệnh'], ['high_risk', 'Rủi ro cao'], ['device_offline', 'Thiết bị mất kết nối']];
+const TYPES = [['environment_anomaly', 'Môi trường bất thường'], ['disease_detected', 'Phát hiện bệnh'], ['high_risk', 'Rủi ro cao'], ['device_offline', 'Thiết bị mất kết nối'], ['device_online', 'Thiết bị kết nối lại']];
 
 function AlertsTab() {
   const { can } = useAuth();

@@ -327,3 +327,25 @@
 - Các file đã chỉnh sửa: `src/features/auth/components/AuthLayout.tsx`, `src/styles/_auth.scss` và style sinh lại.
 - Kết quả kiểm tra: `npm run styles` OK; `tsc --noEmit` còn 1 lỗi có sẵn ở `src/app/_layout.tsx`. Không chạy lint. Đã so ảnh chụp 3 trang trên LDPlayer: cùng vị trí.
 - # Vấn đề còn tồn tại: Chưa thử khi mở bàn phím.
+
+## 2026-12-02 — Thông báo cho cảnh báo IoT và trạng thái kết nối
+
+- Công việc: (Backend, người dùng yêu cầu) Mọi mức cảnh báo vi khí hậu trên Trang chủ đều ghi vào Thông báo; mức `warning` (đốm nâu, độ ẩm cao) là `info`, không gửi push. Thêm thông báo "Thiết bị IoT đã kết nối lại" (ghi bù "mất kết nối" nếu chưa có). Mobile dùng biểu tượng `wifi`/`wifi-off`; Web admin thêm tên loại mới.
+- Các file đã chỉnh sửa: `../backend/app/{iot_alerts.py,iot_mqtt.py,repositories/mysql.py}`, `../backend/database/mysql/016_device_online_alert.sql` (mới), `src/features/forecast-notifications/{client.ts,NotificationCard.tsx}`, `../web_admin/src/features/alerts/pages/AlertPages.tsx`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`.
+- Kết quả kiểm tra: Kiểm tra cú pháp/import Python OK; thử `raise_reconnect_alerts` bằng con trỏ giả 5/5 trường hợp đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`. Không chạy bộ test Backend, lint hay build web admin.
+- # Vấn đề còn tồn tại: CHƯA chạy migration 016 (Backend trên nhánh này sẽ không khởi động cho tới khi chạy). Chưa sửa test: `backend/checks/test_mysql_core.py` còn mong đốm nâu không tạo cảnh báo và danh sách migration đến 15. Chưa thử với MySQL thật/thiết bị. `iot_mqtt.py` vượt 500 dòng từ trước.
+
+## 2026-12-02 — Thông báo là phần chung của hệ thống
+
+- Công việc: Bỏ dòng "DỰ BÁO IOT" trên tiêu đề trang Thông báo; đổi "Thông báo dự báo IoT" thành "Thông báo"; ở trang này thanh điều hướng sáng tab Trang chủ thay vì Dự báo.
+- Các file đã chỉnh sửa: `src/features/forecast-notifications/ForecastNotificationsScreen.tsx`, `src/components/BottomNavigation.tsx`.
+- Kết quả kiểm tra: `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`. Không chạy lint.
+- # Vấn đề còn tồn tại: Chưa xem trên thiết bị.
+- Bổ sung: Đã xem trang Thông báo trên LDPlayer: không còn "DỰ BÁO IOT", tab Trang chủ sáng, biểu tượng mất kết nối là `wifi-off`. Migration 016 vẫn `pending`.
+
+## 2026-12-02 — Lọc thông báo theo ngày, tên nông trại/ruộng, áp dụng migration 016
+
+- Công việc: Nút trên tiêu đề trang Thông báo mở lịch chọn ngày (tự làm, không thêm thư viện); API `GET /api/alerts` nhận `from`/`to` và trả `farm_name`; thẻ thông báo có dòng "Nông trại · Ruộng". Sao lưu MySQL (`backend/database/backups/before-016.sql`, không đưa lên git) rồi chạy migration 016. Khởi động lại Backend và `tools/aegis_iot_listener.py`.
+- Các file đã chỉnh sửa: `../backend/app/alerts_api.py`, `src/features/forecast-notifications/{ForecastNotificationsScreen,NotificationCard,DateFilterSheet}.tsx`, `src/features/forecast-notifications/{client,dateFilter}.ts`, `src/styles/_notifications.scss` và style sinh lại, `../backend/checks/test_mysql_core.py`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`.
+- Kết quả kiểm tra: 6 test cảnh báo trên MySQL native (database tạm) đạt; 20 test `test_iot_mqtt.py` (SQLite) đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`. Đã xem trên Expo Go: tên nông trại/ruộng, lịch, lọc ngày 01/12. Không chạy lint; chưa chạy `MySQLUpgradeTests` (cần Docker, đang tắt) và toàn bộ test còn lại.
+- # Vấn đề còn tồn tại: Thiết bị IoT đang tạm tắt nên chưa thử thông báo kết nối lại và đốm nâu bằng thiết bị thật.

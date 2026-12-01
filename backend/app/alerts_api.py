@@ -4,7 +4,7 @@ MySQL only: SQLite fixtures have no alerts table. An alert is visible to the own
 of its plot and to nobody else; `id` is the alert_id carried by push notifications.
 Resolving an alert stays an administrator action.
 """
-from datetime import timezone
+from datetime import datetime, timezone
 import uuid
 
 from flask import Blueprint, current_app, g, jsonify, request
@@ -15,9 +15,10 @@ from .limits import check_limit
 from .repositories import repository
 
 STATUSES = ('open', 'acknowledged', 'resolved')
-_SELECT = '''SELECT a.alert_id id, f.external_id plot_id, f.field_name plot_name, a.alert_type, a.severity,
-                    a.title, a.message, a.status, a.generated_at, a.resolved_at '''
+_SELECT = '''SELECT a.alert_id id, f.external_id plot_id, f.field_name plot_name, h.farm_name, a.alert_type,
+                    a.severity, a.title, a.message, a.status, a.generated_at, a.resolved_at '''
 _OWNED = ''' FROM alerts a JOIN farm_fields f ON f.field_id=a.field_id
+             JOIN farms h ON h.farm_id=f.farm_id
              JOIN users u ON u.user_id=f.user_id WHERE u.external_id=%s'''
 
 alerts = Blueprint('user_alerts', __name__, url_prefix='/api/alerts')
@@ -66,6 +67,29 @@ def _positive(name, default, maximum):
     return value if 1 <= value <= maximum else None
 
 
+def _time_range():
+    """Optional `from` (inclusive) and `to` (exclusive) as naive UTC, matching generated_at.
+
+    Raises ValueError for a repeated value, one without an offset, or an empty range.
+    """
+    bounds = []
+    for name in ('from', 'to'):
+        values = request.args.getlist(name)
+        if not values:
+            bounds.append(None)
+            continue
+        if len(values) > 1:
+            raise ValueError(name)
+        parsed = datetime.fromisoformat(values[0].replace('Z', '+00:00'))
+        if parsed.tzinfo is None or not 2000 <= parsed.year <= 9998:
+            raise ValueError(name)
+        bounds.append(parsed.astimezone(timezone.utc).replace(tzinfo=None))
+    start, end = bounds
+    if start is not None and end is not None and start >= end:
+        raise ValueError('range')
+    return start, end
+
+
 @alerts.get('')
 @require_auth
 def list_alerts():
@@ -84,6 +108,10 @@ def list_alerts():
             plot_id = str(uuid.UUID(plot_id))
         except ValueError:
             return _error('invalid_plot_id', 'plot_id phải là UUID hợp lệ.', 400)
+    try:
+        start, end = _time_range()
+    except ValueError:
+        return _error('invalid_time_range', 'from và to là thời điểm ISO 8601 có múi giờ, from trước to.', 400)
     with repository(current_app.config) as repo:
         raise_offline_alerts(repo, g.user['id'])
         scope, params = _OWNED, [g.user['id']]
@@ -92,8 +120,14 @@ def list_alerts():
                 return _error('resource_not_found', 'Không tìm thấy ruộng.', 404)
             scope += ' AND f.external_id=%s'
             params.append(plot_id)
-        # The badge count follows the plot filter, not the status filter.
+        # The badge count follows the plot filter, not the status or time filter.
         open_count = repo.one("SELECT COUNT(*) n" + scope + " AND a.status='open'", tuple(params))['n']
+        if start is not None:
+            scope += ' AND a.generated_at>=%s'
+            params.append(start)
+        if end is not None:
+            scope += ' AND a.generated_at<%s'
+            params.append(end)
         if status is not None:
             scope += ' AND a.status=%s'
             params.append(status)

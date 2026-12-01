@@ -14,7 +14,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import require_auth
 from .farm import FarmError, body, owned
-from .iot_alerts import raise_reading_alerts
+from .iot_alerts import raise_reading_alerts, raise_reconnect_alerts
 from .mqtt_settings import identify_device, load_mqtt_settings, secure_client
 from .mqtt_status import read_status
 from .repositories import repository
@@ -340,6 +340,10 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
         if is_mysql:
             device = _registry_device(cur, normalized['device_uid'])
             device_id = device['device_id'] if device else None
+            # Listed before the reading's own warnings, so those stay on top.
+            raise_reconnect_alerts(cur, plot_id=plot_id, device_id=device_id,
+                                   device_uid=normalized['device_uid'], reading_id=reading_id,
+                                   received_at=created_at)
             raise_reading_alerts(cur, plot_id=plot_id, device_id=device_id, alert=alert, reading=normalized)
             if device_id is not None:
                 cur.execute(

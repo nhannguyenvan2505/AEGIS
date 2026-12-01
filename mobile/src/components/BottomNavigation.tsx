@@ -29,7 +29,8 @@ const tabs: readonly NavigationTab[] = [
   {
     id: 'home',
     path: '/',
-    relatedPaths: ['/'],
+    // Notifications cover the whole system and open from the home screen bell.
+    relatedPaths: ['/', '/notifications'],
     label: 'Trang chủ',
     hint: 'Xem tổng quan mùa vụ',
     icon: require('../../assets/icons/navigation/house.png'),
@@ -54,7 +55,7 @@ const tabs: readonly NavigationTab[] = [
   {
     id: 'forecast',
     path: '/analysis',
-    relatedPaths: ['/analysis', '/alerts', '/notifications', '/recommendations'],
+    relatedPaths: ['/analysis', '/alerts', '/recommendations'],
     label: 'Dự báo',
     hint: 'Xem dự báo nguy cơ bệnh lúa',
     icon: require('../../assets/icons/navigation/triangle-exclamation-point.png'),

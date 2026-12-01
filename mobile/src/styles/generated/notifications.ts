@@ -283,4 +283,105 @@ export const notifications = StyleSheet.create({
     "lineHeight": 19,
     "fontWeight": "700"
   },
+  noticeSource: {
+    "color": "#0b7a54",
+    "fontSize": 11,
+    "lineHeight": 16,
+    "fontWeight": "600"
+  },
+  noticeFilterRow: {
+    "flexDirection": "row",
+    "alignItems": "center",
+    "justifyContent": "space-between",
+    "gap": 8,
+    "minHeight": 40,
+    "paddingTop": 4,
+    "paddingRight": 12,
+    "paddingBottom": 4,
+    "paddingLeft": 12,
+    "borderTopLeftRadius": 12,
+    "borderTopRightRadius": 12,
+    "borderBottomRightRadius": 12,
+    "borderBottomLeftRadius": 12,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "backgroundColor": "#ffffff"
+  },
+  noticeFilterText: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 0,
+    "color": "#111827",
+    "fontSize": 12,
+    "lineHeight": 18,
+    "fontWeight": "600"
+  },
+  noticeFilterClear: {
+    "minHeight": 32,
+    "justifyContent": "center"
+  },
+  noticeMonthRow: {
+    "flexDirection": "row",
+    "alignItems": "center",
+    "justifyContent": "space-between"
+  },
+  noticeMonthButton: {
+    "width": 40,
+    "height": 36,
+    "alignItems": "center",
+    "justifyContent": "center"
+  },
+  noticeMonthTitle: {
+    "color": "#111827",
+    "fontSize": 14,
+    "lineHeight": 20,
+    "fontWeight": "700"
+  },
+  noticeCalendar: {
+    "flexDirection": "row",
+    "flexWrap": "wrap"
+  },
+  noticeDayCell: {
+    "width": "14.28%",
+    "height": 36,
+    "alignItems": "center",
+    "justifyContent": "center"
+  },
+  noticeWeekday: {
+    "color": "#4b5563",
+    "fontSize": 11,
+    "lineHeight": 16,
+    "fontWeight": "600"
+  },
+  noticeDay: {
+    "width": 34,
+    "height": 34,
+    "borderTopLeftRadius": 17,
+    "borderTopRightRadius": 17,
+    "borderBottomRightRadius": 17,
+    "borderBottomLeftRadius": 17,
+    "alignItems": "center",
+    "justifyContent": "center"
+  },
+  noticeDaySelected: {
+    "backgroundColor": "#12332b"
+  },
+  noticeDayDisabled: {
+    "opacity": 0.35
+  },
+  noticeDayText: {
+    "color": "#111827",
+    "fontSize": 13,
+    "lineHeight": 18
+  },
+  noticeDayTextSelected: {
+    "color": "#ffffff",
+    "fontWeight": "700"
+  },
 });

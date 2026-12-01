@@ -36,13 +36,24 @@ Quyết định ngày 25/11/2026: admin đăng ký thiết bị trước; cảnh
 |---|---|---|
 | `high` (đạo ôn) | `high` | Có |
 | `medium` (khô vằn) | `warning` | Có |
-| `warning` (đốm nâu), `safe` | | Không |
+| `warning` (đốm nâu hoặc độ ẩm cao) | `info` | Có, **không gửi push** |
+| `safe` | | Không |
 
-Số đo có `observed_at` cũ hơn 6 giờ (gửi bù) không tạo cảnh báo.
+Đổi ngày 02/12/2026: mọi mức mà Trang chủ mobile cảnh báo đều có trong danh sách cảnh báo (quyết định ngày
+25/11/2026 trước đó bỏ qua mức `warning`). Cùng một bệnh trên cùng thửa chỉ ghi lại sau 6 giờ.
+
+### Trạng thái kết nối thiết bị
+
+- `device_offline` (`warning`): thiết bị im lặng quá 5 phút. Được ghi khi chủ thửa tải danh sách cảnh báo.
+- `device_online` (`info`): có số đo sau khoảng im lặng quá 5 phút, tính theo giờ Backend nhận. Nếu đợt mất
+  kết nối chưa được ghi thì Backend ghi bù `device_offline` cùng lúc. Cần migration 016.
+- Hai loại này không gửi push.
+
+Số đo có `observed_at` cũ hơn 6 giờ (gửi bù) không tạo cảnh báo vi khí hậu hay cảnh báo ngưỡng.
 
 **Khoảng không có luật bệnh** (trên 26,5°C và dưới 28°C, độ ẩm từ 85%, ngoài khoảng đốm nâu): API trả
 `alert.level = "warning"` với **`disease = null`**, tiêu đề "Theo dõi · Độ ẩm cao". Client không được giả định
-mức `warning` luôn có tên bệnh. Mức này không tạo cảnh báo. Ngưỡng của ba luật bệnh vẫn viết trong code và chưa
+mức `warning` luôn có tên bệnh. Mức này được ghi cảnh báo `info`. Ngưỡng của ba luật bệnh vẫn viết trong code và chưa
 được người có chuyên môn bệnh lúa xác nhận trong hồ sơ.
 
 ### Ngưỡng do admin đặt
@@ -63,26 +74,28 @@ Bearer JWT, chỉ thấy cảnh báo của thửa mình. `id` chính là `data.a
 
 | Method | Path | Ghi chú |
 |---|---|---|
-| GET | `/api/alerts?page=1&page_size=20&status=open&plot_id=<uuid>` | Mới nhất trước; mọi tham số đều tuỳ chọn |
+| GET | `/api/alerts?page=1&page_size=20&status=open&plot_id=<uuid>&from=<iso>&to=<iso>` | Mới nhất trước; mọi tham số đều tuỳ chọn |
 | GET | `/api/alerts/<id>` | |
 | POST | `/api/alerts/<id>/acknowledge` | `open` sang `acknowledged`; gọi lại vẫn trả 200 |
 
 ```json
 {"success": true, "open_count": 2,
  "pagination": {"page": 1, "page_size": 20, "total": 2, "total_pages": 1, "has_next": false},
- "items": [{"id": 12, "plot_id": "<uuid>", "plot_name": "Ruộng 1",
+ "items": [{"id": 12, "plot_id": "<uuid>", "plot_name": "Ruộng 1", "farm_name": "Nông trại 1",
             "alert_type": "environment_anomaly", "severity": "warning",
             "title": "...", "message": "...", "status": "open",
             "generated_at": "2026-11-25T15:00:00+00:00", "resolved_at": null}]}
 ```
 
 - `severity`: `info`, `warning`, `high`, `critical`. `status`: `open`, `acknowledged`, `resolved`.
-- `open_count` tính theo bộ lọc `plot_id`, không theo `status` (dùng cho huy hiệu số).
+- `open_count` tính theo bộ lọc `plot_id`, không theo `status`, `from` hay `to` (dùng cho huy hiệu số).
+- `from` (tính cả) và `to` (không tính) lọc theo `generated_at`; phải là ISO 8601 có múi giờ. Mobile lọc một
+  ngày bằng 00:00 giờ máy của ngày đó đến 00:00 ngày kế tiếp.
 - Đánh dấu `resolved` vẫn là việc của admin.
 
 | Status | `error.code` |
 |---|---|
-| 400 | `invalid_pagination`, `invalid_status`, `invalid_plot_id` |
+| 400 | `invalid_pagination`, `invalid_status`, `invalid_plot_id`, `invalid_time_range` |
 | 401 | `unauthorized` |
 | 404 | `alert_not_found`, `resource_not_found` (thửa không phải của mình) |
 | 409 | `alert_resolved` |
