@@ -13,6 +13,7 @@ import { UserCell } from '../../../shared/ui/UserCell';
 import { useAction } from '../../../shared/hooks/useAction';
 import { usePagedQuery } from '../../../shared/hooks/usePagedQuery';
 import { useUrlFilters } from '../../../shared/hooks/useUrlFilters';
+import { HourlyCharts } from '../../iot/HourlyCharts';
 import { FarmFormDialog, PlotFormDialog } from '../components/FarmFormDialogs';
 import type { Farm, Plot, PlotDevice, Season, SensorSlots, SeasonDetail } from '../types';
 
@@ -105,6 +106,9 @@ export function PlotDetailPage() {
       <Card title="Thông tin">
         <KeyValue rows={[['Chủ sở hữu', <Owner id={plot.owner_id} email={plot.owner_email} />], ['Cây trồng', plot.crop_type], ['Loại đất', plot.soil_type],
           ['Diện tích (ha)', formatNumber(plot.area_ha, 2)], ['Vị trí', plot.location_text], ['Trạng thái', plot.status]]} />
+      </Card>
+      <Card title="Biểu đồ IoT theo giờ">
+        <HourlyCharts plotId={id} metrics={['temperature', 'humidity', 'soil_ph', 'rainfall']} />
       </Card>
       <Card title={`Cảm biến: ${sensors.installed}/${sensors.expected}`}>
         {sensors.missing.length > 0 && <p className="small muted">Còn thiếu: {sensors.missing.map((t) => SENSOR_LABEL[t] ?? t).join(', ')}. Thêm thiết bị ở trang Thiết bị khi lắp thêm.</p>}

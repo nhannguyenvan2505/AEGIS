@@ -43,6 +43,13 @@ def list_devices():
     return ok(items=[_simulated(i) for i in items], page=page, page_size=size, total=total)
 
 
+@bp.get('/unregistered')
+@require_role()
+def unregistered_hardware():
+    """Mạch ESP32 đã gắn ruộng nhưng chưa đăng ký thành thiết bị: admin thấy và đăng ký được từ danh sách."""
+    return ok(items=repo.unregistered())
+
+
 @bp.get('/<identifier>')
 @require_role()
 def get_device(identifier):

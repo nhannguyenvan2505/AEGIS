@@ -61,6 +61,13 @@ h3 { font-size: 15px; font-weight: 700; }
 }
 .content { padding: 28px; display: grid; gap: 22px; align-content: start; max-width: 1440px; width: 100%; @include bp-tablet { padding: 16px; } }
 .page-header { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; .sub { color: $muted; margin-top: 4px; } }
+.back-button {
+  display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; padding: 5px 12px 5px 8px; border-radius: 999px;
+  border: 1px solid $border; background: $card; color: $muted; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+  &:hover { background: $primarySoft; color: $primary; border-color: $primary; transform: translateX(-2px); }
+  &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
+}
 .breadcrumbs { font-size: 12.5px; color: $subtle; margin-bottom: 6px; a { color: $muted; } }
 
 // ---- Thành phần ----

@@ -59,3 +59,10 @@ export interface Esp32TelemetryResponse {
     last_error: string | null;
   };
 }
+/** Mạch ESP32 đã gắn ruộng (esp32_device_bindings) nhưng chưa có dòng trong iot_devices. */
+export interface UnregisteredHardware {
+  device_uid: string; device_name: string | null; bound_at: string | null;
+  plot_id: string; plot_name: string; farm_id: string; farm_name: string; season_id: string | null;
+  owner_id: string; owner_email: string; owner_name: string | null;
+  last_temperature: number | null; last_humidity: number | null; last_reading_at: string | null; connection_status: ConnectionStatus;
+}

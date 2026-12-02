@@ -53,7 +53,7 @@ export function DeviceDetailPage() {
       <Card>
         <Tabs.Root defaultValue="telemetry">
           <Tabs.List className="tabs"><Tabs.Trigger value="telemetry">Telemetry</Tabs.Trigger><Tabs.Trigger value="transfers">Lịch sử chuyển ruộng</Tabs.Trigger></Tabs.List>
-          <Tabs.Content value="telemetry"><DeviceTelemetryChart deviceId={id} /></Tabs.Content>
+          <Tabs.Content value="telemetry"><DeviceTelemetryChart device={d} /></Tabs.Content>
           <Tabs.Content value="transfers"><TransferHistory deviceId={id} /></Tabs.Content>
         </Tabs.Root>
       </Card>

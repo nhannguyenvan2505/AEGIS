@@ -9,6 +9,8 @@ from app.iot_mqtt import (
     save_esp32_reading,
 )
 
+from . import repository as repo
+
 bp = Blueprint('admin_iot', __name__, url_prefix='/api/admin/iot')
 
 
@@ -62,3 +64,56 @@ def bind_esp32():
     audit('iot.bind', 'esp32', item['device_uid'], {'plot_id': item['plot_id']})
     return ok(item=item)
 
+
+
+def _round(value):
+    return None if value is None else round(float(value), 1)
+
+
+def _series(rows, starts, prefix):
+    """Đủ `hours` giờ liên tiếp; giờ không có số đo giữ null để biểu đồ để trống thay vì nối giả."""
+    by_hour = {r['utc_hour']: r for r in rows}
+    points = []
+    for start in starts:
+        row = by_hour.get(start.strftime('%Y-%m-%d %H'))
+        points.append({'hour': start.astimezone(repo.VN).isoformat(timespec='seconds'),
+                       'avg': _round(row[prefix + '_avg']) if row else None, 'min': _round(row[prefix + '_min']) if row else None,
+                       'max': _round(row[prefix + '_max']) if row else None, 'n': int(row['n']) if row else 0})
+    return points
+
+
+@bp.get('/hourly')
+@require_role()
+def hourly():
+    """Số đo theo giờ của một ruộng (plot_id: 4 thông số) hoặc một mạch (device_uid: nhiệt độ và độ ẩm). Chỉ dữ liệu thật."""
+    plot_id, device_uid = request.args.get('plot_id') or None, request.args.get('device_uid') or None
+    if bool(plot_id) == bool(device_uid):
+        raise ApiError('invalid_filter', 'Chỉ truyền một trong plot_id hoặc device_uid.', 422)
+    raw = request.args.get('hours', '24')
+    if not raw.isascii() or not raw.isdigit() or not 1 <= int(raw) <= repo.MAX_HOURS:
+        raise ApiError('invalid_hours', f'hours phải từ 1 đến {repo.MAX_HOURS}.', 422)
+    hours = int(raw)
+    if plot_id and not repo.plot_exists(plot_id):
+        raise ApiError('not_found', 'Không tìm thấy ruộng.', 404)
+    since, starts = repo.window(hours)
+    rows = repo.hourly_rows(since, plot_id=plot_id, device_uid=device_uid)
+    installed = repo.plot_sensor_types(plot_id) if plot_id else set()
+
+    def metric(name, unit, prefix):
+        points = _series(rows, starts, prefix) if prefix else []
+        if any(p['n'] for p in points):
+            status = 'ok'
+        elif plot_id and name not in installed and not rows:
+            status = 'no_device'  # ruộng chưa gắn thiết bị đo thông số này
+        else:
+            status = 'no_data'
+        return {'unit': unit, 'status': status, 'points': points}
+
+    metrics = {'temperature': metric('temperature', '°C', 't'), 'humidity': metric('humidity', '%', 'h')}
+    if plot_id:
+        # pH đất và lượng mưa chưa có nguồn số đo nào trong hệ thống: không vẽ, không tạo số giả.
+        metrics['soil_ph'] = metric('soil_ph', 'pH', None)
+        metrics['rainfall'] = metric('rainfall', 'mm', None)
+        for name in ('soil_ph', 'rainfall'):
+            metrics[name]['status'] = 'no_data' if name in installed else 'no_device'
+    return ok(hours=hours, metrics=metrics)

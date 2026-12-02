@@ -13,15 +13,23 @@ const EMPTY: Values = { device_code: '', device_uid: '', device_name: '', firmwa
  * Đăng ký thiết bị theo trình tự: nông trại → ruộng → mùa vụ → loại cảm biến còn thiếu.
  * Người dùng không phải tự gõ ID mùa vụ; chỉ các loại cảm biến ruộng đó chưa có mới được chọn.
  */
-export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [] }: {
+export interface RegisterPrefill { farmId: string; plotId: string; seasonId?: string | null; deviceUid: string; deviceName?: string | null }
+const CODE_OK = /^[A-Za-z0-9._-]{1,64}$/;
+// Mạch SHT30 đo cả nhiệt độ lẫn độ ẩm là một thiết bị tích hợp: mặc định đăng ký theo loại tích hợp `air_climate`.
+const SUGGESTED_SENSOR = 'air_climate';
+
+export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [], prefill }: {
   onClose(): void;
   onSubmit(body: Record<string, unknown>): Promise<unknown>;
   detectedUids?: string[];
+  prefill?: RegisterPrefill;
 }) {
-  const [farmId, setFarmId] = useState('');
-  const [plotId, setPlotId] = useState('');
-  const [seasonId, setSeasonId] = useState('');
-  const [v, setV] = useState<Values>(EMPTY);
+  const [farmId, setFarmId] = useState(prefill?.farmId ?? '');
+  const [plotId, setPlotId] = useState(prefill?.plotId ?? '');
+  const [seasonId, setSeasonId] = useState(prefill?.seasonId ?? '');
+  const [v, setV] = useState<Values>(() => prefill
+    ? { ...EMPTY, device_uid: prefill.deviceUid, device_name: prefill.deviceName ?? '', device_code: CODE_OK.test(prefill.deviceUid) ? prefill.deviceUid : '' }
+    : EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -32,8 +40,13 @@ export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [] }: {
     queryFn: ({ signal }) => api<{ seasons: Season[]; sensors: SensorSlots }>(`/plots/${plotId}`, { signal }),
   });
 
-  const missing = plot.data?.sensors.missing ?? [];
-  const full = Boolean(plotId) && plot.isSuccess && missing.length === 0;
+  const missingMeasures = plot.data?.sensors.missing ?? [];
+  // Thiết bị tích hợp chỉ chọn được khi ruộng còn thiếu cả nhiệt độ lẫn độ ẩm (hai loại này loại trừ nhau trong một ruộng).
+  const canIntegrated = missingMeasures.includes('temperature') && missingMeasures.includes('humidity');
+  const missing = canIntegrated ? ['air_climate', ...missingMeasures] : missingMeasures;
+  const full = Boolean(plotId) && plot.isSuccess && missingMeasures.length === 0;
+  // Khi mở từ mạch chưa đăng ký, gợi ý sẵn loại tích hợp nếu chọn được; người dùng vẫn đổi được.
+  const sensor = v.sensor_type || (prefill && missing.includes(SUGGESTED_SENSOR) ? SUGGESTED_SENSOR : '');
   const set = (patch: Partial<Values>) => setV((x) => ({ ...x, ...patch }));
 
   const pickFarm = (id: string) => { setFarmId(id); setPlotId(''); setSeasonId(''); set({ sensor_type: '' }); };
@@ -46,7 +59,7 @@ export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [] }: {
       const uid = v.device_uid.trim();
       await onSubmit({
         season_id: seasonId,
-        sensor_type: v.sensor_type,
+        sensor_type: sensor,
         device_code: v.device_code,
         protocol: v.protocol,
         ...(uid ? { device_uid: uid } : { source: 'mock' }),
@@ -80,11 +93,11 @@ export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [] }: {
           {plot.isSuccess && plot.data.seasons.length === 0 && <span className="small muted" style={{ fontWeight: 400 }}>Ruộng này chưa có mùa vụ. Cần tạo mùa vụ trên app mobile trước.</span>}
         </label>
         <label className="field" htmlFor="rd-sensor">Loại cảm biến *
-          <select id="rd-sensor" value={v.sensor_type} required disabled={!plotId || full} onChange={(e) => set({ sensor_type: e.target.value })}>
+          <select id="rd-sensor" value={sensor} required disabled={!plotId || full} onChange={(e) => set({ sensor_type: e.target.value })}>
             <option value="">{full ? 'Ruộng đã đủ 4 loại' : '— Chọn loại còn thiếu —'}</option>
             {missing.map((t) => <option key={t} value={t}>{SENSOR_LABEL[t] ?? t}</option>)}
           </select>
-          {plotId && !full && <span className="small muted" style={{ fontWeight: 400 }}>Chỉ hiện loại ruộng này chưa có ({missing.length} loại còn thiếu).</span>}
+          {plotId && !full && <span className="small muted" style={{ fontWeight: 400 }}>Chỉ hiện loại ruộng này chưa có ({missingMeasures.length} thông số còn thiếu).</span>}
         </label>
         <label className="field" htmlFor="rd-code">Mã thiết bị *
           <input id="rd-code" value={v.device_code} required autoComplete="off" onChange={(e) => set({ device_code: e.target.value })} />

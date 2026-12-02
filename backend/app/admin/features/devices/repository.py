@@ -1,5 +1,6 @@
 from app.admin.core import db
 from app.admin.core.filters import like as _user_like, user_clause
+from app.admin.core.sensors import conflicting
 
 from app.admin.core.iot_status import connection_case, threshold_minutes
 
@@ -30,6 +31,30 @@ def list_page(filters, q=None, user=None):
         like = '%' + q.replace('%', r'\%').replace('_', r'\_') + '%'
         where.append('(d.device_code LIKE %s OR d.device_name LIKE %s)'); params += [like, like]
     return db.paged(_select(case), SOURCE, where, params, 'd.device_id DESC')
+
+
+def unregistered():
+    """Mạch ESP32 đã gắn ruộng (esp32_device_bindings) nhưng chưa có dòng trong iot_devices.
+
+    Danh sách thiết bị đọc iot_devices nên không thấy các mạch này. Kết nối suy ra từ số đo gần nhất,
+    cùng ngưỡng phút với thiết bị đã đăng ký. season_id là mùa vụ đang hoạt động của ruộng (có thể trống).
+    """
+    minutes = int(threshold_minutes())
+    return db.query(f'''SELECT b.device_uid, b.device_name, b.updated_at bound_at,
+            p.external_id plot_id, p.field_name plot_name, f.external_id farm_id, f.farm_name,
+            u.external_id owner_id, u.email owner_email, u.full_name owner_name,
+            (SELECT c.external_id FROM crop_cycles c WHERE c.field_id=p.field_id AND c.status='active'
+             ORDER BY c.start_date DESC, c.crop_cycle_id DESC LIMIT 1) season_id,
+            lr.temperature last_temperature, lr.humidity last_humidity, lr.observed_at last_reading_at,
+            CASE WHEN lr.created_at>=UTC_TIMESTAMP()-INTERVAL {minutes} MINUTE THEN 'online' ELSE 'offline' END connection_status
+            FROM esp32_device_bindings b
+            JOIN farm_fields p ON p.external_id=CONVERT(b.plot_id USING utf8mb4)
+            JOIN farms f ON f.farm_id=p.farm_id JOIN users u ON u.user_id=p.user_id
+            LEFT JOIN esp32_telemetry_readings lr ON lr.reading_id=(SELECT MAX(r.reading_id)
+                 FROM esp32_telemetry_readings r WHERE r.device_uid=b.device_uid)
+            WHERE b.plot_id IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM iot_devices d WHERE UPPER(d.device_uid)=UPPER(CONVERT(b.device_uid USING utf8mb4)))
+            ORDER BY b.updated_at DESC, b.device_uid''')
 
 
 def detail(identifier):
@@ -79,8 +104,9 @@ def uid_bound_elsewhere(device_uid, field_id):
 
 
 def sensor_taken(field_id, sensor_type, exclude_device_id=None):
-    return db.one('SELECT 1 x FROM iot_devices WHERE field_id=%s AND sensor_type=%s AND device_id<>%s',
-                  (field_id, sensor_type, exclude_device_id or 0)) is not None
+    kinds = conflicting(sensor_type)  # thiết bị tích hợp loại trừ cảm biến rời cùng thông số
+    return db.one(f'SELECT 1 x FROM iot_devices WHERE field_id=%s AND sensor_type IN ({",".join(["%s"] * len(kinds))}) AND device_id<>%s',
+                  (field_id, *kinds, exclude_device_id or 0)) is not None
 
 
 def create(values):

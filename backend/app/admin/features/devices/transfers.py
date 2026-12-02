@@ -1,5 +1,6 @@
 """Chuyển thiết bị IoT giữa các ruộng. Mọi hàm chạy trong giao dịch của request: lỗi => rollback toàn bộ."""
 from app.admin.core import db
+from app.admin.core.sensors import conflicting
 
 
 def lock_device(identifier):
@@ -15,8 +16,9 @@ def lock_target(plot_external_id):
 
 def sensor_taken(field_id, sensor_type, device_id):
     # Đọc có khóa (FOR UPDATE) để thấy thay đổi đã commit của giao dịch khác, không dùng snapshot cũ.
-    return db.one('SELECT 1 x FROM iot_devices WHERE field_id=%s AND sensor_type=%s AND device_id<>%s FOR UPDATE',
-                  (field_id, sensor_type, device_id)) is not None
+    kinds = conflicting(sensor_type)  # thiết bị tích hợp loại trừ cảm biến rời cùng thông số
+    return db.one(f'SELECT 1 x FROM iot_devices WHERE field_id=%s AND sensor_type IN ({",".join(["%s"] * len(kinds))}) '
+                  'AND device_id<>%s FOR UPDATE', (field_id, *kinds, device_id)) is not None
 
 
 def active_cycle(field_id):

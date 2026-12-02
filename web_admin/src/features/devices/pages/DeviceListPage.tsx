@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../../core/api/client';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { formatDateTime } from '../../../core/utils/format';
-import { MultiLine } from '../../../shared/charts/Charts';
+import { HourlyCharts } from '../../iot/HourlyCharts';
 import { DataTable, FilterBar, Pagination } from '../../../shared/data-table/DataTable';
 import { EmptyState, ErrorState, LoadingState, SimulatedDataBanner } from '../../../shared/feedback/Feedback';
 import { PageHeader } from '../../../shared/layout/PageHeader';
@@ -14,7 +14,8 @@ import { UserCell } from '../../../shared/ui/UserCell';
 import { useAction } from '../../../shared/hooks/useAction';
 import { usePagedQuery } from '../../../shared/hooks/usePagedQuery';
 import { useUrlFilters } from '../../../shared/hooks/useUrlFilters';
-import { RegisterDeviceDialog } from '../components/RegisterDeviceDialog';
+import { RegisterDeviceDialog, type RegisterPrefill } from '../components/RegisterDeviceDialog';
+import { UnregisteredHardwareCard } from '../components/UnregisteredHardware';
 import { hasHardwareUid } from '../hardware';
 import type { Device, Esp32TelemetryResponse } from '../types';
 
@@ -30,10 +31,8 @@ function Mqtt() {
     refetchInterval: 5000,
   });
   const d = esp32.data;
-  // Chuỗi chỉ gồm MỘT thiết bị (đang chọn, mặc định là thiết bị vừa gửi gần nhất) để biểu đồ không bị trộn nhiều thiết bị.
+  // Biểu đồ chỉ của MỘT mạch (đang chọn, mặc định là mạch vừa gửi gần nhất) để không trộn nhiều thiết bị.
   const current = uid || d?.item?.device_uid || '';
-  const series = [...(d?.items ?? [])].filter((p) => p.device_uid === current).reverse()
-    .map((p) => ({ time: formatDateTime(p.observed_at).slice(0, 17), temp: p.temperature, humidity: p.humidity }));
   return (
     <Card title="Dữ liệu cảm biến ESP32 thực tế (MQTT)">
       {esp32.isLoading && <LoadingState rows={2} />}
@@ -53,8 +52,7 @@ function Mqtt() {
                   {d.devices.map((x) => <option key={x.device_uid} value={x.device_uid}>{x.device_name ?? x.device_uid} · {x.temperature} °C · {x.humidity}%</option>)}
                 </select>
               </label>
-              <MultiLine data={series} x="time" label="Nhiệt độ và độ ẩm ESP32 thực tế"
-                lines={[{ key: 'temp', name: 'Nhiệt độ (°C)', color: '#d98b1b' }, { key: 'humidity', name: 'Độ ẩm (%)', color: '#1d5fa8' }]} />
+              {current && <HourlyCharts key={current} deviceUid={current} metrics={['temperature', 'humidity']} />}
             </div>
           )}
         </>
@@ -68,7 +66,7 @@ export function DeviceListPage() {
   const { can } = useAuth();
   const { filters, page, setFilter, setPage } = useUrlFilters(KEYS);
   const query = usePagedQuery<Device>('devices', '/devices', filters, page);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<{ prefill?: RegisterPrefill } | null>(null);
   const create = useAction((body: Record<string, unknown>) => api('/devices', { method: 'POST', body }),
     { invalidate: ['devices', 'stats', 'farms'], success: 'Đã đăng ký thiết bị.' });
   // Cùng khóa với khối MQTT bên dưới nên không gọi API thêm; dùng để gợi ý device_uid khi đăng ký.
@@ -81,7 +79,8 @@ export function DeviceListPage() {
   return (
     <>
       <PageHeader title="Thiết bị IoT" subtitle="Online = có tín hiệu trong ngưỡng phút đặt ở cấu hình hệ thống (mặc định 5 phút)"
-        actions={can('admin') && <button className="btn" onClick={() => setCreating(true)}>Đăng ký thiết bị</button>} />
+        actions={can('admin') && <button className="btn" onClick={() => setCreating({})}>Đăng ký thiết bị</button>} />
+      <UnregisteredHardwareCard onRegister={(d) => setCreating({ prefill: { farmId: d.farm_id, plotId: d.plot_id, seasonId: d.season_id, deviceUid: d.device_uid, deviceName: d.device_name } })} />
       <Mqtt />
       {hasSimulated && <SimulatedDataBanner>Các thiết bị gắn nhãn "Mô phỏng" trong danh sách là thiết bị mock/synthetic, không phải phần cứng thật.</SimulatedDataBanner>}
       <Card>
@@ -106,7 +105,7 @@ export function DeviceListPage() {
           ]} />
         {query.data && <Pagination page={query.data.page} pageSize={query.data.page_size} total={query.data.total} onPage={setPage} />}
       </Card>
-      {creating && <RegisterDeviceDialog onClose={() => setCreating(false)} onSubmit={create} detectedUids={esp32.data?.devices.map((x) => x.device_uid).filter((u) => u && u.toLowerCase() !== 'unknown')} />}
+      {creating && <RegisterDeviceDialog onClose={() => setCreating(null)} onSubmit={create} prefill={creating.prefill} detectedUids={esp32.data?.devices.map((x) => x.device_uid).filter((u) => u && u.toLowerCase() !== 'unknown')} />}
     </>
   );
 }
