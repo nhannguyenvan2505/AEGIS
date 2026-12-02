@@ -511,8 +511,21 @@ class MySQLCoreTests(unittest.TestCase):
         body = response.json
         newest,oldest = body['items']
         self.assertEqual((newest['severity'],oldest['severity']),('warning','high'))
-        self.assertEqual(set(newest),{'id','plot_id','plot_name','alert_type','severity','title','message',
-                                      'status','generated_at','resolved_at'})
+        self.assertEqual(set(newest),{'id','plot_id','plot_name','farm_name','alert_type','severity','title',
+                                      'message','status','generated_at','resolved_at'})
+        self.assertTrue(newest['farm_name'])
+        # A time range narrows the list; the badge still counts every unread alert.
+        def at(hours):
+            return (datetime.now(timezone.utc)+timedelta(hours=hours)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        inside = self.alerts(0,f'?plot_id={plot}&from={at(-1)}&to={at(1)}').json
+        self.assertEqual([item['id'] for item in inside['items']],[newest['id'],oldest['id']])
+        outside = self.alerts(0,f'?plot_id={plot}&from={at(1)}').json
+        self.assertEqual((outside['items'],outside['pagination']['total'],outside['open_count']),([],0,2))
+        self.assertEqual(self.alerts(0,f'?plot_id={plot}&to={at(-1)}').json['items'],[])
+        for bad in ('from=yesterday','from=2026-12-02T00:00:00',f'from={at(1)}&to={at(-1)}',
+                    f'from={at(-1)}&from={at(-1)}'):
+            refused = self.alerts(0,'?'+bad)
+            self.assertEqual((refused.status_code,refused.json['error']['code']),(400,'invalid_time_range'),bad)
         self.assertEqual((newest['plot_id'],newest['status'],newest['alert_type'],newest['resolved_at']),
                          (plot,'open','environment_anomaly',None))
         self.assertTrue(newest['generated_at'].endswith('+00:00'),newest['generated_at'])
@@ -589,16 +602,50 @@ class MySQLCoreTests(unittest.TestCase):
     def reading(self, uid, temperature, humidity, **extra):
         return save_esp32_reading(self.config,dict(device_uid=uid,temperature=temperature,humidity=humidity,**extra))
 
+    def test_a_device_going_silent_and_returning_is_listed(self):
+        plot,uid = self.new_device()
+        def kinds():
+            return [(r['alert_type'],r['severity']) for r in self.alert_rows(plot)]
+        def silence(minutes):
+            with repository(self.config) as repo:
+                repo.execute('''UPDATE esp32_telemetry_readings SET created_at=created_at-INTERVAL %s MINUTE
+                    WHERE plot_id=%s''',(minutes,plot))
+        self.reading(uid,26.0,60.0)
+        self.reading(uid,26.0,61.0)
+        self.assertEqual(kinds(),[])
+        # Nobody opened the list during the outage, so it is added with the return.
+        silence(30)
+        self.reading(uid,26.0,62.0)
+        self.assertEqual(kinds(),[('device_offline','warning'),('device_online','info')])
+        self.reading(uid,26.0,63.0)
+        self.assertEqual(len(kinds()),2)
+        # An outage the list already reported is not added twice.
+        with repository(self.config) as repo:
+            repo.execute('''UPDATE alerts a JOIN farm_fields f ON f.field_id=a.field_id
+                SET a.generated_at=a.generated_at-INTERVAL 2 HOUR WHERE f.external_id=%s''',(plot,))
+        silence(30)
+        listed = self.alerts(0,'?plot_id='+plot).json['items']
+        self.assertEqual(listed[0]['alert_type'],'device_offline')
+        self.reading(uid,26.0,64.0)
+        self.assertEqual([kind for kind,_ in kinds()][2:],['device_offline','device_online'])
+        self.assertEqual(len(self.push_rows()),0)
+
     def test_microclimate_alerts_follow_levels_and_cooldown(self):
         plot,uid = self.new_device()
-        self.reading(uid,27.0,80.0)   # warning (brown spot): decided not to alert
         self.reading(uid,26.0,60.0)   # safe
         self.reading(uid,24.0,90.0,observed_at=(datetime.now(timezone.utc)-timedelta(hours=7)).isoformat())
         self.assertEqual(self.alert_rows(plot),[])
+        # Warnings without a push: brown spot, then humidity that no disease rule covers.
+        self.reading(uid,27.0,80.0)
+        self.reading(uid,27.0,81.0)  # same warning inside the cooldown
+        self.reading(uid,27.0,90.0)
+        self.assertEqual([(r['severity'],r['source_key']) for r in self.alert_rows(plot)],
+                         [('info','esp32:brown_spot'),('info','esp32:high_humidity')])
+        self.assertEqual(len(self.push_rows()),0)
         self.reading(uid,24.0,90.0)   # high
         self.reading(uid,24.5,91.0)   # same disease within the cooldown
         self.reading(uid,30.0,90.0)   # medium, another disease
-        rows = self.alert_rows(plot)
+        rows = self.alert_rows(plot)[2:]
         self.assertEqual([(r['severity'],r['source_key'],r['alert_type']) for r in rows],
             [('high','esp32:rice_blast','environment_anomaly'),
              ('warning','esp32:sheath_blight','environment_anomaly')])
@@ -607,7 +654,7 @@ class MySQLCoreTests(unittest.TestCase):
             repo.execute('UPDATE alerts SET generated_at=generated_at-INTERVAL 361 MINUTE WHERE alert_id=%s',
                          (rows[0]['alert_id'],))
         self.reading(uid,23.0,92.0)
-        self.assertEqual(len(self.alert_rows(plot)),3)
+        self.assertEqual(len(self.alert_rows(plot)),5)
 
     def test_admin_thresholds_raise_their_own_alerts(self):
         plot,uid = self.new_device()
@@ -797,7 +844,7 @@ class MySQLCoreTests(unittest.TestCase):
                 path.write_bytes(b'earlier-test')
         admin = dict(self.mysql)
         record = backup(work/'backup',self.config['UPLOAD_DIR'],mysql=admin)
-        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,15))
+        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,16))
         target = 'aegis_test_'+uuid.uuid4().hex
         self.root_sql(f"CREATE DATABASE `{target}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; "
                       f"GRANT ALL ON `{target}`.* TO '{admin['user']}'@'{self.grant_host}';")
@@ -1228,7 +1275,7 @@ class MySQLUpgradeTests(unittest.TestCase):
         config = dict(STORAGE_BACKEND='mysql',MYSQL=self.mysql)
         with self.connection() as connection, connection.cursor() as cursor:
             apply_schema(connection,through=6)
-            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15\] are not applied'):
+            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15, 16\] are not applied'):
                 check_schema(config)
             cursor.execute("ALTER TABLE iot_devices ADD COLUMN sensor_type "
                            "ENUM('temperature','humidity','soil_ph','rainfall') NULL, "
@@ -1243,7 +1290,7 @@ class MySQLUpgradeTests(unittest.TestCase):
                     '2026-11-20T01:02:03+00:00','2026-11-20T01:02:04+00:00')""",(plot,))
             cursor.execute("INSERT INTO esp32_device_bindings VALUES ('ESP32-LEGACY',%s,'Old',"
                            "'2026-11-20T01:00:00+00:00')",(plot,))
-            self.assertEqual(apply_schema(connection),[7,8,9,10,11,12,13,14,15])
+            self.assertEqual(apply_schema(connection),[7,8,9,10,11,12,13,14,15,16])
             self.assertEqual(apply_schema(connection),[])
             cursor.execute('SELECT disease_name, COUNT(*) FROM diseases GROUP BY disease_name')
             self.assertEqual(dict(cursor.fetchall()),{'rice_blast':1,'brown_spot':1,'sheath_blight':1})

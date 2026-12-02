@@ -17,7 +17,8 @@ export function NotificationCard({
   busy: boolean;
   onOpen: () => void;
 }) {
-  const offline = alert.alert_type === 'device_offline';
+  const online = alert.alert_type === 'device_online';
+  const connection = online || alert.alert_type === 'device_offline';
   const unread = alert.status === 'open';
   return (
     <Pressable
@@ -26,11 +27,11 @@ export function NotificationCard({
       disabled={busy}
       style={({ pressed }) => [s.noticeCard, pressed && s.noticePressed]}
     >
-      <View style={[s.noticeIcon, offline ? s.noticeIconData : s.noticeIconHigh]}>
+      <View style={[s.noticeIcon, connection ? s.noticeIconData : s.noticeIconHigh]}>
         <Icon
-          name={offline ? 'radio' : 'alert-triangle'}
+          name={online ? 'wifi' : connection ? 'wifi-off' : 'alert-triangle'}
           size={18}
-          color={offline ? '#0b7a54' : '#92400e'}
+          color={connection ? '#0b7a54' : '#92400e'}
         />
       </View>
       <View style={s.noticeContent}>
@@ -38,9 +39,10 @@ export function NotificationCard({
           <Text style={s.noticeTitle}>{alert.title}</Text>
           {unread && <View style={s.noticeDot} />}
         </View>
-        <Text style={s.noticeMessage}>
-          {alert.plot_name} · {alert.message}
+        <Text style={s.noticeSource}>
+          {[alert.farm_name, alert.plot_name].filter(Boolean).join(' · ')}
         </Text>
+        <Text style={s.noticeMessage}>{alert.message}</Text>
         <Text style={s.noticeMeta}>
           {timeLabel(alert.generated_at)} · {unread ? 'Chưa đọc' : 'Đã đọc'}
         </Text>

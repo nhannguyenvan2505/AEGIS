@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,8 @@ import { ApiError } from '../../services/api';
 import { s } from '../../styles/generated/styles';
 import { acknowledgeAlert, farmAlerts, type FarmAlert } from './client';
 import { NotificationCard } from './NotificationCard';
+import { DateFilterSheet } from './DateFilterSheet';
+import { dayLabel, dayRange } from './dateFilter';
 
 function ConnectedNotifications({ token }: { token: string }) {
   const { expireSession } = useAuth();
@@ -21,6 +23,10 @@ function ConnectedNotifications({ token }: { token: string }) {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [busy, setBusy] = useState<number | 'all'>();
+  const [day, setDay] = useState<Date | null>(null);
+  const [pickingDay, setPickingDay] = useState(false);
+  // Only the latest request may update the list, so a slow one cannot undo a new day.
+  const latestRequest = useRef(0);
 
   const fail = useCallback(
     (reason: unknown, fallback: string) => {
@@ -32,18 +38,20 @@ function ConnectedNotifications({ token }: { token: string }) {
   );
 
   const reload = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
     try {
-      const list = await farmAlerts(token);
+      const list = await farmAlerts(token, day ? dayRange(day) : undefined);
+      if (requestId !== latestRequest.current) return;
       setAlerts(list.items);
       setUnreadCount(list.open_count);
     } catch (reason) {
-      fail(reason, 'Chưa tải được thông báo.');
+      if (requestId === latestRequest.current) fail(reason, 'Chưa tải được thông báo.');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [token, fail]);
+  }, [token, day, fail]);
 
   useFocusEffect(
     useCallback(() => {
@@ -54,6 +62,14 @@ function ConnectedNotifications({ token }: { token: string }) {
   const items = alerts ?? [];
   const unread = items.filter(alert => alert.status === 'open');
   const visible = filter === 'unread' ? unread : items;
+
+  function showDay(next: Date | null) {
+    setPickingDay(false);
+    if (next?.getTime() === day?.getTime()) return;
+    // The old list belongs to another day; the focus effect reloads for the new one.
+    setAlerts(undefined);
+    setDay(next);
+  }
 
   function applySaved(saved: FarmAlert[]) {
     setAlerts(current => current?.map(item => saved.find(next => next.id === item.id) ?? item));
@@ -111,14 +127,14 @@ function ConnectedNotifications({ token }: { token: string }) {
       <PageBackdrop />
       <AppHeader
         title="Thông báo"
-        eyebrow="DỰ BÁO IOT"
         onBack={() => router.back()}
         avatar
         right={
           <HeaderIconButton
-            icon="sliders"
-            label="Lọc thông báo"
-            onPress={() => setFilter(current => (current === 'all' ? 'unread' : 'all'))}
+            icon="calendar"
+            label="Lọc thông báo theo ngày"
+            badge={!!day}
+            onPress={() => setPickingDay(true)}
           />
         }
       />
@@ -152,10 +168,23 @@ function ConnectedNotifications({ token }: { token: string }) {
               style={[s.noticeTab, filter === 'unread' && s.noticeTabSelected]}
             >
               <Text style={[s.noticeTabText, filter === 'unread' && s.noticeTabTextSelected]}>
-                Chưa đọc ({unreadCount})
+                Chưa đọc ({day ? unread.length : unreadCount})
               </Text>
             </Pressable>
           </View>
+          {!!day && (
+            <View style={s.noticeFilterRow}>
+              <Icon name="calendar" color="#0b7a54" size={16} />
+              <Text style={s.noticeFilterText}>Ngày {dayLabel(day)}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => showDay(null)}
+                style={s.noticeFilterClear}
+              >
+                <Text style={s.noticeMarkAll}>✕ Bỏ lọc</Text>
+              </Pressable>
+            </View>
+          )}
           <View style={s.noticeSubheader}>
             <Text style={s.noticeNewest}>Mới nhất</Text>
             <Pressable
@@ -198,7 +227,9 @@ function ConnectedNotifications({ token }: { token: string }) {
           {alerts && !visible.length && (
             <View style={s.noticeEmpty}>
               <Icon name="bell" color="#0b7a54" size={23} />
-              <Text style={s.noticeEmptyTitle}>Chưa có thông báo</Text>
+              <Text style={s.noticeEmptyTitle}>
+                {day ? 'Không có thông báo trong ngày này' : 'Chưa có thông báo'}
+              </Text>
             </View>
           )}
           {!!visible.length && (
@@ -209,6 +240,14 @@ function ConnectedNotifications({ token }: { token: string }) {
         </View>
       </ScrollView>
       <BottomNavigation />
+      {pickingDay && (
+        <DateFilterSheet
+          value={day}
+          onApply={showDay}
+          onClear={() => showDay(null)}
+          onClose={() => setPickingDay(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -220,11 +259,11 @@ export function ForecastNotificationsScreen() {
   return (
     <SafeAreaView style={s.noticePage}>
       <PageBackdrop />
-      <AppHeader title="Thông báo" eyebrow="DỰ BÁO IOT" onBack={() => router.back()} avatar />
+      <AppHeader title="Thông báo" onBack={() => router.back()} avatar />
       <View style={s.noticeColumn}>
         <View style={s.noticeEmpty}>
           <Icon name="bell" color="#0b7a54" size={23} />
-          <Text style={s.noticeEmptyTitle}>Thông báo dự báo IoT</Text>
+          <Text style={s.noticeEmptyTitle}>Thông báo</Text>
           <Text style={s.noticeEmptyText}>
             {ready
               ? error || 'Đăng nhập để xem thông báo của các ruộng bạn đang theo dõi.'

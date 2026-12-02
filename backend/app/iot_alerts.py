@@ -1,9 +1,10 @@
 """Turn ESP32 readings into alerts and queue the owner's push notification.
 
-Two sources: the built-in microclimate disease rules, and the temperature/humidity
-thresholds administrators keep in alert_thresholds. MySQL only: SQLite fixtures
-have no alerts tables. Runs on the caller's cursor so the reading, its alerts and
-the queued notifications commit together.
+Two sources: the built-in microclimate rules, and the temperature/humidity
+thresholds administrators keep in alert_thresholds. A device going silent and
+coming back is listed too. MySQL only: SQLite fixtures have no alerts tables.
+Runs on the caller's cursor so the reading, its alerts and the queued
+notifications commit together.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -23,8 +24,14 @@ _PLOT_DEVICES = '''SELECT b.device_uid, b.device_name, f.field_id, f.field_name,
     WHERE u.external_id=%s AND d.source<>'mock' AND d.status NOT IN ('inactive','maintenance')
       AND NOT EXISTS (SELECT 1 FROM esp32_device_bindings b WHERE b.device_uid=d.device_uid)'''
 
-# Decided 25/11/2026: 'high' (rice blast) and 'medium' (sheath blight) only.
-ALERT_SEVERITY = {'high': 'high', 'medium': 'warning'}
+# Every level the mobile home screen warns about is listed (decided 02/12/2026).
+# 'high' (rice blast) and 'medium' (sheath blight) are pushed; 'warning' (brown
+# spot, or high humidity without a disease rule) is 'info', so it is only listed.
+ALERT_SEVERITY = {'high': 'high', 'medium': 'warning', 'warning': 'info'}
+_INSERT_OFFLINE = '''INSERT INTO alerts(field_id,alert_type,severity,title,message,generated_at,source_key)
+    VALUES (%s,'device_offline','warning','Thiết bị IoT mất kết nối',%s,UTC_TIMESTAMP(),%s)'''
+_ALERT_SINCE = '''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
+    AND generated_at>=%s LIMIT 1 FOR UPDATE'''
 COOLDOWN_SECONDS = 6 * 3600
 CLOCK_SKEW_SECONDS = 300
 THRESHOLD_METRICS = {'temperature': ('Nhiệt độ', '°C'), 'humidity': ('Độ ẩm không khí', '%')}
@@ -67,6 +74,65 @@ def _threshold_candidates(cur, plot_id, reading):
     return found
 
 
+def _source_key(kind, device_uid):
+    return kind + ':' + hashlib.sha1(device_uid.upper().encode()).hexdigest()
+
+
+def _local_time(value):
+    return f'{value.astimezone(_LOCAL_TZ):%H:%M %d/%m/%Y}'
+
+
+def _offline_message(name, field_name, seen):
+    return (f"{name} tại ruộng {field_name} không gửi số đo từ {_local_time(seen)}. "
+            'Kiểm tra nguồn điện và mạng của thiết bị.')
+
+
+def raise_reconnect_alerts(cur, *, plot_id, device_id, device_uid, reading_id, received_at):
+    """List that a device is back when this reading ends a silent period.
+
+    Server receipt times are compared, because a device clock cannot be trusted.
+    The outage itself is added too when nobody opened the alert list during it.
+    No push is queued.
+    """
+    if not plot_id:
+        return
+    cur.execute('''SELECT created_at FROM esp32_telemetry_readings
+                   WHERE device_uid=%s AND plot_id=%s AND reading_id<%s ORDER BY reading_id DESC LIMIT 1''',
+                (device_uid, plot_id, reading_id))
+    previous = cur.fetchone()
+    if previous is None:
+        return
+    seen = previous['created_at'].replace(tzinfo=timezone.utc)  # DATETIME(6), stored as naive UTC
+    back = datetime.fromisoformat(received_at)
+    if (back - seen).total_seconds() <= OFFLINE_AFTER_SECONDS:
+        return
+    # The field row lock serializes concurrent readings of one plot.
+    cur.execute('SELECT field_id, field_name FROM farm_fields WHERE external_id=%s FOR UPDATE', (plot_id,))
+    field = cur.fetchone()
+    if field is None:
+        return
+    since = seen.replace(tzinfo=None)
+    online_key = _source_key('online', device_uid)
+    # A redelivered packet must not report the same return twice.
+    cur.execute(_ALERT_SINCE, (field['field_id'], online_key, since))
+    if cur.fetchone():
+        return
+    cur.execute('''SELECT COALESCE(
+                       (SELECT device_name FROM esp32_device_bindings WHERE device_uid=%s),
+                       (SELECT device_name FROM iot_devices WHERE device_id=%s)) name''',
+                (device_uid, device_id))
+    name = cur.fetchone()['name'] or device_uid
+    offline_key = _source_key('offline', device_uid)
+    cur.execute(_ALERT_SINCE, (field['field_id'], offline_key, since))
+    if not cur.fetchone():
+        cur.execute(_INSERT_OFFLINE,
+                    (field['field_id'], _offline_message(name, field['field_name'], seen), offline_key))
+    message = f"{name} tại ruộng {field['field_name']} đã gửi số đo trở lại lúc {_local_time(back)}."
+    cur.execute('''INSERT INTO alerts(field_id,device_id,alert_type,severity,title,message,generated_at,source_key)
+                   VALUES (%s,%s,'device_online','info','Thiết bị IoT đã kết nối lại',%s,UTC_TIMESTAMP(),%s)''',
+                (field['field_id'], device_id, message, online_key))
+
+
 def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
     """Return the ids of the alerts created for one normalized reading."""
     if not plot_id or not _is_current(reading['observed_at'], now or datetime.now(timezone.utc)):
@@ -74,7 +140,7 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
     candidates = []
     severity = ALERT_SEVERITY.get(alert['level'])
     if severity is not None:
-        candidates.append(dict(source_key='esp32:' + alert['disease'], severity=severity,
+        candidates.append(dict(source_key='esp32:' + (alert['disease'] or 'high_humidity'), severity=severity,
                                title=alert['title'], message=alert['message']))
     candidates += _threshold_candidates(cur, plot_id, reading)
     if not candidates:
@@ -119,17 +185,12 @@ def raise_offline_alerts(repo, user_id, now=None):
         seen = last['created_at'].replace(tzinfo=timezone.utc)  # DATETIME(6), stored as naive UTC
         if (now - seen).total_seconds() <= OFFLINE_AFTER_SECONDS:
             continue
-        source_key = 'offline:' + hashlib.sha1(device['device_uid'].upper().encode()).hexdigest()
+        source_key = _source_key('offline', device['device_uid'])
         # The field row lock serializes two requests that notice the same outage.
         repo.one('SELECT field_id FROM farm_fields WHERE field_id=%s FOR UPDATE', (device['field_id'],))
         # An alert raised after the last reading already reports this outage.
-        if repo.one('''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
-                       AND generated_at>=%s LIMIT 1 FOR UPDATE''',
-                    (device['field_id'], source_key, seen.replace(tzinfo=None))):
+        if repo.one(_ALERT_SINCE, (device['field_id'], source_key, seen.replace(tzinfo=None))):
             continue
         name = device['device_name'] or device['device_uid']
-        message = (f"{name} tại ruộng {device['field_name']} không gửi số đo từ "
-                   f"{seen.astimezone(_LOCAL_TZ):%H:%M %d/%m/%Y}. Kiểm tra nguồn điện và mạng của thiết bị.")
-        repo.execute('''INSERT INTO alerts(field_id,alert_type,severity,title,message,generated_at,source_key)
-                        VALUES (%s,'device_offline','warning','Thiết bị IoT mất kết nối',%s,UTC_TIMESTAMP(),%s)''',
-                     (device['field_id'], message, source_key))
+        repo.execute(_INSERT_OFFLINE,
+                     (device['field_id'], _offline_message(name, device['field_name'], seen), source_key))

@@ -4,7 +4,13 @@ export type FarmAlert = {
   id: number;
   plot_id: string;
   plot_name: string;
-  alert_type: 'environment_anomaly' | 'disease_detected' | 'high_risk' | 'device_offline';
+  farm_name: string;
+  alert_type:
+    | 'environment_anomaly'
+    | 'disease_detected'
+    | 'high_risk'
+    | 'device_offline'
+    | 'device_online';
   severity: 'info' | 'warning' | 'high' | 'critical';
   title: string;
   message: string;
@@ -14,10 +20,19 @@ export type FarmAlert = {
 
 export type AlertList = { items: FarmAlert[]; open_count: number };
 
-/** The newest 100 alerts; `open_count` is the number still unread. */
-export async function farmAlerts(token: string): Promise<AlertList> {
+/**
+ * The newest 100 alerts of every farm, or of `range` when given.
+ * `open_count` is the number still unread, whatever the range.
+ */
+export async function farmAlerts(
+  token: string,
+  range?: { from: string; to: string },
+): Promise<AlertList> {
+  const window = range
+    ? `&from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`
+    : '';
   const response = await request<AlertList>(
-    '/alerts?page=1&page_size=100',
+    `/alerts?page=1&page_size=100${window}`,
     {},
     token,
     15000,

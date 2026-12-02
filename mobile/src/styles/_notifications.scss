@@ -218,3 +218,89 @@
   line-height: 19px;
   font-weight: 700;
 }
+// Farm and field the notification came from.
+.noticeSource {
+  color: $accent;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+}
+// Date filter: the active day above the list, and the calendar sheet.
+.noticeFilterRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  border-width: 1px;
+  border-color: $divider;
+  background-color: $card;
+}
+.noticeFilterText {
+  flex: 1;
+  color: $ink;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.noticeFilterClear {
+  min-height: 32px;
+  justify-content: center;
+}
+.noticeMonthRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.noticeMonthButton {
+  width: 40px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+}
+.noticeMonthTitle {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.noticeCalendar {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.noticeDayCell {
+  width: 14.28%;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+}
+.noticeWeekday {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.noticeDay {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  align-items: center;
+  justify-content: center;
+}
+.noticeDaySelected {
+  background-color: $strong;
+}
+.noticeDayDisabled {
+  opacity: 0.35;
+}
+.noticeDayText {
+  color: $ink;
+  font-size: 13px;
+  line-height: 18px;
+}
+.noticeDayTextSelected {
+  color: #ffffff;
+  font-weight: 700;
+}
