@@ -23,18 +23,3 @@ def alert_status(alert_id):
 def set_alert_status(alert_id, status):
     db.execute('UPDATE alerts SET status=%s, resolved_at=IF(%s="resolved",UTC_TIMESTAMP(),NULL) WHERE alert_id=%s',
                (status, status, alert_id))
-
-
-def list_notifications(delivery_status=None):
-    where, params = [], []
-    if delivery_status:
-        where.append('n.delivery_status=%s'); params.append(delivery_status)
-    select = '''n.notification_id id, n.channel, n.title, n.message, n.delivery_status, n.is_read,
-                n.sent_at, n.created_at, u.email user_email'''
-    return db.paged(select, 'notifications n JOIN users u ON u.user_id=n.user_id', where, params,
-                    'n.notification_id DESC')
-
-
-def requeue_failed(notification_id):
-    return db.execute("UPDATE notifications SET delivery_status='pending' WHERE notification_id=%s "
-                      "AND delivery_status='failed'", (notification_id,))[1]
