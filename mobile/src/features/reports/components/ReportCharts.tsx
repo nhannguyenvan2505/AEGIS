@@ -1,42 +1,37 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { s } from '../../../styles/generated/styles';
 import {
+  LEAF_WETNESS_NOTE,
   reportDate,
   reportMetrics,
   reportNumber,
   reportStats,
   sampleReportPoints,
+  type ReportDay,
   type ReportMetric,
-  type ReportPoint,
-  type ReportRisk,
 } from '../reportModel';
+
+// One chart point per day: the daily average of each measure.
+type ChartPoint = { day: string; temperature: number; humidity: number };
 
 export function EnvironmentChart({
   metric,
   points,
 }: {
   metric: ReportMetric;
-  points: ReportPoint[];
+  points: ChartPoint[];
 }) {
   const [width, setWidth] = useState(0);
   const samples = sampleReportPoints(points);
-  const values = samples
-    .map(point => point[metric.key])
-    .filter((value): value is number => value !== null && Number.isFinite(value));
-  const floor = values.length ? Math.floor(Math.min(...values)) : 0;
-  const minimum = metric.key === 'rainfall' ? 0 : floor;
+  const values = samples.map(point => point[metric.key]);
+  const minimum = values.length ? Math.floor(Math.min(...values)) : 0;
   const maximum = Math.max(minimum + 1, values.length ? Math.ceil(Math.max(...values)) : 1);
   const height = 94;
-  const position = (point: ReportPoint, index: number) => {
-    const value = point[metric.key];
-    return value === null || !Number.isFinite(value)
-      ? null
-      : {
-          x: samples.length === 1 ? width / 2 : (index * width) / (samples.length - 1),
-          y: height - ((value - minimum) * height) / (maximum - minimum),
-        };
-  };
+  const position = (point: ChartPoint, index: number) => ({
+    x: samples.length === 1 ? width / 2 : (index * width) / (samples.length - 1),
+    y: height - ((point[metric.key] - minimum) * height) / (maximum - minimum),
+  });
   const last = points.at(-1);
   return (
     <View style={s.reportEnvironmentChart}>
@@ -49,8 +44,7 @@ export function EnvironmentChart({
       {!values.length ? (
         <View style={s.reportChartEmpty}>
           <Text style={s.reportMuted}>
-            Chưa có số đo {metric.label.toLocaleLowerCase('vi-VN').replace('ph', 'pH')} trong kỳ
-            này.
+            Chưa có số đo {metric.label.toLocaleLowerCase('vi-VN')} trong kỳ này.
           </Text>
         </View>
       ) : (
@@ -79,7 +73,6 @@ export function EnvironmentChart({
                   samples.map((point, index) => {
                     const current = position(point, index);
                     const previous = index > 0 ? position(samples[index - 1], index - 1) : null;
-                    if (!current) return null;
                     const distance = previous
                       ? Math.hypot(current.x - previous.x, current.y - previous.y)
                       : 0;
@@ -136,18 +129,18 @@ export function EnvironmentChart({
   );
 }
 
-const metricTabs = {
-  temperature: 'Nhiệt độ',
-  humidity: 'Độ ẩm',
-  soilPh: 'pH đất',
-  rainfall: 'Lượng mưa',
-} as const;
+const metricTabs = { temperature: 'Nhiệt độ', humidity: 'Độ ẩm' } as const;
 
 // One chart at a time, chosen by a segmented control.
-export function EnvironmentPanel({ points }: { points: ReportPoint[] }) {
+export function EnvironmentPanel({ days }: { days: ReportDay[] }) {
   const [selected, setSelected] = useState<ReportMetric['key']>('temperature');
   const metric = reportMetrics.find(item => item.key === selected) ?? reportMetrics[0];
-  const stats = reportStats(points, metric.key);
+  const stats = reportStats(days, metric.key);
+  const points = days.map(day => ({
+    day: day.day,
+    temperature: day.temperature.average,
+    humidity: day.humidity.average,
+  }));
   return (
     <>
       <View style={s.reportSegments} accessibilityRole="tablist">
@@ -200,73 +193,8 @@ export function EnvironmentPanel({ points }: { points: ReportPoint[] }) {
         {stats
           ? `Tính trên ${stats.days} ngày có số đo (${metric.unit}).`
           : 'Chưa đủ số đo để tính.'}{' '}
-        Biểu đồ hiển thị tối đa 7 mốc.
-        {metric.key === 'rainfall' ? ' Lượng mưa tích lũy 24 giờ.' : ''}
+        Biểu đồ vẽ trung bình từng ngày, tối đa 7 mốc. {LEAF_WETNESS_NOTE}
       </Text>
-    </>
-  );
-}
-
-export function RiskChart({ risks }: { risks: ReportRisk[] }) {
-  const maximum = Math.max(1, ...risks.map(day => day.high + day.low));
-  return (
-    <>
-      <View style={s.reportLegends}>
-        <View style={s.reportLegend}>
-          <View style={[s.reportLegendLine, { backgroundColor: '#d97706' }]} />
-          <Text style={s.reportChartLabel}>Nguy cơ cao</Text>
-        </View>
-        <View style={s.reportLegend}>
-          <View style={[s.reportLegendLine, { backgroundColor: '#0b7a54' }]} />
-          <Text style={s.reportChartLabel}>Nguy cơ thấp</Text>
-        </View>
-      </View>
-      <View style={s.reportRiskChart}>
-        <View style={s.reportRiskYAxis}>
-          <Text style={s.reportAxisText}>{maximum}</Text>
-          <Text style={s.reportAxisText}>0</Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={s.reportRiskBars}
-        >
-          {risks.map(day => (
-            <View
-              key={day.day}
-              style={s.reportRiskDay}
-              accessible
-              accessibilityLabel={`${reportDate(day.day)}: ${day.high} dự báo nguy cơ cao, ${day.low} dự báo nguy cơ thấp`}
-            >
-              <View style={s.reportRiskColumns}>
-                {!day.high && !day.low && <Text style={s.reportAxisText}>0</Text>}
-                {day.low > 0 && (
-                  <View
-                    style={[
-                      s.reportRiskBar,
-                      { height: Math.max(5, (80 * day.low) / maximum), backgroundColor: '#0b7a54' },
-                    ]}
-                  />
-                )}
-                {day.high > 0 && (
-                  <View
-                    style={[
-                      s.reportRiskBar,
-                      {
-                        height: Math.max(5, (80 * day.high) / maximum),
-                        backgroundColor: '#d97706',
-                      },
-                    ]}
-                  />
-                )}
-              </View>
-              <Text style={s.reportAxisText} maxFontSizeMultiplier={1.3}>
-                {reportDate(day.day, true)}
-              </Text>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
     </>
   );
 }
