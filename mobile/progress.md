@@ -356,3 +356,10 @@
 - Các file đã chỉnh sửa: Không sửa code (chỉ build; thư mục `android/` không được git theo dõi).
 - Kết quả kiểm tra: `BUILD SUCCESSFUL in 9m 31s`; cài `Success`; app mở được tới Trang chủ (chế độ chưa đăng nhập).
 - # Vấn đề còn tồn tại: Chưa đăng nhập để xem Thông báo trên bản release.
+
+## 2026-12-03 01:00 — Nhãn độ tin cậy thấp trên kết quả chẩn đoán (TC-DET-04)
+
+- Công việc: Thẻ kết quả hiện nhãn `confidence_label` do backend trả khi `confidence_level` là `low`, kèm một dòng tiếng Việt nhắc ra ruộng kiểm tra; trình đọc màn hình cũng đọc nhãn. Nhãn đi theo vùng có độ tin cậy cao nhất của mỗi bệnh. App không tự so ngưỡng.
+- Các file đã chỉnh sửa: `src/features/diagnosis/{AnalysisResult.tsx,scanHelpers.ts}`, `src/types/domain.ts`, `scripts/scan.test.mjs`.
+- Kết quả kiểm tra: `node --test scripts/*.test.mjs` 63/66 đạt, 3 test HTTP cần bộ chạy riêng; `backend/checks/mobile_http.py` đạt 3/3 (gồm 2 trong 3 test đó). `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`. ESLint còn 1 lỗi có sẵn (`Buffer` ở `scan.test.mjs`). `expo export --platform android` thành công.
+- # Vấn đề còn tồn tại: Chưa xem trên điện thoại hay máy ảo, nên TC-DET-04 chưa ghi là đạt. Chưa chạy test HTTP của follow-up.
