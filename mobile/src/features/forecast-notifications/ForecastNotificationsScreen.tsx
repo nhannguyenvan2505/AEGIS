@@ -10,7 +10,9 @@ import { farmClient } from '../farms/client';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
 import { s } from '../../styles/generated/styles';
-import { AdminMessages } from './AdminMessages';
+import { AdminNoticeCard } from './AdminNoticeCard';
+import { useAdminMessages } from './useAdminMessages';
+import type { AdminMessage } from './adminClient';
 import { acknowledgeAlert, farmAlerts, type FarmAlert } from './client';
 import { NotificationCard } from './NotificationCard';
 import { DateFilterSheet } from './DateFilterSheet';
@@ -28,6 +30,9 @@ function ConnectedNotifications({ token }: { token: string }) {
   const [pickingDay, setPickingDay] = useState(false);
   // Only the latest request may update the list, so a slow one cannot undo a new day.
   const latestRequest = useRef(0);
+  const admin = useAdminMessages(token);
+  const reloadAdmin = admin.reload;
+  const [openAdmin, setOpenAdmin] = useState<number>();
 
   const fail = useCallback(
     (reason: unknown, fallback: string) => {
@@ -42,6 +47,7 @@ function ConnectedNotifications({ token }: { token: string }) {
     const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
+    void reloadAdmin();
     try {
       const list = await farmAlerts(token, day ? dayRange(day) : undefined);
       if (requestId !== latestRequest.current) return;
@@ -52,7 +58,7 @@ function ConnectedNotifications({ token }: { token: string }) {
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [token, day, fail]);
+  }, [token, day, fail, reloadAdmin]);
 
   useFocusEffect(
     useCallback(() => {
@@ -62,7 +68,19 @@ function ConnectedNotifications({ token }: { token: string }) {
 
   const items = alerts ?? [];
   const unread = items.filter(alert => alert.status === 'open');
-  const visible = filter === 'unread' ? unread : items;
+  // Thông báo quản trị dùng chung bộ lọc ngày (theo múi giờ máy) và tab với cảnh báo.
+  const range = day ? dayRange(day) : undefined;
+  const adminItems = (admin.items ?? []).filter(m => {
+    const at = Date.parse(m.created_at);
+    return !range || (at >= Date.parse(range.from) && at < Date.parse(range.to));
+  });
+  const adminUnread = adminItems.filter(m => !m.is_read);
+  const feed: ({ kind: 'alert'; at: string; alert: FarmAlert } | { kind: 'admin'; at: string; msg: AdminMessage })[] = [
+    ...(filter === 'unread' ? unread : items).map(alert => ({ kind: 'alert' as const, at: alert.generated_at, alert })),
+    ...(filter === 'unread' ? adminUnread : adminItems).map(msg => ({ kind: 'admin' as const, at: msg.created_at, msg })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const totalUnread = (day ? unread.length : unreadCount) + adminUnread.length;
+  const anyUnread = unread.length > 0 || adminUnread.length > 0;
 
   function showDay(next: Date | null) {
     setPickingDay(false);
@@ -111,9 +129,10 @@ function ConnectedNotifications({ token }: { token: string }) {
   }
 
   async function markAllRead() {
-    if (!unread.length || busy !== undefined) return;
+    if (!anyUnread || busy !== undefined) return;
     setBusy('all');
     setError('');
+    if (adminUnread.length) await admin.markAllRead();
     const results = await Promise.allSettled(
       unread.map(alert => acknowledgeAlert(alert.id, token)),
     );
@@ -139,6 +158,33 @@ function ConnectedNotifications({ token }: { token: string }) {
           />
         }
       />
+      {/* Hai tab cố định phía trên, ngoài ScrollView; nền mờ nhẹ để thấy ảnh nền phía sau. */}
+      <View style={[s.noticeColumn, { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 }]}>
+        <View style={[s.noticeTabs, { marginTop: 0 }]}>
+          {(['all', 'unread'] as const).map(tab => {
+            const selected = filter === tab;
+            return (
+              <Pressable
+                key={tab}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setFilter(tab)}
+                style={[
+                  s.noticeTab,
+                  { backgroundColor: 'rgba(255,255,255,0.7)' },
+                  selected && { backgroundColor: 'rgba(18,51,43,0.9)' },
+                ]}
+              >
+                <Text style={[s.noticeTabText, selected && s.noticeTabTextSelected]}>
+                  {tab === 'all'
+                    ? `Tất cả (${items.length + adminItems.length})`
+                    : `Chưa đọc (${totalUnread})`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
       <ScrollView
         contentContainerStyle={s.noticeScroll}
         showsVerticalScrollIndicator={false}
@@ -151,29 +197,6 @@ function ConnectedNotifications({ token }: { token: string }) {
         }
       >
         <View style={s.noticeColumn}>
-          <AdminMessages token={token} />
-          <View style={s.noticeTabs}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === 'all' }}
-              onPress={() => setFilter('all')}
-              style={[s.noticeTab, filter === 'all' && s.noticeTabSelected]}
-            >
-              <Text style={[s.noticeTabText, filter === 'all' && s.noticeTabTextSelected]}>
-                Tất cả ({items.length})
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === 'unread' }}
-              onPress={() => setFilter('unread')}
-              style={[s.noticeTab, filter === 'unread' && s.noticeTabSelected]}
-            >
-              <Text style={[s.noticeTabText, filter === 'unread' && s.noticeTabTextSelected]}>
-                Chưa đọc ({day ? unread.length : unreadCount})
-              </Text>
-            </Pressable>
-          </View>
           {!!day && (
             <View style={s.noticeFilterRow}>
               <Icon name="calendar" color="#0b7a54" size={16} />
@@ -191,22 +214,22 @@ function ConnectedNotifications({ token }: { token: string }) {
             <Text style={s.noticeNewest}>Mới nhất</Text>
             <Pressable
               accessibilityRole="button"
-              disabled={!unread.length || busy !== undefined}
+              disabled={!anyUnread || busy !== undefined}
               onPress={() => void markAllRead()}
             >
               <Text
                 style={[
                   s.noticeMarkAll,
-                  (!unread.length || busy !== undefined) && s.noticeMarkAllDisabled,
+                  (!anyUnread || busy !== undefined) && s.noticeMarkAllDisabled,
                 ]}
               >
                 Đọc tất cả
               </Text>
             </Pressable>
           </View>
-          {!!error && (
+          {!!(error || admin.error) && (
             <View accessibilityRole="alert" style={s.noticeError}>
-              <Text style={s.noticeErrorText}>{error}</Text>
+              <Text style={s.noticeErrorText}>{error || admin.error}</Text>
               <Pressable accessibilityRole="button" onPress={() => void reload()}>
                 <Text style={s.noticeMarkAll}>Thử lại</Text>
               </Pressable>
@@ -218,15 +241,27 @@ function ConnectedNotifications({ token }: { token: string }) {
               <Text style={s.noticeEmptyText}>Đang tải thông báo…</Text>
             </View>
           )}
-          {visible.map(alert => (
-            <NotificationCard
-              key={alert.id}
-              alert={alert}
-              busy={busy === alert.id}
-              onOpen={() => void openAlert(alert)}
-            />
-          ))}
-          {alerts && !visible.length && (
+          {feed.map(entry =>
+            entry.kind === 'admin' ? (
+              <AdminNoticeCard
+                key={`admin-${entry.msg.id}`}
+                item={entry.msg}
+                expanded={openAdmin === entry.msg.id}
+                onPress={() => {
+                  setOpenAdmin(current => (current === entry.msg.id ? undefined : entry.msg.id));
+                  void admin.markRead(entry.msg);
+                }}
+              />
+            ) : (
+              <NotificationCard
+                key={entry.alert.id}
+                alert={entry.alert}
+                busy={busy === entry.alert.id}
+                onOpen={() => void openAlert(entry.alert)}
+              />
+            ),
+          )}
+          {alerts && !feed.length && (
             <View style={s.noticeEmpty}>
               <Icon name="bell" color="#0b7a54" size={23} />
               <Text style={s.noticeEmptyTitle}>
@@ -234,7 +269,7 @@ function ConnectedNotifications({ token }: { token: string }) {
               </Text>
             </View>
           )}
-          {!!visible.length && (
+          {!!feed.length && (
             <Text style={s.noticeFootnote}>
               Cảnh báo giúp ưu tiên kiểm tra, không khẳng định ruộng đã nhiễm bệnh.
             </Text>

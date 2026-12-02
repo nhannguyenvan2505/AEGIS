@@ -362,3 +362,15 @@
 - File: `src/features/forecast-notifications/adminClient.ts` (mới), `AdminMessages.tsx` (mới), `ForecastNotificationsScreen.tsx` (gắn component).
 - Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục này 0 lỗi, 1 cảnh báo có sẵn (useMemo). Chưa chạy trên thiết bị/emulator.
 - # Vấn đề còn tồn tại: cần backend mới chạy (đã có route) và khởi động lại; chưa có push đẩy lên máy (Giai đoạn D).
+
+## 2026-12-02 — Gộp thông báo quản trị vào danh sách "Mới nhất"
+- Công việc: thông báo do admin gửi không còn là mục riêng phía trên; nằm chung danh sách với cảnh báo, xếp theo thời gian mới nhất, dùng chung tab Tất cả / Chưa đọc, lọc ngày và "Đọc tất cả". Thẻ quản trị nổi bật hơn (nền xanh nhạt, viền trái đậm, icon chuông nền xanh, nhãn "QUẢN TRỊ VIÊN" + loại). Chấm chưa đọc ở thanh dưới tính cả thông báo quản trị chưa đọc.
+- File: `AdminNoticeCard.tsx`, `useAdminMessages.ts` (mới); `ForecastNotificationsScreen.tsx`, `useUnreadAlerts.ts` (sửa); `AdminMessages.tsx` (xoá).
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục này sạch. Chưa kiểm tra lại trên máy ảo sau khi sửa.
+- # Vấn đề còn tồn tại: chưa có phân trang (tải 50 thông báo quản trị gần nhất).
+
+## 2026-12-02 — Cố định hai tab thông báo, bỏ nền nút trên header
+- Công việc: hai nút "Tất cả" / "Chưa đọc" của màn Thông báo cố định dưới header (ngoài ScrollView), nền mờ nhẹ (trắng 70%, nút chọn xanh đen 90%). Các nút thao tác trên header (`appHeaderBack`, `appHeaderIconButton`) bỏ nền, chỉ còn biểu tượng; nút avatar giữ nguyên. Nút lịch sử quét ở màn Quét dùng chung style nên cũng bỏ nền.
+- File: `ForecastNotificationsScreen.tsx`, `src/styles/_navigation.scss`, `src/styles/generated/navigation.ts` (chạy `npm run styles`).
+- Kiểm tra: xem trên LDPlayer (Expo Go) sau khi khởi động lại; `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục thông báo sạch.
+- # Vấn đề còn tồn tại: chấm đỏ báo lọc ngày vẫn có viền trắng, chưa chụp khi đang lọc ngày.
