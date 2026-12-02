@@ -12,6 +12,7 @@ const UserListPage = lazy(() => import('../features/users/pages/UserListPage'));
 const UserDetailPage = lazy(() => import('../features/users/pages/UserDetailPage'));
 const FarmListPage = lazy(() => import('../features/farms/pages/FarmPages').then((m) => ({ default: m.FarmListPage })));
 const FarmDetailPage = lazy(() => import('../features/farms/pages/FarmPages').then((m) => ({ default: m.FarmDetailPage })));
+const PlotListPage = lazy(() => import('../features/farms/pages/PlotListPage'));
 const PlotDetailPage = lazy(() => import('../features/farms/pages/FarmPages').then((m) => ({ default: m.PlotDetailPage })));
 const SeasonDetailPage = lazy(() => import('../features/farms/pages/FarmPages').then((m) => ({ default: m.SeasonDetailPage })));
 const DeviceListPage = lazy(() => import('../features/devices/pages/DevicePages').then((m) => ({ default: m.DeviceListPage })));
@@ -22,8 +23,6 @@ const AlertsPage = lazy(() => import('../features/alerts/pages/AlertPages'));
 const ThresholdPage = lazy(() => import('../features/thresholds/pages/ThresholdPage'));
 const KnowledgePage = lazy(() => import('../features/knowledge/pages/KnowledgePage'));
 const ModelPage = lazy(() => import('../features/models/pages/ModelPage'));
-const HealthPage = lazy(() => import('../features/system/pages/SystemPages').then((m) => ({ default: m.HealthPage })));
-const SettingsPage = lazy(() => import('../features/system/pages/SystemPages').then((m) => ({ default: m.SettingsPage })));
 const AuditPage = lazy(() => import('../features/system/pages/SystemPages').then((m) => ({ default: m.AuditPage })));
 
 const wrap = (el: React.ReactElement) => <Suspense fallback={<LoadingState />}>{el}</Suspense>;
@@ -38,7 +37,7 @@ export const routes: RouteObject[] = [
         { index: true, element: <Navigate to="/dashboard" replace /> },
         { path: 'dashboard', element: wrap(<DashboardPage />) },
         { path: 'farms', element: wrap(<FarmListPage />) }, { path: 'farms/:id', element: wrap(<FarmDetailPage />) },
-        { path: 'plots/:id', element: wrap(<PlotDetailPage />) }, { path: 'seasons/:id', element: wrap(<SeasonDetailPage />) },
+        { path: 'plots', element: wrap(<PlotListPage />) }, { path: 'plots/:id', element: wrap(<PlotDetailPage />) }, { path: 'seasons/:id', element: wrap(<SeasonDetailPage />) },
         { path: 'devices', element: wrap(<DeviceListPage />) }, { path: 'devices/:id', element: wrap(<DeviceDetailPage />) },
         { path: 'detections', element: wrap(<DetectionListPage />) }, { path: 'detections/:id', element: wrap(<DetectionDetailPage />) },
         { path: 'alerts', element: wrap(<AlertsPage />) }, { path: 'thresholds', element: wrap(<ThresholdPage />) },
@@ -46,7 +45,7 @@ export const routes: RouteObject[] = [
         // Chỉ admin.
         { element: <RequireRole roles={['admin']} />, children: [
           { path: 'users', element: wrap(<UserListPage />) }, { path: 'users/:id', element: wrap(<UserDetailPage />) },
-          { path: 'system/health', element: wrap(<HealthPage />) }, { path: 'system/settings', element: wrap(<SettingsPage />) }, { path: 'audit', element: wrap(<AuditPage />) },
+          { path: 'audit', element: wrap(<AuditPage />) },
         ] },
       ],
     }],

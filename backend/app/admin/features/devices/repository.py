@@ -1,16 +1,27 @@
 from app.admin.core import db
 from app.admin.core.filters import like as _user_like, user_clause
 
-SELECT = '''d.external_id id, d.device_code, d.device_uid, d.device_name, d.protocol, d.firmware_version,
-            d.sensor_type, d.status, d.source, d.last_seen_at, d.installed_at, d.api_created_at created_at,
+from app.admin.core.iot_status import connection_case, threshold_minutes
+
+# Số đo mới nhất lấy từ esp32_telemetry_readings theo device_uid (không phân biệt hoa/thường, như binding).
+LATEST = """LEFT JOIN esp32_telemetry_readings lr ON lr.reading_id=(SELECT MAX(r.reading_id)
+           FROM esp32_telemetry_readings r WHERE r.device_uid=CONVERT(d.device_uid USING utf8mb4))"""
+SOURCE = f'''iot_devices d LEFT JOIN farm_fields p ON p.field_id=d.field_id
+            LEFT JOIN crop_cycles c ON c.crop_cycle_id=d.crop_cycle_id JOIN users u ON u.user_id=d.user_id {LATEST}'''
+
+
+def _select(case):
+    return f'''d.external_id id, d.device_code, d.device_uid, d.device_name, d.protocol, d.firmware_version,
+            d.sensor_type, d.status, {case} connection_status, d.source, d.last_seen_at, d.installed_at, d.api_created_at created_at,
+            lr.temperature last_temperature, lr.humidity last_humidity, lr.observed_at last_reading_at,
             p.external_id plot_id, p.field_name plot_name, c.external_id season_id, c.name season_name,
             u.external_id owner_id, u.email owner_email, u.full_name owner_name'''
-SOURCE = '''iot_devices d LEFT JOIN farm_fields p ON p.field_id=d.field_id
-            LEFT JOIN crop_cycles c ON c.crop_cycle_id=d.crop_cycle_id JOIN users u ON u.user_id=d.user_id'''
 
 
 def list_page(filters, q=None, user=None):
-    columns = {'sensor_type': 'd.sensor_type', 'status': 'd.status', 'source': 'd.source', 'owner_id': 'u.external_id', 'plot_id': 'p.external_id'}
+    case = connection_case(threshold_minutes())
+    columns = {'sensor_type': 'd.sensor_type', 'status': 'd.status', 'source': 'd.source', 'owner_id': 'u.external_id',
+               'plot_id': 'p.external_id', 'connection_status': case}
     where = [f'{columns[k]}=%s' for k in filters if k in columns]
     params = [v for k, v in filters.items() if k in columns]
     if user:
@@ -18,11 +29,11 @@ def list_page(filters, q=None, user=None):
     if q:
         like = '%' + q.replace('%', r'\%').replace('_', r'\_') + '%'
         where.append('(d.device_code LIKE %s OR d.device_name LIKE %s)'); params += [like, like]
-    return db.paged(SELECT, SOURCE, where, params, 'd.device_id DESC')
+    return db.paged(_select(case), SOURCE, where, params, 'd.device_id DESC')
 
 
 def detail(identifier):
-    return db.one(f'SELECT {SELECT} FROM {SOURCE} WHERE d.external_id=%s', (identifier,))
+    return db.one(f'SELECT {_select(connection_case(threshold_minutes()))} FROM {SOURCE} WHERE d.external_id=%s', (identifier,))
 
 
 def find(identifier):
@@ -82,6 +93,22 @@ def create(values):
 def update(device_id, fields):
     sets = ','.join(f'{k}=%s' for k in fields)  # khóa lấy từ danh sách cố định ở routes
     db.execute(f'UPDATE iot_devices SET {sets} WHERE device_id=%s', [*fields.values(), device_id])
+
+
+def real_telemetry(device_uid, start=None, end=None, limit=200):
+    """Số đo ESP32 thật của một thiết bị, mới nhất trước. Trả cùng dạng với telemetry mô phỏng để giao diện dùng chung."""
+    where, params = ['r.device_uid=CONVERT(%s USING utf8mb4)'], [device_uid]
+    if start:
+        where.append('r.observed_at>=%s'); params.append(start)
+    if end:
+        where.append('r.observed_at<=%s'); params.append(end)
+    return db.query(f'''SELECT r.observed_at start_at, r.temperature air_temperature_c, r.humidity relative_humidity_pct, NULL leaf_wet
+                        FROM esp32_telemetry_readings r WHERE {' AND '.join(where)}
+                        ORDER BY r.reading_id DESC LIMIT %s''', [*params, limit])
+
+
+def device_uid_of(device_id):
+    return db.one('SELECT device_uid FROM iot_devices WHERE device_id=%s', (device_id,))['device_uid']
 
 
 def telemetry(device_id, start=None, end=None):

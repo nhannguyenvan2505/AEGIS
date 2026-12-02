@@ -2,18 +2,20 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from flask import Blueprint, request
+from flask import Blueprint, g, request
 
 from app.admin.core.sensors import SENSOR_TYPES
 from app.admin.core.security import ApiError, audit, body, ok, pick, require_role
 from app.iot_mqtt import RELEASED_PREFIX
 
 from . import repository as repo
+from . import transfers
 
 bp = Blueprint('admin_devices', __name__, url_prefix='/api/admin/devices')
 STATUSES = ('online', 'offline', 'maintenance', 'inactive')
 SOURCES = ('mock', 'synthetic', 'field', 'bench', 'legacy')
-FILTERS = ('sensor_type', 'status', 'source', 'owner_id', 'plot_id')
+FILTERS = ('sensor_type', 'status', 'connection_status', 'source', 'owner_id', 'plot_id')
+CONNECTION = ('online', 'offline', 'unassigned')
 CODE = re.compile(r'[A-Za-z0-9._-]{1,64}')
 HARDWARE_UID = re.compile(r'[\x21-\x7e](?:[\x20-\x7e]{0,98}[\x21-\x7e])?')
 RESERVED_PREFIXES = ('mock:', 'raw:', RELEASED_PREFIX)
@@ -35,6 +37,8 @@ def _device(identifier):
 @require_role()
 def list_devices():
     filters = {k: request.args[k] for k in FILTERS if request.args.get(k)}
+    if filters.get('connection_status') not in (None, *CONNECTION):
+        raise ApiError('invalid_filter', 'connection_status phải là online, offline hoặc unassigned.', 422)
     items, page, size, total = repo.list_page(filters, request.args.get('q'), request.args.get('user'))
     return ok(items=[_simulated(i) for i in items], page=page, page_size=size, total=total)
 
@@ -140,7 +144,55 @@ def update_device(identifier):
 @bp.get('/<identifier>/telemetry')
 @require_role()
 def telemetry(identifier):
-    """Chỉ đọc mock_hourly_readings (dữ liệu mô phỏng). Telemetry ở MongoDB chưa được nối."""
+    """Số đo ESP32 thật theo device_uid. Chỉ khi thiết bị chưa có số đo thật mới trả dữ liệu mô phỏng (simulated=true)."""
     device = _device(identifier)
-    return ok(items=repo.telemetry(device['device_id'], request.args.get('from'), request.args.get('to')),
-              simulated=True)
+    start, end = request.args.get('from'), request.args.get('to')
+    real = repo.real_telemetry(repo.device_uid_of(device['device_id']), start, end)
+    if real:
+        return ok(items=real, simulated=False, source='esp32')
+    return ok(items=repo.telemetry(device['device_id'], start, end), simulated=True, source='mock')
+
+
+@bp.get('/<identifier>/transfers')
+@require_role()
+def transfer_history(identifier):
+    device = _device(identifier)
+    return ok(items=transfers.history(device['device_id']))
+
+
+@bp.post('/<identifier>/transfer')
+@require_role('admin')
+def transfer_device(identifier):
+    """Chuyển thiết bị sang ruộng khác CỦA CÙNG chủ sở hữu. Không tạo thiết bị mới; một giao dịch duy nhất."""
+    data = body()
+    if data.get('confirm') is not True:
+        raise ApiError('confirmation_required', 'Cần xác nhận (confirm=true) trước khi chuyển thiết bị.', 400)
+    reason = data.get('reason')
+    if reason is not None and (not isinstance(reason, str) or len(reason.strip()) > 500):
+        raise ApiError('invalid_field', 'Lý do phải là chuỗi tối đa 500 ký tự.', 422)
+    device = transfers.lock_device(identifier)
+    if device is None:
+        raise ApiError('not_found', 'Không tìm thấy thiết bị.', 404)
+    target = transfers.lock_target(str(data.get('to_plot_id') or ''))
+    if target is None:
+        raise ApiError('not_found', 'Không tìm thấy ruộng đích (to_plot_id).', 404)
+    if target['field_id'] == device['field_id']:
+        raise ApiError('same_plot', 'Thiết bị đã ở ruộng này.', 409)
+    if target['user_id'] != device['user_id']:
+        raise ApiError('owner_mismatch', 'Chỉ được chuyển thiết bị giữa các ruộng của cùng một chủ sở hữu.', 409)
+    if target['status'] != 'active':
+        raise ApiError('plot_inactive', 'Ruộng đích đang ngừng hoạt động.', 409)
+    if device['sensor_type'] and transfers.sensor_taken(target['field_id'], device['sensor_type'], device['device_id']):
+        raise ApiError('sensor_exists', 'Ruộng đích đã có thiết bị loại ' + device['sensor_type'] + '.', 409)
+    cycle = transfers.active_cycle(target['field_id'])  # mùa vụ cũ thuộc ruộng cũ nên không giữ lại
+    transfers.move(device['device_id'], target['field_id'], cycle)
+    uid = device['device_uid']
+    if uid != identifier and not uid.lower().startswith(RESERVED_PREFIXES):
+        repo.lock_binding(uid)
+        transfers.set_binding(uid, target['external_id'])  # số đo mới sẽ được gắn vào ruộng đích
+    transfers.record(dict(device_id=device['device_id'], from_field_id=device['field_id'], from_name=device['from_name'],
+                          to_field_id=target['field_id'], to_name=target['field_name'], from_cycle=device['crop_cycle_id'],
+                          to_cycle=cycle, user_id=g.user['user_id'], reason=(reason or '').strip() or None))
+    audit('device.transfer', 'device', identifier, {'from': device['from_name'], 'to': target['field_name'],
+                                                    'to_plot_id': target['external_id'], 'reason': reason})
+    return ok(plot_id=target['external_id'])

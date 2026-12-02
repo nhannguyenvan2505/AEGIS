@@ -1,10 +1,18 @@
+export type ConnectionStatus = 'online' | 'offline' | 'unassigned';
+
 export interface Device {
   id: string; sensor_type: string | null; device_code: string; device_uid: string; device_name: string | null; protocol: string; firmware_version: string | null;
-  status: 'online' | 'offline' | 'maintenance' | 'inactive'; source: string; is_simulated: boolean; last_seen_at: string | null;
+  status: 'online' | 'offline' | 'maintenance' | 'inactive'; connection_status: ConnectionStatus; source: string;
+  last_temperature: number | null; last_humidity: number | null; last_reading_at: string | null; is_simulated: boolean; last_seen_at: string | null;
   installed_at: string | null; created_at: string; plot_id: string | null; plot_name: string | null; season_id: string | null;
   season_name: string | null; owner_id: string; owner_email: string; owner_name?: string | null;
 }
-export interface TelemetryPoint { start_at: string; air_temperature_c: number; relative_humidity_pct: number; leaf_wet: number | boolean }
+export interface TelemetryPoint { start_at: string; air_temperature_c: number; relative_humidity_pct: number; leaf_wet: number | boolean | null }
+export interface TelemetryResponse { items: TelemetryPoint[]; simulated: boolean; source: 'esp32' | 'mock' }
+export interface DeviceTransfer {
+  id: number; transferred_at: string; from_field_name: string | null; to_field_name: string; from_plot_id: string | null; to_plot_id: string | null;
+  reason: string | null; by_email: string | null; by_name: string | null;
+}
 
 export interface Esp32Alert {
   level: 'safe' | 'warning' | 'medium' | 'high';
