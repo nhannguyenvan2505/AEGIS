@@ -73,7 +73,7 @@ export function DeviceListPage() {
   const hasSimulated = query.data?.items.some((d) => d.is_simulated);
   return (
     <>
-      <PageHeader title="Thiết bị IoT" subtitle="Online = có tín hiệu trong ngưỡng phút đặt ở cấu hình hệ thống (mặc định 10 phút)"
+      <PageHeader title="Thiết bị IoT" subtitle="Online = có tín hiệu trong ngưỡng phút đặt ở cấu hình hệ thống (mặc định 5 phút)"
         actions={can('admin') && <button className="btn" onClick={() => setCreating(true)}>Đăng ký thiết bị</button>} />
       <Mqtt />
       {hasSimulated && <SimulatedDataBanner>Các thiết bị gắn nhãn "Mô phỏng" trong danh sách là thiết bị mock/synthetic, không phải phần cứng thật.</SimulatedDataBanner>}

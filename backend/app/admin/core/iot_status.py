@@ -2,7 +2,7 @@
 from app.admin.core import db
 
 ONLINE_MINUTES_KEY = 'iot_online_threshold_minutes'
-DEFAULT_ONLINE_MINUTES = 10
+DEFAULT_ONLINE_MINUTES = 5  # khớp ngưỡng cảnh báo mất kết nối (iot_alerts.OFFLINE_AFTER_SECONDS)
 
 
 def threshold_minutes():

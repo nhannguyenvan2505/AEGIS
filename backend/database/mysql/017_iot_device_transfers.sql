@@ -18,6 +18,6 @@ CREATE TABLE iot_device_transfers(
  INDEX idx_transfers_to_field(to_field_id)
 ) ENGINE=InnoDB;
 INSERT INTO system_settings(setting_key,setting_value,value_type,description)
-VALUES('iot_online_threshold_minutes','10','integer','Thiết bị IoT có tín hiệu trong số phút này được coi là online')
+VALUES('iot_online_threshold_minutes','5','integer','Thiết bị IoT có tín hiệu trong số phút này được coi là online')
 ON DUPLICATE KEY UPDATE setting_key=setting_key;
 UPDATE schema_versions SET status='complete' WHERE version=17;
