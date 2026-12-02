@@ -349,3 +349,10 @@
 - Các file đã chỉnh sửa: `../backend/app/alerts_api.py`, `src/features/forecast-notifications/{ForecastNotificationsScreen,NotificationCard,DateFilterSheet}.tsx`, `src/features/forecast-notifications/{client,dateFilter}.ts`, `src/styles/_notifications.scss` và style sinh lại, `../backend/checks/test_mysql_core.py`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`.
 - Kết quả kiểm tra: 6 test cảnh báo trên MySQL native (database tạm) đạt; 20 test `test_iot_mqtt.py` (SQLite) đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`. Đã xem trên Expo Go: tên nông trại/ruộng, lịch, lọc ngày 01/12. Không chạy lint; chưa chạy `MySQLUpgradeTests` (cần Docker, đang tắt) và toàn bộ test còn lại.
 - # Vấn đề còn tồn tại: Thiết bị IoT đang tạm tắt nên chưa thử thông báo kết nối lại và đốm nâu bằng thiết bị thật.
+
+## 2026-12-02 — Build và cài bản release vào LDPlayer
+
+- Công việc: Build APK release x86_64 từ nhánh `nvn/fix-loi-thong-bao-iot` (commit `9c790cd`) bằng `GRADLE_USER_HOME=D:\dev-cache\gradle`, TEMP trên ổ D; cài `adb install -r` vào `emulator-5554`, nối `adb reverse tcp:5000`.
+- Các file đã chỉnh sửa: Không sửa code (chỉ build; thư mục `android/` không được git theo dõi).
+- Kết quả kiểm tra: `BUILD SUCCESSFUL in 9m 31s`; cài `Success`; app mở được tới Trang chủ (chế độ chưa đăng nhập).
+- # Vấn đề còn tồn tại: Chưa đăng nhập để xem Thông báo trên bản release.
