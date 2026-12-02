@@ -46,6 +46,11 @@ Email được trim và lowercase; mật khẩu từ 12 đến 128 ký tự. `ex
 timestamp UTC, mặc định token tồn tại 24 giờ. Logout thu hồi phiên hiện tại.
 Chưa có refresh token, quên mật khẩu hay xác minh email.
 
+Với MySQL, mỗi lần `POST /api/auth/login` thành công được ghi vào `audit_logs`
+(`action` = `auth.login`, kèm vai trò, địa chỉ IP và User-Agent; không ghi mật khẩu
+hay token). Quản trị viên xem qua `GET /api/admin/audit-logs`. Đăng nhập sai không
+được ghi. Kho SQLite dùng cho test không có nhật ký này.
+
 H5-T01: [Ranh giới hết hạn, thu hồi phiên và dữ liệu riêng](SESSION_LIFECYCLE.md)
 ghi rõ Backend acceptance và phần native client còn cần nhóm mobile kiểm riêng.
 
