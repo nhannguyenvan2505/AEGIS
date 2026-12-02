@@ -142,3 +142,9 @@
 - File: `src/features/diagnosis/scanHelpers.ts`, `AnalysisResult.tsx`, `HistoryScreen.tsx`.
 - Kiểm tra: chạy `resultSummary` với 5 trạng thái đúng nội dung. Lint còn 6 lỗi + 1 cảnh báo như trước khi sửa. `tsc --noEmit` còn 7 lỗi ngoài phần sửa (`_layout.tsx` và các module chưa cài: expo-file-system, expo-print, expo-sharing, fflate). Chưa xem trên thiết bị.
 - # Vấn đề còn tồn tại: backend không lưu `diagnosis.status` nên Lịch sử chưa phân biệt được lần quét nghi ngờ; cần đổi backend/database (phải xin phép). Cần `npm install` để hết lỗi thiếu module.
+
+## 2026-12-02 — Mục "Từ quản trị viên" trong màn Thông báo
+- Công việc: màn Thông báo hiện thêm mục thông báo do admin gửi (dữ liệu thật từ `GET /api/notifications`): tải/rỗng/lỗi + thử lại, chạm để mở rộng và tự đánh dấu đã đọc (`POST /api/notifications/<id>/read`), nút "Đọc tất cả" (`POST /read-all`). Không có dữ liệu mẫu cho mục này. Không có push trên thiết bị.
+- File: `src/features/forecast-notifications/adminClient.ts` (mới), `AdminMessages.tsx` (mới), `ForecastNotificationsScreen.tsx` (gắn component).
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục này 0 lỗi, 1 cảnh báo có sẵn (useMemo). Chưa chạy trên thiết bị/emulator.
+- # Vấn đề còn tồn tại: cần backend mới chạy (đã có route) và khởi động lại; chưa có push đẩy lên máy (Giai đoạn D).

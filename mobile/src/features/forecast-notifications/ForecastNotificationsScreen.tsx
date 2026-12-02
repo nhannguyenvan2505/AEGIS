@@ -9,6 +9,7 @@ import { farmClient, type FarmPlot } from '../farms/client';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
 import { s } from '../../styles/generated/styles';
+import { AdminMessages } from './AdminMessages';
 import { acknowledgeNotice, forecastNotices, type ForecastNotice } from './client';
 
 type PlotLocation = { plot: FarmPlot; farmId: string };
@@ -130,6 +131,7 @@ function ConnectedNotifications({ token }: { token: string }) {
     <ScrollView contentContainerStyle={s.noticeScroll} showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={() => void reload()} tintColor="#0b7a54" />}>
       <View style={s.noticeColumn}>
+        <AdminMessages token={token} />
         <View style={s.noticeTabs}>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === 'all' }} onPress={() => setFilter('all')} style={[s.noticeTab, filter === 'all' && s.noticeTabSelected]}>
             <Text style={[s.noticeTabText, filter === 'all' && s.noticeTabTextSelected]}>Tất cả ({notices.length})</Text></Pressable>
