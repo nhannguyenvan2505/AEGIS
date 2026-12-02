@@ -1,0 +1,176 @@
+// Fixed page header and bottom tab bar.
+@use 'tokens' as *;
+
+.appHeader {
+  background-color: transparent;
+  padding: 10px 16px 12px;
+  z-index: 5;
+}
+.appHeaderRow {
+  width: 100%;
+  max-width: 600px;
+  align-self: center;
+  min-height: 48px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.appHeaderTitleBox {
+  flex: 1;
+  min-width: 0px;
+}
+.appHeaderEyebrow {
+  color: $accent;
+  font-size: 9px;
+  line-height: 15px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+.appHeaderTitle {
+  color: $ink;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+}
+.appHeaderSubtitle {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.appHeaderBack {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+}
+.appHeaderIconButton {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+}
+.appHeaderBadge {
+  position: absolute;
+  top: 11px;
+  right: 12px;
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background-color: $dangerStrong;
+  border-width: 2px;
+  border-color: $card;
+}
+.appHeaderAvatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: $primarySoft;
+  border-width: 2px;
+  border-color: $primaryMid;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.appHeaderAvatarImage {
+  width: 100%;
+  height: 100%;
+}
+.appHeaderAvatarText {
+  color: $accent;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.appHeaderPressed {
+  opacity: 0.7;
+}
+// The 74px frame leaves 12px above the bar for the scan button; safe-area inset is added in TSX.
+.bottomNavContainer {
+  position: absolute;
+  bottom: 0px;
+  left: 0px;
+  right: 0px;
+}
+.bottomNavPanel {
+  position: absolute;
+  left: 0px;
+  right: 0px;
+  bottom: 0px;
+  background-color: $card;
+  border-top-width: 1px;
+  border-top-color: $divider;
+}
+.bottomNavRow {
+  width: 100%;
+  max-width: 480px;
+  height: 74px;
+  align-self: center;
+  flex-direction: row;
+  align-items: flex-end;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.bottomNavTab {
+  flex: 1;
+  height: 62px;
+  min-width: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.bottomNavScanTab {
+  height: 74px;
+  justify-content: flex-start;
+  gap: 2px;
+}
+.bottomNavIconSlot {
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.bottomNavSelectedPill {
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
+  border-radius: 14px;
+  background-color: $primaryTint;
+}
+.bottomNavImage {
+  width: 22px;
+  height: 22px;
+}
+.bottomNavScanCircle {
+  width: 50px;
+  height: 50px;
+  border-radius: 25px;
+  background-color: $primary;
+  box-shadow: $shadowSoft;
+  elevation: 1;
+}
+.bottomNavScanSelected {
+  background-color: $strong;
+}
+.bottomNavScanImage {
+  width: 24px;
+  height: 24px;
+}
+.bottomNavLabel {
+  color: $muted;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+.bottomNavLabelSelected {
+  color: $accent;
+  font-weight: 700;
+}

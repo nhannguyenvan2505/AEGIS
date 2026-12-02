@@ -14,28 +14,43 @@ type AuthFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   ref?: Ref<TextInput>;
 };
 
-export function AuthField({ label, icon, password = false, error, hint, variant, ref, ...inputProps }: AuthFieldProps) {
+export function AuthField({
+  label,
+  icon,
+  password = false,
+  error,
+  hint,
+  variant,
+  ref,
+  ...inputProps
+}: AuthFieldProps) {
   const [visible, setVisible] = useState(false);
   const [focused, setFocused] = useState(false);
   const theme = variant ? authThemes[variant] : undefined;
-  const iconColor = error ? '#b42318' : theme?.placeholder ?? '#566a63';
+  const iconColor = error ? '#dc2626' : (theme?.placeholder ?? '#4b5563');
 
   return (
-    <View style={s.authField}>
-      <Text style={[s.authFieldLabel, theme && s.authPageFieldLabel, theme && { color: theme.text }]}>{label}</Text>
-      <View style={[
-        s.authInputRow,
-        theme && s.authPageInputRow,
-        theme && { borderColor: theme.border },
-        focused && { borderColor: theme?.primary ?? '#0b7a54' },
-        !!error && s.authInputInvalid,
-      ]}>
-        {!theme && <Icon name={icon} size={19} color={iconColor} />}
+    <View style={[s.authField, theme && s.authPageField]}>
+      <Text
+        style={[s.authFieldLabel, theme && s.authPageFieldLabel, theme && { color: theme.text }]}
+      >
+        {label}
+      </Text>
+      <View
+        style={[
+          s.authInputRow,
+          theme && s.authPageInputRow,
+          theme && { borderColor: theme.border },
+          focused && { borderColor: theme?.primary ?? '#0b7a54' },
+          !!error && s.authInputInvalid,
+        ]}
+      >
+        <Icon name={icon} size={19} color={iconColor} />
         <TextInput
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={error || hint}
-          placeholderTextColor={theme?.placeholder ?? '#7b8e87'}
+          placeholderTextColor={theme?.placeholder ?? '#9ca3af'}
           selectionColor={theme?.primary ?? '#0b7a54'}
           underlineColorAndroid="transparent"
           maxFontSizeMultiplier={1.05}
@@ -46,12 +61,16 @@ export function AuthField({ label, icon, password = false, error, hint, variant,
           {...inputProps}
           style={[s.authInput, theme && s.authPageInput, theme && { color: theme.text }]}
           secureTextEntry={password && !visible}
-          onFocus={event => { setFocused(true); inputProps.onFocus?.(event); }}
-          onBlur={event => { setFocused(false); if (password) setVisible(false); inputProps.onBlur?.(event); }}
+          onFocus={event => {
+            setFocused(true);
+            inputProps.onFocus?.(event);
+          }}
+          onBlur={event => {
+            setFocused(false);
+            if (password) setVisible(false);
+            inputProps.onBlur?.(event);
+          }}
         />
-        {!!theme && !password && (
-          <View style={s.authPageFieldIcon}><Icon name={icon} size={20} color={iconColor} /></View>
-        )}
         {password && (
           <Pressable
             accessibilityRole="button"
@@ -60,12 +79,24 @@ export function AuthField({ label, icon, password = false, error, hint, variant,
             style={s.authVisibility}
             onPress={() => setVisible(current => !current)}
           >
-            <Icon name={theme ? (visible ? 'eye' : 'eye-off') : (visible ? 'eye-off' : 'eye')} size={20} color={iconColor} />
+            <Icon
+              name={theme ? (visible ? 'eye' : 'eye-off') : visible ? 'eye-off' : 'eye'}
+              size={20}
+              color={iconColor}
+            />
           </Pressable>
         )}
       </View>
-      {!!error && <Text accessibilityLiveRegion="polite" style={s.authFieldError}>{error}</Text>}
-      {!error && !!hint && <Text style={[s.authHint, theme && s.authPageHint, theme && { color: theme.placeholder }]}>{hint}</Text>}
+      {!!error && (
+        <Text accessibilityLiveRegion="polite" style={s.authFieldError}>
+          {error}
+        </Text>
+      )}
+      {!error && !!hint && (
+        <Text style={[s.authHint, theme && s.authPageHint, theme && { color: theme.placeholder }]}>
+          {hint}
+        </Text>
+      )}
     </View>
   );
 }

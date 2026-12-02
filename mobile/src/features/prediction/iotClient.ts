@@ -41,4 +41,3 @@ export function fetchLatestEsp32(token: string, plotId?: string, limit = 24) {
   if (plotId) params.set('plot_id', plotId);
   return request<Esp32TelemetryResponse>(`/iot/latest?${params.toString()}`, {}, token, 8000);
 }
-

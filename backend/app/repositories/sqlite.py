@@ -3,6 +3,9 @@ import math
 import sqlite3
 
 
+VISIBLE_SEASON = 'id NOT IN (SELECT season_id FROM farm_season_deletions)'
+
+
 class SQLiteRepository:
     def __init__(self, db):
         self.db = db
@@ -84,10 +87,13 @@ class SQLiteRepository:
         return [row['id'] for row in self.db.execute('SELECT id FROM farm_plots WHERE user_id=?', (user_id,)).fetchall()]
 
     def owned(self, kind, identifier, user_id):
-        return self.db.execute(f'SELECT * FROM {kind} WHERE id=? AND user_id=?', (identifier,user_id)).fetchone()
+        hidden = f' AND {VISIBLE_SEASON}' if kind == 'farm_seasons' else ''
+        return self.db.execute(f'SELECT * FROM {kind} WHERE id=? AND user_id=?{hidden}', (identifier,user_id)).fetchone()
 
     def page(self, table, where, params, size, offset, order):
         # table/where/order originate only in the fixed route implementations.
+        if table == 'farm_seasons':
+            where = f'{where} AND {VISIBLE_SEASON}'
         total = self.db.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}', params).fetchone()[0]
         rows = self.db.execute(f'SELECT * FROM {table} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?', (*params,size,offset)).fetchall()
         return total,rows
@@ -145,7 +151,23 @@ class SQLiteRepository:
         return True
 
     def add_season(self, item):
-        self.db.execute('INSERT INTO farm_seasons VALUES (:id,:user_id,:plot_id,:name,:crop,:start_date,:end_date,:created_at)', item)
+        self.db.execute('''INSERT INTO farm_seasons(id,user_id,plot_id,name,crop,start_date,end_date,created_at)
+            VALUES (:id,:user_id,:plot_id,:name,:crop,:start_date,:end_date,:created_at)''', item)
+
+    def has_open_season(self, plot_id, user_id):
+        return self.db.execute('''SELECT 1 FROM farm_seasons WHERE plot_id=? AND user_id=?
+            AND status IN ('planned','active') LIMIT 1''', (plot_id,user_id)).fetchone() is not None
+
+    def update_season(self, item):
+        self.db.execute('''UPDATE farm_seasons SET name=:name,start_date=:start_date,end_date=:end_date
+            WHERE id=:id AND user_id=:user_id''', item)
+
+    def close_season(self, identifier, user_id, status, ended_on):
+        self.db.execute('UPDATE farm_seasons SET status=?,actual_end_date=? WHERE id=? AND user_id=?',
+                        (status,ended_on,identifier,user_id))
+
+    def delete_season(self, identifier, user_id, deleted_at):
+        self.db.execute('INSERT INTO farm_season_deletions VALUES (?,?)', (identifier,deleted_at))
 
     def device_code_exists(self, user_id, code):
         return self.db.execute('SELECT 1 FROM farm_devices WHERE user_id=? AND device_code=?', (user_id,code)).fetchone() is not None

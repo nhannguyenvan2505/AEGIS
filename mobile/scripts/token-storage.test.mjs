@@ -7,18 +7,36 @@ test('pending expiry cannot erase a later queued login; a storage failure does n
   let value = 'old-token';
   let release;
   let failDelete = false;
-  const gate = new Promise(resolve => { release = resolve; });
+  const gate = new Promise(resolve => {
+    release = resolve;
+  });
   globalThis.__aegisTestStorage = {
     getItemAsync: async () => value,
-    setItemAsync: async (_, token) => { value = token; },
-    deleteItemAsync: async () => { await gate; if (failDelete) throw new Error('storage failure'); value = null; },
+    setItemAsync: async (_, token) => {
+      value = token;
+    },
+    deleteItemAsync: async () => {
+      await gate;
+      if (failDelete) throw new Error('storage failure');
+      value = null;
+    },
   };
   try {
-    const source = await readFile(new URL('../src/services/tokenStorage.ts', import.meta.url), 'utf8');
-    const {outputText} = ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext}});
-    const adapted = outputText.replace(/import \* as SecureStore from ['"]expo-secure-store['"];?/, 'const SecureStore = globalThis.__aegisTestStorage;');
+    const source = await readFile(
+      new URL('../src/services/tokenStorage.ts', import.meta.url),
+      'utf8',
+    );
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+    });
+    const adapted = outputText.replace(
+      /import \* as SecureStore from ['"]expo-secure-store['"];?/,
+      'const SecureStore = globalThis.__aegisTestStorage;',
+    );
     assert.notEqual(adapted, outputText);
-    const {tokenStorage} = await import(`data:text/javascript;base64,${Buffer.from(adapted).toString('base64')}`);
+    const { tokenStorage } = await import(
+      `data:text/javascript;base64,${Buffer.from(adapted).toString('base64')}`
+    );
     const cleared = tokenStorage.clear();
     const saved = tokenStorage.set('new-token');
     const read = tokenStorage.get();
@@ -31,5 +49,7 @@ test('pending expiry cannot erase a later queued login; a storage failure does n
     await assert.rejects(tokenStorage.clear(), /storage failure/);
     await tokenStorage.set('recovered-token');
     assert.equal(await tokenStorage.get(), 'recovered-token');
-  } finally { delete globalThis.__aegisTestStorage; }
+  } finally {
+    delete globalThis.__aegisTestStorage;
+  }
 });

@@ -1,5 +1,4 @@
-import { FontAwesome } from '@expo/vector-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { s } from '../../../styles/generated/styles';
 import { handleGoogleLogin } from '../authActions';
 
@@ -16,8 +15,13 @@ export function GoogleLoginButton() {
         onPress={handleGoogleLogin}
         style={({ pressed }) => [s.authGoogleButton, pressed && s.authPressed]}
       >
-        <FontAwesome name="google" size={20} color="#4285f4" />
-        <Text style={s.authGoogleText}>Tiếp tục với Google</Text>
+        <Image
+          source={require('../../../../assets/icons/logo-google-cutout.png')}
+          style={s.authGoogleLogo}
+          resizeMode="contain"
+          accessible={false}
+        />
+        <Text style={s.authGoogleText}>Đăng nhập với Google</Text>
       </Pressable>
     </>
   );

@@ -15,6 +15,7 @@ import { useAction } from '../../../shared/hooks/useAction';
 import { usePagedQuery } from '../../../shared/hooks/usePagedQuery';
 import { useUrlFilters } from '../../../shared/hooks/useUrlFilters';
 import { RegisterDeviceDialog } from '../components/RegisterDeviceDialog';
+import { hasHardwareUid } from '../hardware';
 import type { Device, Esp32TelemetryResponse } from '../types';
 
 const KEYS = ['user', 'q', 'sensor_type', 'connection_status', 'status', 'source'] as const;
@@ -70,6 +71,12 @@ export function DeviceListPage() {
   const [creating, setCreating] = useState(false);
   const create = useAction((body: Record<string, unknown>) => api('/devices', { method: 'POST', body }),
     { invalidate: ['devices', 'stats', 'farms'], success: 'Đã đăng ký thiết bị.' });
+  // Cùng khóa với khối MQTT bên dưới nên không gọi API thêm; dùng để gợi ý device_uid khi đăng ký.
+  const esp32 = useQuery({
+    queryKey: ['devices', 'esp32', ''],
+    queryFn: ({ signal }) => api<Esp32TelemetryResponse>('/iot/readings', { params: { limit: 48 }, signal }),
+    refetchInterval: 5000,
+  });
   const hasSimulated = query.data?.items.some((d) => d.is_simulated);
   return (
     <>
@@ -89,7 +96,8 @@ export function DeviceListPage() {
         <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()}
           rowKey={(d) => d.id} onRowClick={(d) => navigate(`/devices/${d.id}`)}
           columns={[
-            { header: 'Mã thiết bị', cell: (d) => <strong>{d.device_code}</strong> }, { header: 'Cảm biến', cell: (d) => <SensorTag value={d.sensor_type} /> },
+            { header: 'Mã thiết bị', cell: (d) => <><strong>{d.device_code}</strong>{hasHardwareUid(d) && <div className="small muted">UID: {d.device_uid}</div>}</> },
+            { header: 'Cảm biến', cell: (d) => <SensorTag value={d.sensor_type} /> },
             { header: 'Kết nối', cell: (d) => <ConnectionBadge value={d.connection_status} lifecycle={d.status} /> },
             { header: 'Ruộng', cell: (d) => d.plot_name ?? '—' }, { header: 'Chủ sở hữu', cell: (d) => <UserCell name={d.owner_name} email={d.owner_email} /> },
             { header: 'Số đo gần nhất', cell: (d) => (d.last_reading_at ? `${d.last_temperature} °C · ${d.last_humidity}%` : 'Chưa có') },
@@ -98,7 +106,7 @@ export function DeviceListPage() {
           ]} />
         {query.data && <Pagination page={query.data.page} pageSize={query.data.page_size} total={query.data.total} onPage={setPage} />}
       </Card>
-      {creating && <RegisterDeviceDialog onClose={() => setCreating(false)} onSubmit={create} />}
+      {creating && <RegisterDeviceDialog onClose={() => setCreating(false)} onSubmit={create} detectedUids={esp32.data?.devices.map((x) => x.device_uid).filter((u) => u && u.toLowerCase() !== 'unknown')} />}
     </>
   );
 }

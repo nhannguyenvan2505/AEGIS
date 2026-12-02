@@ -54,6 +54,9 @@ try {
     Invoke-Checked -Executable $backendPython -TaskArguments @('backend/database/apply_core_runtime.py')
     Invoke-Checked -Executable $backendPython -TaskArguments @('backend/database/apply_hybrid.py')
     Invoke-Checked -Executable $backendPython -TaskArguments @('backend/database/apply_farm_hierarchy.py')
+    # A new volume runs every backend/database/mysql/*.sql file on first start; an existing one
+    # does not, so apply whatever is still pending (completed versions are skipped).
+    Invoke-Checked -Executable $backendPython -TaskArguments @('backend/database/migrate.py')
     if ($IncludeImageAI) {
         $modelArguments = @('tools/provision_midterm_model.py')
         if ($CheckpointPath) { $modelArguments += @('--artifact','detector','--source',$CheckpointPath) }

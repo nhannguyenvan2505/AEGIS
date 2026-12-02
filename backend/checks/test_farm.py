@@ -98,10 +98,56 @@ class FarmTests(unittest.TestCase):
             self.assertEqual(self.post(path, data, 1).status_code, 404)
         self.assertEqual(self.post('/plots',dict(name='X',user_id=self.plot['user_id'])).status_code,400)
 
+    def test_season_edit_end_and_one_open_season_per_plot(self):
+        url = f'/seasons/{self.season["id"]}'
+        seasons = f'/plots/{self.plot["id"]}/seasons'
+        following = dict(name='Vụ Hè Thu', start_date='2027-01-01')
+        self.assertEqual((self.season['status'], self.season['actual_end_date']), ('active', None))
+        blocked = self.post(seasons, following)
+        self.assertEqual((blocked.status_code, blocked.json['error']['code']), (409, 'season_still_open'))
+
+        edit = dict(name='Vụ Mùa', start_date='2026-09-15', end_date=None)
+        put = lambda data, owner=0: self.client.put('/api/farm' + url, json=data, headers=self.headers[owner])
+        self.assertEqual(put(edit, 1).status_code, 404)
+        self.assertEqual(put(dict(edit, end_date='2026-09-01')).status_code, 400)
+        self.assertEqual(put(dict(edit, status='completed')).status_code, 400)
+        self.assertEqual(put(edit).status_code, 200)
+        saved = self.get(url).json['item']
+        self.assertEqual((saved['name'], saved['start_date'], saved['end_date']), ('Vụ Mùa', '2026-09-15', None))
+
+        self.assertEqual(self.post(url + '/end', {}, 1).status_code, 404)
+        ended = self.post(url + '/end', {}).json['item']
+        self.assertEqual((ended['status'], ended['actual_end_date']), ('completed', '2026-10-24'))
+        self.assertEqual(self.post(url + '/end', {}).json['error']['code'], 'season_already_ended')
+        self.assertEqual(put(edit).json['error']['code'], 'season_ended_readonly')
+
+        # A season that has not started is cancelled, without an actual end date.
+        upcoming = self.post(seasons, following)
+        self.assertEqual(upcoming.status_code, 201)
+        cancelled = self.post(f'/seasons/{upcoming.json["item"]["id"]}/end', {}).json['item']
+        self.assertEqual((cancelled['status'], cancelled['actual_end_date']), ('cancelled', None))
+        replacement = self.post(seasons, following)
+        self.assertEqual(replacement.status_code, 201)
+
+        delete = lambda path, owner=0: self.client.delete('/api/farm' + path, json={}, headers=self.headers[owner])
+        open_url = f'/seasons/{replacement.json["item"]["id"]}'
+        self.assertEqual(delete(open_url).json['error']['code'], 'season_still_open')
+        self.assertEqual(delete(url, 1).status_code, 404)
+        self.assertEqual(delete(url).status_code, 200)
+        self.assertEqual(self.get(url).status_code, 404)
+        self.assertEqual(delete(url).status_code, 404)
+        listing = self.get(seasons).json
+        self.assertNotIn(self.season['id'], [item['id'] for item in listing['items']])
+        self.assertEqual(listing['pagination']['total'], 2)
+        # The row and its devices are kept as history.
+        with connect(self.config) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM farm_devices WHERE season_id=?',
+                                        (self.season['id'],)).fetchone()[0], 1)
+
     def test_database_rejects_cross_owner_parent_even_without_api(self):
         other = self.post('/plots', {'name':'Other'}, 1).json['item']
         with self.assertRaises(sqlite3.IntegrityError), connect(self.config) as db:
-            db.execute('INSERT INTO farm_seasons VALUES (?,?,?,?,?,?,?,?)',
+            db.execute('INSERT INTO farm_seasons(id,user_id,plot_id,name,crop,start_date,end_date,created_at) VALUES (?,?,?,?,?,?,?,?)',
                        ('invalid',other['user_id'],self.plot['id'],'Bad','rice','2026-10-01',None,'now'))
 
     def test_batch_replay_and_conflict_rolls_back_entire_batch(self):

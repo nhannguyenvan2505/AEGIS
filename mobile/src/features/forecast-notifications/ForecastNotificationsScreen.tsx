@@ -1,176 +1,288 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomNavigation } from '../../components/BottomNavigation';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
+import { PageBackdrop } from '../../components/PageBackdrop';
 import { Icon } from '../../components/Design';
-import { farmClient, type FarmPlot } from '../farms/client';
+import { farmClient } from '../farms/client';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
 import { s } from '../../styles/generated/styles';
 import { AdminMessages } from './AdminMessages';
-import { acknowledgeNotice, forecastNotices, type ForecastNotice } from './client';
-
-type PlotLocation = { plot: FarmPlot; farmId: string };
-type Loaded = { notices: ForecastNotice[]; plots: Map<string, PlotLocation>; mock?: boolean };
-const mockNotices: ForecastNotice[] = [
-  { id: 'mock-high', forecast_id: 'mock-high', season_id: 'mock-season-a', plot_id: 'mock-plot-a', kind: 'score_threshold', state: 'unread', version: 1, disease: 'đạo ôn', score: .82, threshold: .5, reasons: [], issued_at: '2026-11-19T00:30:00Z', created_at: '2026-11-19T00:30:00Z', target_window_end: '2026-11-22T00:30:00Z', source: 'synthetic', field_validated: false, disease_confirmed: false, forecast_window_active: true },
-  { id: 'mock-iot', forecast_id: 'mock-iot', season_id: 'mock-season-b', plot_id: 'mock-plot-b', kind: 'data_quality', state: 'unread', version: 1, disease: '', score: null, threshold: .5, reasons: [], issued_at: '2026-11-19T00:25:00Z', created_at: '2026-11-19T00:25:00Z', target_window_end: '2026-11-22T00:25:00Z', source: 'synthetic', field_validated: false, disease_confirmed: false, forecast_window_active: true },
-  { id: 'mock-low', forecast_id: 'mock-low', season_id: 'mock-season-b', plot_id: 'mock-plot-b', kind: 'score_threshold', state: 'acknowledged', version: 2, disease: 'đạo ôn', score: .18, threshold: .5, reasons: [], issued_at: '2026-11-18T09:00:00Z', created_at: '2026-11-18T09:00:00Z', target_window_end: '2026-11-21T09:00:00Z', source: 'synthetic', field_validated: false, disease_confirmed: false, forecast_window_active: true },
-];
-
-function timeLabel(value: string) {
-  const date = new Date(value);
-  return `${date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · ${date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`;
-}
-
-function noticeCopy(notice: ForecastNotice, plotName: string) {
-  if (notice.kind === 'data_quality') return {
-    title: 'Dữ liệu dự báo cần kiểm tra',
-    message: `${plotName} · Chưa đủ dữ liệu IoT để đưa ra dự báo đáng tin cậy. Mở dự báo để xem phần dữ liệu còn thiếu.`,
-  };
-  const percentage = typeof notice.score === 'number' ? `${Math.round(notice.score * 100)}%` : 'cao';
-  return {
-    title: notice.score !== null && notice.score < notice.threshold ? 'Ruộng đang ở mức nguy cơ thấp' : `Ưu tiên · Nguy cơ ${notice.disease || 'đạo ôn'} cao`,
-    message: `${plotName} · Nguy cơ dự báo ${percentage} trong 72 giờ tới. ${notice.score !== null && notice.score < notice.threshold ? 'Tiếp tục theo dõi ruộng hằng ngày.' : 'Kiểm tra lá trong 24 giờ và xem dữ liệu dự báo IoT.'}`,
-  };
-}
-
-function NotificationCard({ notice, plot, busy, onOpen }: {
-  notice: ForecastNotice; plot?: PlotLocation; busy: boolean; onOpen: () => void;
-}) {
-  const copy = noticeCopy(notice, plot?.plot.name ?? 'Ruộng của bạn');
-  const high = notice.kind === 'score_threshold';
-  return <Pressable accessibilityRole="button" onPress={onOpen} disabled={busy}
-    style={({ pressed }) => [s.noticeCard, pressed && s.noticePressed]}>
-    <View style={[s.noticeIcon, high ? s.noticeIconHigh : s.noticeIconData]}>
-      <Icon name={high ? 'alert-triangle' : 'radio'} size={18} color={high ? '#8a4b08' : '#0b7a54'} />
-    </View>
-    <View style={s.noticeContent}>
-      <View style={s.noticeTitleRow}><Text style={s.noticeTitle}>{copy.title}</Text>
-        {notice.state === 'unread' && <View style={s.noticeDot} />}</View>
-      <Text style={s.noticeMessage}>{copy.message}</Text>
-      <Text style={s.noticeMeta}>{timeLabel(notice.created_at)} · {notice.state === 'unread' ? 'Chưa đọc' : 'Đã đọc'}</Text>
-    </View>
-  </Pressable>;
-}
+import { acknowledgeAlert, farmAlerts, type FarmAlert } from './client';
+import { NotificationCard } from './NotificationCard';
+import { DateFilterSheet } from './DateFilterSheet';
+import { dayLabel, dayRange } from './dateFilter';
 
 function ConnectedNotifications({ token }: { token: string }) {
   const { expireSession } = useAuth();
-  const [data, setData] = useState<Loaded>();
+  const [alerts, setAlerts] = useState<FarmAlert[]>();
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const [busy, setBusy] = useState<string>();
-  const [selected, setSelected] = useState<ForecastNotice>();
+  const [busy, setBusy] = useState<number | 'all'>();
+  const [day, setDay] = useState<Date | null>(null);
+  const [pickingDay, setPickingDay] = useState(false);
+  // Only the latest request may update the list, so a slow one cannot undo a new day.
+  const latestRequest = useRef(0);
+
+  const fail = useCallback(
+    (reason: unknown, fallback: string) => {
+      if (reason instanceof ApiError && reason.status === 401)
+        void expireSession(token).catch(() => {});
+      setError(reason instanceof Error ? reason.message : fallback);
+    },
+    [token, expireSession],
+  );
 
   const reload = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
     try {
-      const [notices, farms] = await Promise.all([forecastNotices(token), farmClient.farms(token)]);
-      const plotsByFarm = await Promise.all(farms.map(async farm => ({ farm, plots: await farmClient.plots(token, farm.id) })));
-      const plots = new Map<string, PlotLocation>();
-      for (const group of plotsByFarm) for (const plot of group.plots) plots.set(plot.id, { plot, farmId: group.farm.id });
-      const plotIds = [...plots.keys()];
-      const samples = mockNotices.map((notice, index) => ({ ...notice, plot_id: plotIds[Math.min(index, plotIds.length - 1)] ?? notice.plot_id }));
-      setData(notices.length ? { notices, plots } : { notices: samples, plots, mock: true });
+      const list = await farmAlerts(token, day ? dayRange(day) : undefined);
+      if (requestId !== latestRequest.current) return;
+      setAlerts(list.items);
+      setUnreadCount(list.open_count);
     } catch (reason) {
-      if (reason instanceof ApiError && reason.status === 401) void expireSession(token).catch(() => {});
-      setError('Chưa tải được dữ liệu thật; đang hiển thị báo cáo mẫu.');
-      setData({ notices: mockNotices, plots: new Map(), mock: true });
-    } finally { setLoading(false); }
-  }, [token, expireSession]);
-
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
-  const notices = data?.notices ?? [];
-  const unread = notices.filter(notice => notice.state === 'unread');
-  const visible = useMemo(() => (filter === 'unread' ? unread : notices)
-    .slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)), [filter, data]);
-
-  async function openNotice(notice: ForecastNotice) {
-    if (data?.mock) {
-      setData(current => current && ({ ...current, notices: current.notices.map(item => item.id === notice.id ? { ...item, state: 'acknowledged', version: 2 } : item) }));
-      const location = data.plots.get(notice.plot_id);
-      if (location) {
-        router.push({ pathname: '/analysis/[plotId]', params: { plotId: location.plot.id, farmId: location.farmId } });
-      } else setSelected(notice);
-      return;
+      if (requestId === latestRequest.current) fail(reason, 'Chưa tải được thông báo.');
+    } finally {
+      if (requestId === latestRequest.current) setLoading(false);
     }
-    const location = data?.plots.get(notice.plot_id);
-    if (notice.state === 'unread') {
-      setBusy(notice.id);
-      try {
-        const saved = await acknowledgeNotice(notice, token);
-        setData(current => current && ({ ...current, notices: current.notices.map(item => item.id === saved.id ? saved : item) }));
-      } catch (reason) { setError(reason instanceof Error ? reason.message : 'Chưa đánh dấu đã đọc được.'); }
-      finally { setBusy(undefined); }
+  }, [token, day, fail]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+
+  const items = alerts ?? [];
+  const unread = items.filter(alert => alert.status === 'open');
+  const visible = filter === 'unread' ? unread : items;
+
+  function showDay(next: Date | null) {
+    setPickingDay(false);
+    if (next?.getTime() === day?.getTime()) return;
+    // The old list belongs to another day; the focus effect reloads for the new one.
+    setAlerts(undefined);
+    setDay(next);
+  }
+
+  function applySaved(saved: FarmAlert[]) {
+    setAlerts(current => current?.map(item => saved.find(next => next.id === item.id) ?? item));
+    setUnreadCount(count => Math.max(0, count - saved.length));
+  }
+
+  // Alerts carry the plot only; the forecast page also needs the farm that holds it.
+  async function openPlotForecast(plotId: string) {
+    for (const farm of await farmClient.farms(token)) {
+      const plots = await farmClient.plots(token, farm.id);
+      if (plots.some(plot => plot.id === plotId)) {
+        router.push({ pathname: '/analysis/[plotId]', params: { plotId, farmId: farm.id } });
+        return;
+      }
     }
-    if (location) router.push({ pathname: '/analysis/[plotId]', params: { plotId: location.plot.id, farmId: location.farmId } });
-    else router.push('/analysis');
+    setError('Không tìm thấy ruộng của thông báo này.');
+  }
+
+  async function openAlert(alert: FarmAlert) {
+    if (busy !== undefined) return;
+    setBusy(alert.id);
+    setError('');
+    try {
+      if (alert.status === 'open') {
+        // A failed receipt must not stop the farmer from seeing the forecast.
+        try {
+          applySaved([await acknowledgeAlert(alert.id, token)]);
+        } catch (reason) {
+          fail(reason, 'Chưa đánh dấu đã đọc được.');
+        }
+      }
+      await openPlotForecast(alert.plot_id);
+    } catch (reason) {
+      fail(reason, 'Chưa mở được dự báo của ruộng.');
+    } finally {
+      setBusy(undefined);
+    }
   }
 
   async function markAllRead() {
-    if (!unread.length || busy) return;
-    if (data?.mock) {
-      setData(current => current && ({ ...current, notices: current.notices.map(notice => ({ ...notice, state: 'acknowledged', version: 2 })) }));
-      return;
-    }
+    if (!unread.length || busy !== undefined) return;
     setBusy('all');
     setError('');
-    const results = await Promise.allSettled(unread.map(notice => acknowledgeNotice(notice, token)));
-    const saved = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
-    setData(current => current && ({ ...current, notices: current.notices.map(item => saved.find(next => next.id === item.id) ?? item) }));
-    if (results.some(result => result.status === 'rejected')) setError('Một số thông báo chưa được đánh dấu đã đọc. Hãy tải lại để đồng bộ.');
+    const results = await Promise.allSettled(
+      unread.map(alert => acknowledgeAlert(alert.id, token)),
+    );
+    applySaved(results.flatMap(result => (result.status === 'fulfilled' ? [result.value] : [])));
+    if (results.some(result => result.status === 'rejected'))
+      setError('Một số thông báo chưa được đánh dấu đã đọc. Hãy tải lại để đồng bộ.');
     setBusy(undefined);
   }
 
-  return <SafeAreaView style={s.noticePage}>
-    <AppHeader title="Thông báo" eyebrow="DỰ BÁO IOT" onBack={() => router.back()} avatar right={<HeaderIconButton icon="sliders" label="Lọc thông báo" onPress={() => setFilter(current => current === 'all' ? 'unread' : 'all')} />} />
-    <ScrollView contentContainerStyle={s.noticeScroll} showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={() => void reload()} tintColor="#0b7a54" />}>
-      <View style={s.noticeColumn}>
-        <AdminMessages token={token} />
-        <View style={s.noticeTabs}>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === 'all' }} onPress={() => setFilter('all')} style={[s.noticeTab, filter === 'all' && s.noticeTabSelected]}>
-            <Text style={[s.noticeTabText, filter === 'all' && s.noticeTabTextSelected]}>Tất cả ({notices.length})</Text></Pressable>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === 'unread' }} onPress={() => setFilter('unread')} style={[s.noticeTab, filter === 'unread' && s.noticeTabSelected]}>
-            <Text style={[s.noticeTabText, filter === 'unread' && s.noticeTabTextSelected]}>Chưa đọc ({unread.length})</Text></Pressable>
+  return (
+    <SafeAreaView style={s.noticePage}>
+      <PageBackdrop />
+      <AppHeader
+        title="Thông báo"
+        onBack={() => router.back()}
+        avatar
+        right={
+          <HeaderIconButton
+            icon="calendar"
+            label="Lọc thông báo theo ngày"
+            badge={!!day}
+            onPress={() => setPickingDay(true)}
+          />
+        }
+      />
+      <ScrollView
+        contentContainerStyle={s.noticeScroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading && !!alerts}
+            onRefresh={() => void reload()}
+            tintColor="#0b7a54"
+          />
+        }
+      >
+        <View style={s.noticeColumn}>
+          <AdminMessages token={token} />
+          <View style={s.noticeTabs}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: filter === 'all' }}
+              onPress={() => setFilter('all')}
+              style={[s.noticeTab, filter === 'all' && s.noticeTabSelected]}
+            >
+              <Text style={[s.noticeTabText, filter === 'all' && s.noticeTabTextSelected]}>
+                Tất cả ({items.length})
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: filter === 'unread' }}
+              onPress={() => setFilter('unread')}
+              style={[s.noticeTab, filter === 'unread' && s.noticeTabSelected]}
+            >
+              <Text style={[s.noticeTabText, filter === 'unread' && s.noticeTabTextSelected]}>
+                Chưa đọc ({day ? unread.length : unreadCount})
+              </Text>
+            </Pressable>
+          </View>
+          {!!day && (
+            <View style={s.noticeFilterRow}>
+              <Icon name="calendar" color="#0b7a54" size={16} />
+              <Text style={s.noticeFilterText}>Ngày {dayLabel(day)}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => showDay(null)}
+                style={s.noticeFilterClear}
+              >
+                <Text style={s.noticeMarkAll}>✕ Bỏ lọc</Text>
+              </Pressable>
+            </View>
+          )}
+          <View style={s.noticeSubheader}>
+            <Text style={s.noticeNewest}>Mới nhất</Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!unread.length || busy !== undefined}
+              onPress={() => void markAllRead()}
+            >
+              <Text
+                style={[
+                  s.noticeMarkAll,
+                  (!unread.length || busy !== undefined) && s.noticeMarkAllDisabled,
+                ]}
+              >
+                Đọc tất cả
+              </Text>
+            </Pressable>
+          </View>
+          {!!error && (
+            <View accessibilityRole="alert" style={s.noticeError}>
+              <Text style={s.noticeErrorText}>{error}</Text>
+              <Pressable accessibilityRole="button" onPress={() => void reload()}>
+                <Text style={s.noticeMarkAll}>Thử lại</Text>
+              </Pressable>
+            </View>
+          )}
+          {loading && !alerts && (
+            <View style={s.noticeLoading}>
+              <ActivityIndicator color="#0b7a54" />
+              <Text style={s.noticeEmptyText}>Đang tải thông báo…</Text>
+            </View>
+          )}
+          {visible.map(alert => (
+            <NotificationCard
+              key={alert.id}
+              alert={alert}
+              busy={busy === alert.id}
+              onOpen={() => void openAlert(alert)}
+            />
+          ))}
+          {alerts && !visible.length && (
+            <View style={s.noticeEmpty}>
+              <Icon name="bell" color="#0b7a54" size={23} />
+              <Text style={s.noticeEmptyTitle}>
+                {day ? 'Không có thông báo trong ngày này' : 'Chưa có thông báo'}
+              </Text>
+            </View>
+          )}
+          {!!visible.length && (
+            <Text style={s.noticeFootnote}>
+              Cảnh báo giúp ưu tiên kiểm tra, không khẳng định ruộng đã nhiễm bệnh.
+            </Text>
+          )}
         </View>
-        <View style={s.noticeSubheader}><Text style={s.noticeNewest}>Mới nhất</Text>
-          <Pressable accessibilityRole="button" disabled={!unread.length || !!busy} onPress={() => void markAllRead()}><Text style={[s.noticeMarkAll, (!unread.length || !!busy) && s.noticeMarkAllDisabled]}>Đọc tất cả</Text></Pressable>
-        </View>
-        {!!error && <View accessibilityRole="alert" style={s.noticeError}><Text style={s.noticeErrorText}>{error}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void reload()}><Text style={s.noticeMarkAll}>Thử lại</Text></Pressable></View>}
-        {loading && !data && <View style={s.noticeLoading}><ActivityIndicator color="#0b7a54" /><Text style={s.noticeEmptyText}>Đang tải thông báo dự báo IoT…</Text></View>}
-        {data?.mock && <Text style={s.noticeFootnote}>Báo cáo mẫu minh họa dữ liệu dự báo IoT.</Text>}
-        {!loading && data && visible.map(notice => <NotificationCard key={notice.id} notice={notice}
-          plot={data.plots.get(notice.plot_id)} busy={busy === notice.id} onOpen={() => void openNotice(notice)} />)}
-        {selected && <View style={s.noticeEmpty}><Text style={s.noticeEmptyTitle}>Báo cáo dự báo chi tiết</Text>
-          <Text style={s.noticeEmptyText}>{noticeCopy(selected, data?.plots.get(selected.plot_id)?.plot.name ?? (selected.plot_id === 'mock-plot-a' ? 'An Bình 1' : 'An Bình 2')).message}</Text>
-          <Text style={s.noticeMeta}>Dự báo 72 giờ · {timeLabel(selected.issued_at)} · Dữ liệu IoT</Text>
-          <Pressable accessibilityRole="button" onPress={() => setSelected(undefined)} style={s.noticeForecastAction}><Text style={s.noticeForecastActionText}>Đóng báo cáo</Text></Pressable>
-        </View>}
-        {!loading && data && !visible.length && <View style={s.noticeEmpty}><Icon name="bell" color="#0b7a54" size={23} />
-          <Text style={s.noticeEmptyTitle}>{filter === 'unread' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo dự báo'}</Text>
-          <Text style={s.noticeEmptyText}>Thông báo sẽ xuất hiện khi dự báo IoT của ruộng tạo cảnh báo mới.</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/analysis')} style={s.noticeForecastAction}><Text style={s.noticeForecastActionText}>Mở dự báo IoT</Text></Pressable>
-        </View>}
-        <Text style={s.noticeFootnote}>Cảnh báo AI giúp ưu tiên kiểm tra, không khẳng định ruộng đã nhiễm bệnh.</Text>
-      </View>
-    </ScrollView>
-    <BottomNavigation />
-  </SafeAreaView>;
+      </ScrollView>
+      <BottomNavigation />
+      {pickingDay && (
+        <DateFilterSheet
+          value={day}
+          onApply={showDay}
+          onClear={() => showDay(null)}
+          onClose={() => setPickingDay(false)}
+        />
+      )}
+    </SafeAreaView>
+  );
 }
 
 export function ForecastNotificationsScreen() {
   const { session, ready, error } = useAuth();
-  if (session) return <ConnectedNotifications key={session.access_token} token={session.access_token} />;
-  return <SafeAreaView style={s.noticePage}><AppHeader title="Thông báo" eyebrow="DỰ BÁO IOT" onBack={() => router.back()} avatar /><View style={s.noticeColumn}>
-    <View style={s.noticeEmpty}><Icon name="bell" color="#0b7a54" size={23} /><Text style={s.noticeEmptyTitle}>Thông báo dự báo IoT</Text>
-      <Text style={s.noticeEmptyText}>{ready ? error || 'Đăng nhập để xem thông báo của các ruộng bạn đang theo dõi.' : 'Đang khôi phục phiên…'}</Text>
-      {ready && <Pressable accessibilityRole="button" onPress={() => router.push('/login')} style={s.noticeForecastAction}><Text style={s.noticeForecastActionText}>Đăng nhập</Text></Pressable>}
-    </View>
-  </View><BottomNavigation /></SafeAreaView>;
+  if (session)
+    return <ConnectedNotifications key={session.access_token} token={session.access_token} />;
+  return (
+    <SafeAreaView style={s.noticePage}>
+      <PageBackdrop />
+      <AppHeader title="Thông báo" onBack={() => router.back()} avatar />
+      <View style={s.noticeColumn}>
+        <View style={s.noticeEmpty}>
+          <Icon name="bell" color="#0b7a54" size={23} />
+          <Text style={s.noticeEmptyTitle}>Thông báo</Text>
+          <Text style={s.noticeEmptyText}>
+            {ready
+              ? error || 'Đăng nhập để xem thông báo của các ruộng bạn đang theo dõi.'
+              : 'Đang khôi phục phiên…'}
+          </Text>
+          {ready && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/login')}
+              style={s.noticeForecastAction}
+            >
+              <Text style={s.noticeForecastActionText}>Đăng nhập</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <BottomNavigation />
+    </SafeAreaView>
+  );
 }

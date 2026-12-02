@@ -1,0 +1,304 @@
+// Login and registration. Forgot and change password live in _authPassword.scss.
+@use 'tokens' as *;
+
+.authContent {
+  flex-grow: 1;
+  padding-bottom: 32px;
+}
+.authField {
+  margin-bottom: 12px;
+}
+.authFieldLabel {
+  color: $ink;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.authInputRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  border-width: 1px;
+  border-color: $border;
+  border-radius: $radiusControl;
+  background-color: $card;
+  padding-left: 12px;
+  padding-right: 4px;
+  min-height: $controlHeight;
+}
+.authInputFocused {
+  border-color: $accent;
+}
+.authInputInvalid {
+  border-color: $danger;
+}
+.authInput {
+  flex: 1;
+  min-width: 0px;
+  color: $ink;
+  font-size: 13px;
+  line-height: 18px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.authVisibility {
+  width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.authFieldError {
+  color: $danger;
+  font-size: 12px;
+  line-height: 18px;
+  margin-top: 6px;
+}
+.authHint {
+  color: $muted;
+  font-size: 12px;
+  line-height: 18px;
+  margin-top: 6px;
+}
+.authDivider {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+.authDividerLine {
+  flex: 1;
+  height: 1px;
+  background-color: $divider;
+}
+.authDividerText {
+  color: $authMuted;
+  font-size: 12px;
+}
+.authGoogleButton {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-width: 1px;
+  border-color: $border;
+  border-radius: 24px;
+  background-color: $card;
+  padding: 10px 12px;
+  min-height: $controlHeight;
+}
+.authGoogleLogo {
+  width: 20px;
+  height: 20px;
+}
+.authGoogleText {
+  color: $authText;
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 1;
+}
+.authPressed {
+  background-color: $surface;
+}
+.authLink {
+  min-height: 48px;
+  justify-content: center;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.authLinkText {
+  color: $muted;
+  font-size: 13px;
+  line-height: 21px;
+  text-align: center;
+}
+.authLinkEmphasis {
+  color: $accent;
+  font-weight: 700;
+}
+.authDemoNote {
+  color: $muted;
+  font-size: 12px;
+  line-height: 19px;
+  text-align: center;
+  margin-top: 16px;
+}
+.authIntro {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.authIntroText {
+  flex: 1;
+}
+.authPage {
+  flex: 1;
+}
+.authPageKeyboard {
+  flex: 1;
+}
+.authHeader {
+  flex-direction: row;
+  align-items: center;
+  padding: 6px 8px;
+}
+.authHeaderButton {
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.authHeaderBrand {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.authHeaderLogo {
+  width: 44px;
+  height: 44px;
+}
+.authHeaderText {
+  flex-shrink: 1;
+}
+.authHeaderName {
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 800;
+}
+.authHeaderSlogan {
+  color: $muted;
+  font-size: 10px;
+  line-height: 14px;
+}
+// Faded app logo behind the page; its top is set in AuthLayout.
+.authWatermark {
+  position: absolute;
+  right: 0px;
+  left: 0px;
+  align-items: center;
+}
+.authWatermarkImage {
+  width: 300px;
+  height: 300px;
+  opacity: 0.16;
+}
+.authPageFormDescription {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+  margin-top: 2px;
+  margin-bottom: 12px;
+}
+.authPageContent {
+  flex-grow: 1;
+  padding-bottom: 8px;
+}
+.authPageColumn {
+  width: 100%;
+  max-width: 480px;
+  align-self: center;
+  padding: 8px 20px 0px;
+}
+.authPageFormTitle {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 800;
+}
+.authPageField {
+  margin-bottom: 8px;
+}
+.authPageFieldLabel {
+  font-size: 13px;
+  line-height: 18px;
+  margin-bottom: 4px;
+}
+.authPageInputRow {
+  min-height: 46px;
+  border-radius: $radiusControl;
+  // Slightly see-through so the watermark shows behind the inputs.
+  background-color: rgba(255, 255, 255, 0.72);
+  padding-left: 14px;
+  padding-right: 2px;
+}
+.authPageInput {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.authPageHint {
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 2px;
+}
+.authForgotPassword {
+  min-height: 44px;
+  align-self: flex-end;
+  justify-content: center;
+  margin-top: -6px;
+  margin-bottom: 6px;
+}
+.authForgotPasswordText {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+}
+.authPageSubmit {
+  flex-direction: row;
+  min-height: 48px;
+  border-radius: 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  box-shadow: $shadowSoft;
+  elevation: 3;
+}
+.authPageSubmitText {
+  color: $authOnPrimary;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.authPagePressed {
+  opacity: 0.75;
+}
+.authPageDisabled {
+  opacity: 0.5;
+}
+.authPageSwitch {
+  min-height: 44px;
+  margin-top: 4px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+}
+.authPageSwitchText {
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+}
+.authPageSwitchEmphasis {
+  font-size: 13px;
+  font-weight: 700;
+}
+.authSecurityNote {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.authSecurityText {
+  font-size: 11px;
+  line-height: 16px;
+  flex-shrink: 1;
+}

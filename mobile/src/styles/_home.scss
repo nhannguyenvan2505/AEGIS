@@ -1,0 +1,347 @@
+// Home dashboard and its bottom sheets.
+@use 'tokens' as *;
+
+.homePage {
+  flex: 1;
+  background-color: $bg;
+}
+.homeScroll {
+  padding: $spacePage;
+  padding-top: 12px;
+  padding-bottom: $tabBarInset;
+}
+.homeColumn {
+  width: 100%;
+  max-width: 480px;
+  align-self: center;
+}
+.homeGrow {
+  flex: 1;
+  min-width: 0px;
+}
+.homeHeader {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.homeBrand {
+  flex: 1;
+  color: $accent;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.homeDate {
+  color: $muted;
+  font-weight: 500;
+  letter-spacing: 0px;
+}
+.homeNotification {
+  width: 40px;
+  height: 40px;
+  border-radius: $radiusControl;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $divider;
+  align-items: center;
+  justify-content: center;
+}
+.homeFieldCard {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: $radiusCard;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $divider;
+  box-shadow: $shadowSoft;
+  elevation: 1;
+  margin-bottom: 16px;
+}
+.homeFieldImage {
+  width: 64px;
+  height: 64px;
+  border-radius: $radiusControl;
+  background-color: $divider;
+}
+.homeFieldBadge {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background-color: $primaryTint;
+}
+.homeFieldBadgeText {
+  color: $accent;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.homeFarmName {
+  color: $muted;
+  font-size: 12px;
+  line-height: 18px;
+}
+.homeFieldName {
+  color: $ink;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.homeLocation {
+  color: $muted;
+  font-size: 13px;
+  line-height: 21px;
+  flex-shrink: 1;
+}
+.homeFieldChevron {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+}
+.homeAlert {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  min-height: 48px;
+  border-radius: $radiusControl;
+  border-left-width: 4px;
+  border-left-color: $danger;
+  background-color: $dangerBg;
+  margin-bottom: 16px;
+}
+.homeAlertTitle {
+  flex: 1;
+  min-width: 0px;
+  color: $ink;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+}
+.homeAlertAction {
+  color: $danger;
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 700;
+}
+.homeSectionHeader {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
+  row-gap: 6px;
+  margin-bottom: 10px;
+}
+.homeSectionTitle {
+  color: $ink;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  flex-shrink: 1;
+}
+.homeConnection {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: $primaryTint;
+}
+.homeConnectionText {
+  color: $accent;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.homeUpdated {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 4px;
+  margin-bottom: 8px;
+}
+.homeMetrics {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.homeMetric {
+  width: 47.5%;
+  flex-grow: 1;
+  min-width: 0px;
+  padding: 12px;
+  gap: 8px;
+  border-radius: $radiusCardSmall;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $divider;
+}
+.homeMetricFull {
+  flex-basis: 100%;
+}
+.homeMetricHeading {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.homeMetricLabel {
+  flex: 1;
+  color: $muted;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.homeMetricValue {
+  color: $ink;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.homeMetricUnit {
+  color: $muted;
+  font-size: 12px;
+  font-weight: 500;
+}
+.homeForecastLink {
+  margin-top: 16px;
+  padding: 14px;
+  min-height: 48px;
+  border-radius: $radiusCardSmall;
+  background-color: $strong;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.homeForecastTitle {
+  flex: 1;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.homeSignIn {
+  min-height: 48px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+.homeLinkText {
+  color: $accent;
+  font-size: 13px;
+  line-height: 21px;
+  font-weight: 600;
+  flex-shrink: 1;
+}
+.homePressed {
+  opacity: 0.76;
+}
+.homeLoadError {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 0px;
+  margin-bottom: 12px;
+}
+.homeLoadErrorText {
+  color: $muted;
+  font-size: 12px;
+  line-height: 20px;
+  flex: 1;
+}
+.homeRetry {
+  min-height: 44px;
+  justify-content: center;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.homeNotificationDot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: $danger;
+  border-width: 1px;
+  border-color: $card;
+}
+.homeConnectionIdle {
+  background-color: $divider;
+}
+.homeConnectionDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: $accent;
+}
+.homeConnectionDotIdle {
+  background-color: $subtle;
+}
+.homeConnectionTextIdle {
+  color: $muted;
+}
+.homeMetricReading {
+  min-height: 28px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.homeMetricValueMissing {
+  color: $subtle;
+}
+.homeMetricMissing {
+  flex: 1;
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.homeMetricBar {
+  height: 4px;
+  border-radius: 2px;
+  background-color: $divider;
+  overflow: hidden;
+}
+.homeMetricBarFill {
+  height: 4px;
+  border-radius: 2px;
+}
+.homeQuick {
+  flex-direction: row;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.homeQuickItem {
+  flex: 1;
+  min-width: 0px;
+  min-height: 68px;
+  align-items: center;
+  gap: 6px;
+}
+.homeQuickIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: $radiusControl;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+}
+.homeQuickText {
+  color: $ink;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 500;
+  text-align: center;
+}

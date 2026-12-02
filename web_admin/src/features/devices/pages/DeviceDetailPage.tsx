@@ -9,11 +9,12 @@ import { ErrorState, LoadingState, SimulatedDataBanner } from '../../../shared/f
 import { PageHeader } from '../../../shared/layout/PageHeader';
 import { ConnectionBadge, SENSOR_OPTIONS, SensorTag, SourceTag } from '../../../shared/status/Badges';
 import { Card, KeyValue } from '../../../shared/ui/Card';
-import { FormDialog, type FormValues } from '../../../shared/ui/Dialogs';
+import { ConfirmDialog, FormDialog, type FormValues } from '../../../shared/ui/Dialogs';
 import { useAction } from '../../../shared/hooks/useAction';
 import { DeviceTelemetryChart } from '../components/DeviceTelemetryChart';
 import { TransferDeviceDialog } from '../components/TransferDeviceDialog';
 import { TransferHistory } from '../components/TransferHistory';
+import { hasHardwareUid } from '../hardware';
 import type { Device } from '../types';
 
 const STATUS = [['online', 'Online'], ['offline', 'Offline'], ['maintenance', 'Bảo trì'], ['inactive', 'Ngừng']].map(([value, label]) => ({ value, label }));
@@ -22,7 +23,9 @@ export function DeviceDetailPage() {
   const { id = '' } = useParams();
   const { can } = useAuth();
   const dev = useQuery({ queryKey: ['devices', 'detail', id], queryFn: ({ signal }) => api<{ device: Device }>(`/devices/${id}`, { signal }) });
-  const [dialog, setDialog] = useState<'edit' | 'transfer' | null>(null);
+  const [dialog, setDialog] = useState<'edit' | 'transfer' | 'release' | null>(null);
+  const release = useAction(() => api(`/devices/${id}/release`, { method: 'POST' }),
+    { invalidate: ['devices', 'stats', 'farms'], success: 'Đã gỡ đăng ký phần cứng ESP32.' });
   const update = useAction((v: FormValues) => api(`/devices/${id}`, { method: 'PUT', body: { device_name: v.device_name, firmware_version: v.firmware_version, status: v.status, sensor_type: v.sensor_type || undefined } }),
     { invalidate: ['devices', 'stats', 'farms'], success: 'Đã cập nhật thiết bị.' });
   const transfer = useAction((body: Record<string, unknown>) => api(`/devices/${id}/transfer`, { method: 'POST', body }),
@@ -34,11 +37,12 @@ export function DeviceDetailPage() {
   return (
     <>
       <PageHeader title={d.device_code} crumbs={[{ label: 'Thiết bị', to: '/devices' }, { label: d.device_code }]}
-        actions={can('admin') && <><button className="btn secondary" onClick={() => setDialog('transfer')}>Chuyển ruộng</button><button className="btn secondary" onClick={() => setDialog('edit')}>Sửa / đổi trạng thái</button></>} />
+        actions={can('admin') && <>{hasHardwareUid(d) && <button className="btn danger" onClick={() => setDialog('release')}>Gỡ đăng ký phần cứng</button>}<button className="btn secondary" onClick={() => setDialog('transfer')}>Chuyển ruộng</button><button className="btn secondary" onClick={() => setDialog('edit')}>Sửa / đổi trạng thái</button></>} />
       {d.is_simulated && <SimulatedDataBanner />}
       <Card title="Thông tin">
         <KeyValue rows={[
           ['Kết nối', <ConnectionBadge value={d.connection_status} lifecycle={d.status} />], ['Loại cảm biến', <SensorTag value={d.sensor_type} />], ['Nguồn', <SourceTag source={d.source} />],
+          ['ID phần cứng (device_uid)', hasHardwareUid(d) ? d.device_uid : '—'],
           ['Tên', d.device_name], ['Giao thức', d.protocol], ['Firmware', d.firmware_version],
           ['Ruộng', d.plot_id ? <Link to={`/plots/${d.plot_id}`}>{d.plot_name}</Link> : 'Chưa gán ruộng'], ['Mùa vụ', d.season_id ? <Link to={`/seasons/${d.season_id}`}>{d.season_name}</Link> : null],
           ['Chủ sở hữu', d.owner_email],
@@ -54,6 +58,11 @@ export function DeviceDetailPage() {
         </Tabs.Root>
       </Card>
       {dialog === 'transfer' && <TransferDeviceDialog device={d} onClose={() => setDialog(null)} onSubmit={transfer} />}
+      {dialog === 'release' && (
+        <ConfirmDialog open danger title="Gỡ đăng ký phần cứng ESP32" confirmLabel="Gỡ đăng ký"
+          message={<>Gỡ ID phần cứng <strong>{d.device_uid}</strong> khỏi ruộng <strong>{d.plot_name ?? 'hiện tại'}</strong>? Dữ liệu đo cũ vẫn được giữ lại cho chủ cũ, còn mạch ESP32 có thể đăng ký cho ruộng/mùa vụ khác.</>}
+          onConfirm={() => release(undefined)} onClose={() => setDialog(null)} />
+      )}
       {dialog === 'edit' && (
         <FormDialog open title="Sửa thiết bị" onClose={() => setDialog(null)} onSubmit={update}
           initial={{ device_name: d.device_name ?? '', firmware_version: d.firmware_version ?? '', status: d.status, sensor_type: d.sensor_type ?? '' }}

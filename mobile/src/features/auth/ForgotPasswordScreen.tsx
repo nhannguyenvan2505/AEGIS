@@ -32,12 +32,12 @@ export function ForgotPasswordScreen() {
   return (
     <AuthLayout
       variant="register"
-      heroIcon="lock"
       title="Quên mật khẩu"
       description="Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu."
+      showBack
     >
       {!requested ? (
-        <View style={s.authPageCard}>
+        <View>
           <AuthField
             variant="register"
             label="Email"
@@ -48,14 +48,21 @@ export function ForgotPasswordScreen() {
             textContentType="emailAddress"
             value={email}
             error={error}
-            onChangeText={value => { setEmail(value); if (error) setError(''); }}
+            onChangeText={value => {
+              setEmail(value);
+              if (error) setError('');
+            }}
             returnKeyType="send"
             onSubmitEditing={submit}
           />
           <Pressable
             accessibilityRole="button"
             onPress={submit}
-            style={({ pressed }) => [s.authPageSubmit, { backgroundColor: theme.primary }, pressed && s.authPagePressed]}
+            style={({ pressed }) => [
+              s.authPageSubmit,
+              { backgroundColor: theme.primary },
+              pressed && s.authPagePressed,
+            ]}
           >
             <Text style={s.authPageSubmitText}>Gửi liên kết</Text>
           </Pressable>
@@ -67,7 +74,7 @@ export function ForgotPasswordScreen() {
           </Link>
         </View>
       ) : (
-        <View style={[s.authPageCard, s.forgotSuccessCard]}>
+        <View style={s.forgotSuccessCard}>
           <View style={s.forgotStatus}>
             <Icon name="check-circle" size={16} color={theme.link} />
             <Text style={s.forgotStatusText}>Yêu cầu đã ghi nhận</Text>
@@ -77,12 +84,21 @@ export function ForgotPasswordScreen() {
           </Text>
           <View style={s.forgotEmail}>
             <Icon name="mail" size={20} color={theme.link} />
-            <Text numberOfLines={1} style={s.forgotEmailText}>{email}</Text>
+            <Text numberOfLines={1} style={s.forgotEmailText}>
+              {email}
+            </Text>
           </View>
-          <Text style={s.forgotHint}>Chưa thấy thư? Hãy kiểm tra mục thư rác hoặc thử gửi lại yêu cầu.</Text>
+          <Text style={s.forgotHint}>
+            Chưa thấy thư? Hãy kiểm tra mục thư rác hoặc thử gửi lại yêu cầu.
+          </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => Alert.alert('Chưa kết nối gửi email', 'Backend hiện chưa có chức năng gửi liên kết đặt lại mật khẩu.')}
+            onPress={() =>
+              Alert.alert(
+                'Chưa kết nối gửi email',
+                'Backend hiện chưa có chức năng gửi liên kết đặt lại mật khẩu.',
+              )
+            }
             style={({ pressed }) => [s.forgotResend, pressed && s.authPagePressed]}
           >
             <Text style={s.forgotResendText}>Gửi lại</Text>

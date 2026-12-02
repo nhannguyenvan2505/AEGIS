@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { moduleUrl } from './load-followup-test.mjs';
 
-const { issueForecast, forecastHistory, forecastSource, forecastOverview, summarizeSource } = await import(await moduleUrl(new URL('../src/features/prediction/client.ts', import.meta.url)));
+const { issueForecast, forecastHistory, forecastSource, forecastOverview, summarizeSource } =
+  await import(await moduleUrl(new URL('../src/features/prediction/client.ts', import.meta.url)));
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const { season, owner, other, offline, expectedTotal = 2 } = JSON.parse(input);

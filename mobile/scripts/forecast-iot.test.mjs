@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { moduleUrl } from './load-followup-test.mjs';
 
-const { createIotPreviewStore } = await import(await moduleUrl(new URL('../src/features/prediction/iotPreview.ts', import.meta.url)));
+const { createIotPreviewStore } = await import(
+  await moduleUrl(new URL('../src/features/prediction/iotPreview.ts', import.meta.url))
+);
 const number = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value);
 
 test('fields have distinct snapshots and exactly one adverse field throughout refresh cycles', () => {
@@ -26,7 +28,11 @@ test('refresh broadcasts the same atomic reading and forecast to all views of th
   const original = store.get('a');
   const other = store.get('b');
   const views = [original, original, original];
-  const unsubscribers = views.map((_, index) => store.subscribe('a', () => { views[index] = store.get('a'); }));
+  const unsubscribers = views.map((_, index) =>
+    store.subscribe('a', () => {
+      views[index] = store.get('a');
+    }),
+  );
   let otherNotifications = 0;
   const unsubscribeOther = store.subscribe('b', () => otherNotifications++);
   now += 10000;
@@ -53,7 +59,10 @@ test('explanation, risk and 72 hour outlook match the current readings on every 
         assert.ok(forecast.explanation.includes(number(readings[key])));
       }
       assert.equal(forecast.issuedAt, readings.observedAt);
-      assert.equal(Date.parse(forecast.targetWindowEnd) - Date.parse(forecast.issuedAt), 72 * 3600000);
+      assert.equal(
+        Date.parse(forecast.targetWindowEnd) - Date.parse(forecast.issuedAt),
+        72 * 3600000,
+      );
       assert.equal(forecast.horizonHours, 72);
       assert.equal(forecast.status.tone, id);
       assert.match(forecast.outlook, /72 giờ/);
@@ -67,7 +76,10 @@ test('samples cycle while timestamps advance, and a fresh session starts with in
   const first = store.get('a');
   let latest = first;
   for (let count = 0; count < 4; count++) latest = store.refresh('a');
-  assert.deepEqual({ ...latest.readings, observedAt: null }, { ...first.readings, observedAt: null });
+  assert.deepEqual(
+    { ...latest.readings, observedAt: null },
+    { ...first.readings, observedAt: null },
+  );
   assert.ok(Date.parse(latest.readings.observedAt) > Date.parse(first.readings.observedAt));
   assert.equal(latest.revision, 4);
   const fresh = createIotPreviewStore(() => 100000);

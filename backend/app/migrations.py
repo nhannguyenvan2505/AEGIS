@@ -59,6 +59,18 @@ def apply_migrations(db):
         db.execute('ALTER TABLE inference_requests ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0')
         db.execute('INSERT INTO schema_migrations VALUES (8,?,?)',
                    ('idempotency_expiry', datetime.now(timezone.utc).isoformat()))
+    if not db.execute('SELECT 1 FROM schema_migrations WHERE version=9').fetchone():
+        # MySQL has had these crop_cycles columns since database/mysql/001_design.sql.
+        db.execute("ALTER TABLE farm_seasons ADD COLUMN status TEXT NOT NULL DEFAULT 'active' "
+                   "CHECK(status IN ('planned','active','completed','cancelled'))")
+        db.execute('ALTER TABLE farm_seasons ADD COLUMN actual_end_date TEXT')
+        db.execute('INSERT INTO schema_migrations VALUES (9,?,?)',
+                   ('season_lifecycle', datetime.now(timezone.utc).isoformat()))
+    if not db.execute('SELECT 1 FROM schema_migrations WHERE version=10').fetchone():
+        db.execute('''CREATE TABLE farm_season_deletions (
+            season_id TEXT PRIMARY KEY REFERENCES farm_seasons(id), deleted_at TEXT NOT NULL)''')
+        db.execute('INSERT INTO schema_migrations VALUES (10,?,?)',
+                   ('season_soft_delete', datetime.now(timezone.utc).isoformat()))
     if not db.execute('SELECT 1 FROM schema_migrations WHERE version=6').fetchone():
         # Idempotent: a store upgraded from the old farm-hierarchy marker may
         # already have these columns/table.

@@ -1,0 +1,40 @@
+// Design tokens: Modern AgriTech / Clean Bento.
+// Mirrors src/constants/theme.ts (used by TSX). Keep the two files in sync.
+$ink: #111827;
+$primary: #0b7a54;
+$primaryMid: #0b7a54;
+$primarySoft: #eaf6ef;
+$primaryTint: #eaf6ef;
+$bg: #f6f7f5;
+$surface: #f6f7f5;
+$divider: #e5e9e6;
+$border: #e5e9e6;
+$subtle: #9ca3af;
+$muted: #4b5563;
+$warnInk: #92400e;
+$warn: #d97706;
+$warnBg: #fffbeb;
+$danger: #dc2626;
+$dangerBg: #fef2f2;
+$dangerBorder: #fecaca;
+$info: #0284c7;
+$infoBg: #f0f9ff;
+$strong: #12332b;
+$accent: #0b7a54;
+$card: #ffffff;
+$dangerStrong: #dc2626;
+// Login, registration and forgot password. Mirrors src/features/auth/authTheme.ts.
+$authHeading: #162b22;
+$authText: #2c3e35;
+$authMuted: #52665c;
+$authLink: #15803d;
+$authOnPrimary: #f8faf9;
+// Spacing, shape and elevation.
+$spacePage: 16px;
+$spaceCard: 16px;
+$radiusCard: 16px;
+$radiusCardSmall: 14px;
+$radiusControl: 12px;
+$controlHeight: 48px;
+$shadowSoft: 0px 1px 2px rgba(18, 51, 43, 0.05);
+$tabBarInset: 95px;
