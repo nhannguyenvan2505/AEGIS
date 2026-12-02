@@ -426,4 +426,18 @@ export const base = StyleSheet.create({
   contentTabInset: {
     "paddingBottom": 95
   },
+  pageBackdrop: {
+    "position": "absolute",
+    "top": 0,
+    "left": 0,
+    "right": 0,
+    "height": 230
+  },
+  pageBackdropImage: {
+    "position": "absolute",
+    "top": 0,
+    "left": 0,
+    "width": "100%",
+    "height": "100%"
+  },
 });

@@ -35,6 +35,7 @@ export function RegisterScreen() {
       variant="register"
       title="Đăng ký"
       description="Tạo tài khoản để theo dõi ruộng và nhận cảnh báo sớm cho mùa vụ."
+      showBack
     >
       <View>
         <AuthField
@@ -74,7 +75,6 @@ export function RegisterScreen() {
           icon="lock"
           placeholder="Nhập mật khẩu"
           password
-          hint="Mật khẩu có từ 12 đến 128 ký tự."
           value={values.password}
           error={errors.password}
           onChangeText={value => setField('password', value)}

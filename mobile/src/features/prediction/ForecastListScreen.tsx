@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomNavigation } from '../../components/BottomNavigation';
 import { colors as theme } from '../../constants/theme';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
+import { PageBackdrop } from '../../components/PageBackdrop';
 import { Icon, type IconName } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
@@ -35,6 +36,7 @@ export function ForecastPage({
 }) {
   return (
     <SafeAreaView style={s.forecastPage}>
+      <PageBackdrop />
       <AppHeader
         title="Dự báo mùa vụ"
         subtitle={summary}

@@ -67,24 +67,49 @@
   padding-right: 14px;
 }
 .profileIdentity {
-  background-color: $strong;
-  border-radius: $radiusCard;
-  padding: 16px;
-  flex-direction: row;
+  padding: 4px 16px 2px;
   align-items: center;
-  gap: 12px;
+}
+.profileIdentityRing {
+  padding: 4px;
+  border-radius: 30px;
+  background-color: $card;
+  box-shadow: $shadowSoft;
+  elevation: 2;
+  margin-bottom: 8px;
 }
 .profileIdentityName {
-  color: #ffffff;
-  font-size: 16px;
-  line-height: 22px;
+  color: $strong;
+  font-size: 17px;
+  line-height: 23px;
   font-weight: 700;
+  text-align: center;
 }
 .profileIdentityEmail {
-  color: #bfe3d2;
+  color: $strong;
   font-size: 12px;
   line-height: 18px;
-  margin-top: 4px;
+  text-align: center;
+}
+.profileIdentityAction {
+  min-width: 108px;
+  min-height: 28px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 14px;
+  border-radius: 15px;
+  border-width: 1px;
+  border-color: $divider;
+  background-color: $card;
+  margin-top: 8px;
+}
+.profileIdentityActionText {
+  color: $accent;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
 }
 .profileAvatar {
   width: 52px;
@@ -144,12 +169,20 @@
   margin-bottom: 12px;
 }
 .profileSetting {
-  min-height: 54px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  min-height: 60px;
   flex-direction: row;
   align-items: center;
   gap: 12px;
+}
+.profileSettingBody {
+  flex: 1;
+  min-width: 0px;
+  align-self: stretch;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 .profileSettingBorder {
   border-bottom-width: 1px;
@@ -195,8 +228,8 @@
 }
 .profileButtonDanger {
   border-width: 1px;
-  border-color: $danger;
-  background-color: $card;
+  border-color: $dangerBorder;
+  background-color: $dangerBg;
 }
 .profileButtonText {
   font-size: 14px;
@@ -406,21 +439,22 @@
   padding-top: 12px;
   padding-bottom: 12px;
 }
-.profileLanguage {
-  min-height: 56px;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
 .profileAbout {
-  align-items: center;
-  gap: 13px;
-  padding-bottom: 15px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+}
+.profileSupport {
+  gap: 6px;
+  padding-top: 14px;
+  margin-bottom: 6px;
+  border-top-width: 1px;
+  border-top-color: $divider;
 }
 .profileAboutIcon {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   background-color: $primaryTint;
   align-items: center;
   justify-content: center;

@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomNavigation } from '../../components/BottomNavigation';
 import { Icon } from '../../components/Design';
+import { PageBackdrop } from '../../components/PageBackdrop';
 import { colors as theme } from '../../constants/theme';
 import { useAuth } from '../../state/AuthContext';
 import { s } from '../../styles/generated/styles';
@@ -104,6 +105,7 @@ function DashboardHome() {
 
   return (
     <SafeAreaView style={s.homePage}>
+      <PageBackdrop />
       <ScrollView
         contentContainerStyle={s.homeScroll}
         showsVerticalScrollIndicator={false}

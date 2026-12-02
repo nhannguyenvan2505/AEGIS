@@ -2,7 +2,7 @@
 @use 'tokens' as *;
 
 .appHeader {
-  background-color: $bg;
+  background-color: transparent;
   padding: 10px 16px 12px;
   z-index: 5;
 }
