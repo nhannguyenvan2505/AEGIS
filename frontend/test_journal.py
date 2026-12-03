@@ -87,7 +87,8 @@ class JournalTests(unittest.TestCase):
         restarted=build_app(self.root,'http://127.0.0.1:9',{'kind':'test'}).test_client()
         self.assertEqual(restarted.get('/api/farm/observations/'+visit,headers=self.headers[0]).json['item']['payload']['record_status'],'voided')
         with closing(sqlite3.connect(self.root/'demo.db')) as db:
-            self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},{1,2,3,4,5})
+            from app.storage import core_schema_versions
+            self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},set(core_schema_versions()))
             self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name='visits'").fetchone())
         with closing(sqlite3.connect(self.root/'journal.sqlite3')) as db:self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
 

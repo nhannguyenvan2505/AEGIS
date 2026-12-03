@@ -28,6 +28,7 @@ from app.repositories import repository
 from app.storage import connect, save_analysis
 from app.idempotency import reserve
 from app.iot_mqtt import bind_device_to_plot, save_esp32_reading
+from app.iot_alerts import sweep_offline_alerts
 from app.limits import consume
 from app.risk_alerts import raise_risk_alerts, risk_level
 
@@ -172,6 +173,44 @@ class MySQLCoreTests(unittest.TestCase):
             json=dict(email=self.emails[index],password='test-password-123'))
         self.assertEqual(response.status_code,200,response.json)
         return {'Authorization':'Bearer '+response.json['access_token']}
+
+    def test_admin_sign_in_rules_and_session_end(self):
+        def login(email, password='test-password-123'):
+            return self.client.post('/api/admin/auth/login',json=dict(email=email,password=password))
+        def refused(response):
+            self.assertEqual((response.status_code,response.json['error']['code']),(401,'invalid_login'),response.json)
+            self.assertNotIn('access_token',response.json)
+        def me(headers):
+            return self.client.get('/api/admin/auth/me',headers=headers).status_code
+        refused(login(self.emails[1]))  # a farmer with the right password
+        first = self.admin_session()
+        second = {'Authorization':'Bearer '+login(self.emails[0]).json['access_token']}
+        refused(login(self.emails[0],'wrong-password-123'))
+        self.assertEqual(me(self.headers[1]),401)  # a mobile token is not an admin session
+        # Changing the password needs the old one and ends the other admin sessions.
+        def change(old):
+            return self.client.post('/api/admin/auth/change-password',headers=first,
+                                    json=dict(old_password=old,new_password='changed-password-123'))
+        refused(change('wrong-password-123'))
+        self.assertEqual(change('test-password-123').status_code,200)
+        self.assertEqual((me(first),me(second)),(200,401))
+        refused(login(self.emails[0]))
+        self.assertEqual(login(self.emails[0],'changed-password-123').status_code,200)
+        self.assertEqual(self.client.post('/api/admin/auth/logout',headers=first).status_code,200)
+        self.assertEqual(me(first),401)
+        with repository(self.config) as repo:
+            repo.execute("UPDATE users SET status='locked' WHERE external_id=%s",(self.identifiers[0],))
+        refused(login(self.emails[0],'changed-password-123'))
+        with repository(self.config) as repo:
+            actions = [row['action'] for row in repo.all('''SELECT a.action FROM audit_logs a
+                JOIN users u ON u.user_id=a.user_id WHERE u.external_id=%s AND a.action LIKE 'admin.%%'
+                ORDER BY a.action''',(self.identifiers[0],))]
+        self.assertEqual(actions,['admin.change_password']+['admin.login']*3+['admin.logout'])
+        # Attempts on one account are limited.
+        with patch.dict(self.app.config,LOGIN_ACCOUNT_LIMIT=1):
+            email = 'limit-'+uuid.uuid4().hex+'@example.com'
+            refused(login(email))
+            self.assertEqual(login(email).status_code,429)
 
     def bind(self, owner, uid, plot):
         return self.client.put('/api/iot/bindings',headers=self.headers[owner],json=dict(device_uid=uid,plot_id=plot))
@@ -653,6 +692,42 @@ class MySQLCoreTests(unittest.TestCase):
         self.reading(uid,26.0,64.0)
         self.assertEqual([kind for kind,_ in kinds()][3:],['device_offline','device_online'])
         self.assertEqual(len(self.push_rows()),0)
+
+    def test_push_worker_sweep_pushes_a_fresh_outage_once(self):
+        plot,uid = self.new_device()
+        # A second plot of the same owner; chain() would reuse device code D1.
+        old_plot = self.post('/plots',dict(name='Ruộng cũ',location_text='Khu thử')).json['item']['id']
+        old_uid = 'ESP32-'+uuid.uuid4().hex[:20]
+        bind_device_to_plot(self.config,old_uid,old_plot)
+        def silence(target, minutes):
+            with repository(self.config) as repo:
+                repo.execute('''UPDATE esp32_telemetry_readings SET created_at=created_at-INTERVAL %s MINUTE
+                    WHERE plot_id=%s''',(minutes,target))
+        self.reading(uid,26.0,60.0)
+        self.reading(old_uid,26.0,60.0)
+        self.drain_push_queue()
+        sweep_offline_alerts(self.config)  # both devices are still online
+        self.assertEqual(self.alert_rows(plot)+self.alert_rows(old_plot),[])
+        silence(plot,30)
+        silence(old_plot,25*60)  # silent for more than a day before anyone noticed
+        created = sweep_offline_alerts(self.config)
+        rows,old_rows = self.alert_rows(plot),self.alert_rows(old_plot)
+        self.assertEqual([(r['alert_type'],r['severity']) for r in rows+old_rows],
+                         [('device_offline','warning'),('device_offline','warning')])
+        self.assertLessEqual({rows[0]['alert_id'],old_rows[0]['alert_id']},set(created))
+        # Only the fresh outage is pushed; the day-old one is listed only.
+        self.assertEqual([r['alert_id'] for r in self.push_rows()],[rows[0]['alert_id']])
+        with repository(self.config) as repo:
+            pushed = repo.one('SELECT title,message FROM notifications WHERE alert_id=%s',(rows[0]['alert_id'],))
+        self.assertEqual(pushed['title'],'Thiết bị IoT mất kết nối')
+        self.assertIn('không gửi số đo từ',pushed['message'])
+        # The next pass, and the alert list, do not report the same outage again.
+        again = sweep_offline_alerts(self.config)
+        self.assertFalse(set(again) & {r['alert_id'] for r in self.alert_rows(plot)+self.alert_rows(old_plot)})
+        self.assertEqual(len(self.alert_rows(plot)),1)
+        self.alerts(0,'?plot_id='+plot)
+        self.assertEqual(len(self.alert_rows(plot)),1)
+        self.assertEqual(len(self.push_rows()),1)
 
     def test_plot_report_reads_mysql_readings_alerts_and_diagnoses(self):
         plot,uid = self.new_device()

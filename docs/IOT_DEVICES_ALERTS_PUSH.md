@@ -44,13 +44,20 @@ Quyết định ngày 25/11/2026: admin đăng ký thiết bị trước; cảnh
 
 ### Trạng thái kết nối thiết bị
 
-- `device_offline` (`warning`): thiết bị im lặng quá 5 phút. Được ghi khi chủ thửa tải danh sách cảnh báo.
+- `device_offline` (`warning`): thiết bị im lặng quá 5 phút. Được ghi khi chủ thửa tải danh sách cảnh báo,
+  hoặc ở mỗi lượt của tiến trình gửi push (mục "Gửi push"), tuỳ bên nào thấy trước.
+- Thửa mà thiết bị đã bị chuyển đi (từng nhận số đo trong 24 giờ qua) cũng được ghi `device_offline`, với nội dung
+  "thiết bị có thể đã được chuyển sang ruộng khác hoặc mất kết nối".
 - `device_online` (`info`): tính theo **tài khoản chủ thửa**, không theo từng thửa. Phát khi (a) đây là số đo đầu tiên
   tài khoản nhận được từ thiết bị, kể cả lần chạy đầu ("Thiết bị IoT đã kết nối"), hoặc (b) số đo kết thúc một khoảng
   im lặng quá 5 phút của thiết bị trên bất kỳ thửa nào, nên chuyển thiết bị sang thửa khác không làm mất thông báo
   ("Thiết bị IoT đã kết nối lại"). Tính theo giờ Backend nhận. Nếu khoảng im lặng xảy ra trên chính thửa này và
   chưa được ghi thì Backend ghi bù `device_offline` cùng lúc. Cần migration 016.
-- Hai loại này không gửi push.
+- `device_offline` do tiến trình gửi push ghi thì có push "Thiết bị IoT mất kết nối" tới chủ thửa, nếu đợt im
+  lặng chưa quá 24 giờ. Đợt cũ hơn (ví dụ thiết bị đã tắt từ trước khi bật push) chỉ ghi, không gửi. Ghi khi chủ
+  thửa mở danh sách thì không gửi, vì họ đang xem. Mỗi đợt mất kết nối chỉ một cảnh báo.
+- Cảnh báo cho thửa thiết bị đã rời đi cũng theo quy tắc push trên.
+- `device_online` không gửi push.
 
 Số đo có `observed_at` cũ hơn 6 giờ (gửi bù) không tạo cảnh báo vi khí hậu hay cảnh báo ngưỡng.
 
@@ -144,6 +151,16 @@ Bearer JWT, chỉ thấy cảnh báo của thửa mình. `id` chính là `data.a
 - Token thuộc tài khoản đăng ký gần nhất. Mỗi tài khoản tối đa 10 token đang hoạt động.
 - Nội dung push: `title`, `body` là tiêu đề và thông điệp cảnh báo; `data = {"alert_id": 1, "plot_id": "<uuid>"}`.
 
+App mobile tự làm các bước trên (`src/features/push`): xin quyền thông báo và gửi token sau khi đăng nhập, gỡ token
+trước khi đăng xuất, chạm vào thông báo có `alert_id` thì mở màn Thông báo. App bỏ qua đăng ký, không báo lỗi, khi:
+
+- chạy trên máy ảo, hoặc trong Expo Go trên Android (Expo Go không nhận push từ xa từ SDK 53, cần development build
+  hoặc bản build);
+- chưa có `projectId` của Expo (`extra.eas.projectId` trong `app.json`, có sau khi chạy `eas init`).
+
+Để máy Android thật nhận push còn cần tải credential FCM của Firebase lên Expo (`eas credentials`). Các bước này
+chưa làm trong repo.
+
 ## Gửi push
 
 Tắt mặc định. Chạy tiến trình riêng cạnh backend:
@@ -157,6 +174,8 @@ $env:AEGIS_PUSH_ENABLED = '1'
 ```
 
 - Đặt `EXPO_ACCESS_TOKEN` nếu dự án Expo bật push security. App cần cấu hình credential push của Expo.
+- Mỗi lượt, trước khi gửi, tiến trình kiểm mọi thiết bị đang im lặng và ghi `device_offline` (xem trên).
+  Thiết bị im lặng được phát hiện trễ tối đa một chu kỳ `--poll`.
 - Lỗi mạng, 429, 5xx: thử lại với backoff, tối đa 8 lần. Lỗi 4xx khác: `failed` ngay.
 - Thông báo chờ quá 24 giờ bị đánh `failed: expired`, không gửi cảnh báo cũ.
 - Receipt được kiểm sau 15 phút; `DeviceNotRegistered` sẽ tắt token.

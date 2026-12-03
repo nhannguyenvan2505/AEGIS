@@ -99,7 +99,7 @@ class EpisodeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='aegis_ui_episode_restore_') as directory:
             import shutil
             dest=Path(directory)
-            for name in ['demo.db','journal.sqlite3','management.sqlite3','telemetry.sqlite3','followup.sqlite3','research.sqlite3','automation.sqlite3']:shutil.copy2(self.root/name,dest/name)
+            for name in ['demo.db','journal.sqlite3','management.sqlite3','telemetry.sqlite3','followup.sqlite3','research.sqlite3','automation.sqlite3','jwt-signing.key']:shutil.copy2(self.root/name,dest/name)
             app=build_app(dest,'http://127.0.0.1:9',{'kind':'test'},automation_enabled=True);client=app.test_client()
             p=client.get(self.base+'/warning-episodes',headers=self.headers[0]).json['items'][0];self.assertEqual(p['assessment_count'],2);self.assertEqual(p['case_id'],a['followup_id'])
 

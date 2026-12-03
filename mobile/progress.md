@@ -435,3 +435,17 @@
 - File: `src/features/dashboard/DashboardScreen.tsx`.
 - Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục dashboard sạch. Đã xem trên LDPlayer: tam2 hiện "Ngoại tuyến · 15:59" sau khi mở lại app. Chưa quan sát lúc tự chuyển từ Trực tuyến sang Ngoại tuyến mà không tải lại.
 - # Vấn đề còn tồn tại: số đo cũ và banner "Cảnh báo sớm" vẫn hiện khi ruộng ngoại tuyến (chưa chỉnh, chờ quyết định).
+
+## 2026-12-03 — Thông báo đẩy trên mobile và push khi thiết bị mất kết nối (việc 6, 7)
+
+- Công việc: Cài `expo-notifications`, `expo-device` (`npx expo install`, người dùng cho phép). App xin quyền và gửi Expo push token lên `POST /api/notifications/push-tokens` sau khi đăng nhập, gỡ bằng `DELETE` trước khi đăng xuất (token của đúng phiên đã đăng ký), chạm thông báo có `alert_id` thì mở màn Thông báo; Android dùng kênh `default` mức HIGH. Bỏ qua đăng ký khi chạy máy ảo, Expo Go Android, hoặc chưa có `projectId` của Expo. Backend (người dùng yêu cầu việc 7): mỗi lượt `deliver_push.py` quét thiết bị im lặng, ghi `device_offline` và xếp push "Thiết bị IoT mất kết nối" nếu đợt im lặng chưa quá 24 giờ; không đổi database.
+- Các file đã chỉnh sửa: `package.json`, `package-lock.json`, `app.json` (plugin `expo-notifications`), `src/features/push/{pushModel.ts,pushClient.ts,PushNotifications.tsx}` (mới), `src/app/_layout.tsx`, `src/state/AuthContext.tsx`, `scripts/push.test.mjs` (mới), `../backend/app/iot_alerts.py`, `../backend/database/deliver_push.py`, `../backend/checks/test_mysql_core.py`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`.
+- Kết quả kiểm tra: `push.test.mjs` 6/6; `node --test scripts/*.test.mjs` 75/78, 3 test HTTP cần `backend/checks/mobile_http.py` như trước; `eslint` và `prettier --check` phần sửa đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `expo export --platform android --clear` thành công. Backend: `test_mysql_core` 47/47 trên MySQL tạm (gồm `test_push_worker_sweep_pushes_a_fresh_outage_once` mới); toàn bộ test SQLite 444 test, OK (209 skipped).
+- # Vấn đề còn tồn tại: Chưa có `projectId` (chưa chạy `eas init`) và chưa có credential FCM, nên app hiện chưa đăng ký push trên máy thật nào. Chưa thử trên điện thoại, chưa nhận được push thật. Expo Go trên Android không nhận push từ xa; cần development build. Thiết bị im lặng bị phát hiện trễ tối đa một chu kỳ `--poll` và chỉ khi tiến trình gửi push đang chạy.
+
+## 2026-12-03 — Gộp develop vào nhánh thiết kế lại trang IoT
+
+- Công việc: xử lý xung đột với phần push thiết bị mất kết nối. Cảnh báo cho ruộng mà thiết bị đã rời đi nay cũng gửi push (người dùng chọn); lượt quét push duyệt cả chủ ruộng chỉ còn ruộng vừa nhận số đo trong 24 giờ.
+- Các file đã chỉnh sửa: `../backend/app/iot_alerts.py`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`, `progress.md`.
+- Kết quả kiểm tra: chỉ kiểm tra cú pháp `iot_alerts.py`; chưa chạy test, lint, typecheck.
+- # Vấn đề còn tồn tại: chưa thử push cho cảnh báo rời ruộng.

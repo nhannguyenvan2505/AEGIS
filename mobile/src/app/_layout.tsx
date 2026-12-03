@@ -6,10 +6,12 @@ import { DemoProvider } from '../state/DemoContext';
 import { FarmWorkspaceProvider } from '../features/farms/FarmWorkspace';
 import { IotPreviewProvider } from '../features/prediction/IotPreviewContext';
 import { ProfileProvider } from '../features/profile/ProfileContext';
+import { PushNotifications } from '../features/push/PushNotifications';
 export default function Layout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
+        <PushNotifications />
         <DemoProvider>
           <ProfileProvider>
             <IotPreviewProvider>

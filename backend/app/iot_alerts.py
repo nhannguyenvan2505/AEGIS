@@ -2,7 +2,9 @@
 
 Two sources: the built-in microclimate rules, and the temperature/humidity
 thresholds administrators keep in alert_thresholds. A device going silent and
-coming back is listed too. MySQL only: SQLite fixtures have no alerts tables.
+coming back is listed too; the push worker sweeps for silent devices so an
+outage is pushed while the owner is away. MySQL only: SQLite fixtures have no
+alerts tables.
 Runs on the caller's cursor so the reading, its alerts and the queued
 notifications commit together.
 """
@@ -14,11 +16,11 @@ from .push import enqueue
 OFFLINE_AFTER_SECONDS = 5 * 60  # same window the mobile home screen calls online
 _LOCAL_TZ = timezone(timedelta(hours=7))
 # The devices on one owner's plots. A binding wins over the admin registry, as at ingest.
-_PLOT_DEVICES = '''SELECT b.device_uid, b.device_name, f.field_id, f.field_name, f.external_id plot_id
+_PLOT_DEVICES = '''SELECT b.device_uid, b.device_name, f.field_id, f.field_name, f.external_id plot_id, f.user_id owner
     FROM esp32_device_bindings b JOIN farm_fields f ON f.external_id=b.plot_id
     JOIN users u ON u.user_id=f.user_id WHERE u.external_id=%s
     UNION ALL
-    SELECT d.device_uid, d.device_name, f.field_id, f.field_name, f.external_id plot_id
+    SELECT d.device_uid, d.device_name, f.field_id, f.field_name, f.external_id plot_id, f.user_id owner
     FROM iot_devices d JOIN farm_fields f ON f.field_id=d.field_id
     JOIN users u ON u.user_id=f.user_id
     WHERE u.external_id=%s AND d.source<>'mock' AND d.status NOT IN ('inactive','maintenance')
@@ -34,12 +36,23 @@ _ALERT_SINCE = '''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%
     AND generated_at>=%s LIMIT 1 FOR UPDATE'''
 # Plots that heard from a device recently but are no longer bound to it (the device was moved away).
 FORMER_WINDOW_HOURS = 24
-_FORMER_PLOT_DEVICES = f'''SELECT r.device_uid, f.field_id, f.field_name, f.external_id plot_id, MAX(r.created_at) last_seen
+_FORMER_PLOT_DEVICES = f'''SELECT r.device_uid, f.field_id, f.field_name, f.external_id plot_id, f.user_id owner,
+        MAX(r.created_at) last_seen
     FROM esp32_telemetry_readings r JOIN farm_fields f ON f.external_id=r.plot_id
     JOIN users u ON u.user_id=f.user_id
     WHERE u.external_id=%s AND r.created_at>=UTC_TIMESTAMP()-INTERVAL {FORMER_WINDOW_HOURS} HOUR
-    GROUP BY r.device_uid, f.field_id, f.field_name, f.external_id'''
+    GROUP BY r.device_uid, f.field_id, f.field_name, f.external_id, f.user_id'''
 COOLDOWN_SECONDS = 6 * 3600
+# An outage older than this when first noticed is listed but not pushed: it is history, not news.
+OFFLINE_PUSH_WITHIN_SECONDS = 24 * 3600
+# Owners with at least one device that can report readings, as in _PLOT_DEVICES, or with a plot heard from
+# recently, so an owner whose devices were all moved away is still swept.
+_DEVICE_OWNERS = f'''SELECT DISTINCT u.external_id id FROM users u JOIN farm_fields f ON f.user_id=u.user_id
+    WHERE EXISTS (SELECT 1 FROM esp32_device_bindings b WHERE b.plot_id=f.external_id)
+       OR EXISTS (SELECT 1 FROM iot_devices d WHERE d.field_id=f.field_id AND d.source<>'mock'
+                  AND d.status NOT IN ('inactive','maintenance'))
+       OR EXISTS (SELECT 1 FROM esp32_telemetry_readings r WHERE r.plot_id=f.external_id
+                  AND r.created_at>=UTC_TIMESTAMP()-INTERVAL {FORMER_WINDOW_HOURS} HOUR)'''
 CLOCK_SKEW_SECONDS = 300
 THRESHOLD_METRICS = {'temperature': ('Nhiệt độ', '°C'), 'humidity': ('Độ ẩm không khí', '%')}
 THRESHOLD_TEXT = {'gt': '> {a}', 'gte': '>= {a}', 'lt': '< {a}', 'lte': '<= {a}', 'between': 'trong {a} đến {b}'}
@@ -195,14 +208,25 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
     return created
 
 
-def raise_offline_alerts(repo, user_id, now=None):
-    """Create one alert per outage for each silent device on the owner's plots.
+class _RepositoryCursor:
+    """push.enqueue takes a cursor; a repository statement closes its own."""
+    def __init__(self, repo):
+        self.repo = repo
+
+    def execute(self, sql, params=()):
+        self.repo.execute(sql, params).close()
+
+
+def raise_offline_alerts(repo, user_id, now=None, push=False):
+    """Create one alert per outage for each silent device on the owner's plots; return their ids.
 
     A device counts as connected to a plot once it has sent a reading there. The
-    server receipt time is used, because a device clock cannot be trusted. No push
-    is queued: this runs while the owner is already reading the alert list.
+    server receipt time is used, because a device clock cannot be trusted. The
+    alert list calls this without push (the owner is already reading it); the
+    push worker's sweep calls it with push for outages younger than a day.
     """
     now = now or datetime.now(timezone.utc)
+    created = []
     devices = repo.all(_PLOT_DEVICES, (user_id, user_id))
     for device in devices:
         last = repo.one('''SELECT created_at FROM esp32_telemetry_readings
@@ -220,17 +244,29 @@ def raise_offline_alerts(repo, user_id, now=None):
         if repo.one(_ALERT_SINCE, (device['field_id'], source_key, seen.replace(tzinfo=None))):
             continue
         name = device['device_name'] or device['device_uid']
-        repo.execute(_INSERT_OFFLINE,
-                     (device['field_id'], _offline_message(name, device['field_name'], seen), source_key))
-    _raise_former_plot_alerts(repo, user_id, {(d['device_uid'].upper(), d['plot_id']) for d in devices}, now)
+        message = _offline_message(name, device['field_name'], seen)
+        created.append(_add_offline_alert(repo, device['field_id'], device['owner'], message, source_key,
+                                          push and (now - seen).total_seconds() <= OFFLINE_PUSH_WITHIN_SECONDS))
+    current = {(d['device_uid'].upper(), d['plot_id']) for d in devices}
+    return created + _raise_former_plot_alerts(repo, user_id, current, now, push)
 
 
-def _raise_former_plot_alerts(repo, user_id, current, now):
+def _add_offline_alert(repo, field_id, owner, message, source_key, push):
+    cursor = repo.execute(_INSERT_OFFLINE, (field_id, message, source_key))
+    alert_id = cursor.lastrowid
+    cursor.close()
+    if push:
+        enqueue(_RepositoryCursor(repo), owner, alert_id, 'Thiết bị IoT mất kết nối', message)
+    return alert_id
+
+
+def _raise_former_plot_alerts(repo, user_id, current, now, push):
     """A plot a device was moved away from stops hearing from it, so it gets the same outage alert.
 
     The device is no longer bound to that plot, so the loop over bound devices never sees it. Only plots
     that heard from the device within FORMER_WINDOW_HOURS are checked, once per outage (one alert per last reading).
     """
+    created = []
     for former in repo.all(_FORMER_PLOT_DEVICES, (user_id,)):
         if (former['device_uid'].upper(), former['plot_id']) in current:
             continue
@@ -245,4 +281,15 @@ def _raise_former_plot_alerts(repo, user_id, current, now):
                                            (SELECT device_name FROM iot_devices WHERE device_uid=%s LIMIT 1)) name''',
                        (former['device_uid'], former['device_uid']))
         name = (row and row['name']) or former['device_uid']
-        repo.execute(_INSERT_OFFLINE, (former['field_id'], _moved_message(name, former['field_name'], seen), source_key))
+        # The query only returns plots heard from within the last day, so every one of these is still news.
+        created.append(_add_offline_alert(repo, former['field_id'], former['owner'],
+                                          _moved_message(name, former['field_name'], seen), source_key, push))
+    return created
+
+
+def sweep_offline_alerts(config, now=None):
+    """Raise and push outage alerts for every owner; the push worker runs it each pass."""
+    from .repositories.mysql import mysql_repository
+    with mysql_repository(config) as repo:
+        owners = [row['id'] for row in repo.all(_DEVICE_OWNERS)]
+        return [alert for owner in owners for alert in raise_offline_alerts(repo, owner, now, push=True)]
