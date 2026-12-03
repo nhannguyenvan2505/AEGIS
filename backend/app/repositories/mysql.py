@@ -156,6 +156,12 @@ class MySQLRepository:
             JOIN roles r ON r.role_id=u.role_id
             WHERE s.token_hash=%s AND s.expires_at>%s AND u.status='active' ''', (token_hash,now))
 
+    def user_profile(self, identifier):
+        return self.one('SELECT external_id id,email,full_name,phone FROM users WHERE external_id=%s', (identifier,))
+
+    def set_user_profile(self, identifier, full_name, phone):
+        self.execute('UPDATE users SET full_name=%s,phone=%s WHERE external_id=%s', (full_name, phone, identifier))
+
     def admin_users(self, size, offset):
         total = self.one('SELECT COUNT(*) n FROM users')['n']
         rows = self.all('''SELECT u.external_id id,u.email,r.role_name role,u.status FROM users u

@@ -356,3 +356,10 @@
 - Các file đã chỉnh sửa: Không sửa code (chỉ build; thư mục `android/` không được git theo dõi).
 - Kết quả kiểm tra: `BUILD SUCCESSFUL in 9m 31s`; cài `Success`; app mở được tới Trang chủ (chế độ chưa đăng nhập).
 - # Vấn đề còn tồn tại: Chưa đăng nhập để xem Thông báo trên bản release.
+
+## 2026-12-03 — Lưu hồ sơ nông dân trên máy chủ
+
+- Công việc: (Backend + Mobile, việc 10 trong bảng 17 việc) Thêm `GET`/`PUT /api/auth/profile` lưu họ tên và số điện thoại vào `users.full_name`/`users.phone` (MySQL có sẵn cột; SQLite thêm ở migration 12). Mobile đọc/lưu hồ sơ qua API khi đã đăng nhập, giữ bản sao trên máy để xem khi mất mạng; hồ sơ cũ chỉ có trên máy được gửi lên máy chủ một lần. Ảnh đại diện vẫn chỉ lưu trên điện thoại. Token bị từ chối thì đăng xuất như các màn khác.
+- Các file đã chỉnh sửa: `src/features/profile/{profileModel.ts,profileStorage.ts,ProfileContext.tsx,EditProfileScreen.tsx}`, `scripts/profile.test.mjs`, `../backend/app/{auth.py,migrations.py,repositories/sqlite.py,repositories/mysql.py}`, `../backend/checks/{test_profile.py (mới),test_mysql_core.py,test_farm_hierarchy.py,test_observability.py}`, `../backend/docs/API.md`, `../docs/API_REFERENCE.md` (sinh lại).
+- Kết quả kiểm tra: `profile.test.mjs` 9/9; toàn bộ `node --test` 68 test, 65 đạt, 3 test HTTP cần bộ chạy riêng và `backend/checks/mobile_http.py` 3/3 đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `eslint` thư mục hồ sơ sạch; Prettier đạt; `expo export --platform android` thành công. Backend: `test_profile.py` 2/2, `test_mysql_core` 45/45 (MySQL tạm).
+- # Vấn đề còn tồn tại: Chưa thử trên điện thoại. SQLite migration 12 bỏ qua số 11 vì nhánh `nvn/plot-deactivate` đã dùng; merge hai nhánh phải gộp tay tập version trong `test_farm_hierarchy.py`/`test_observability.py`. Web admin chưa cho sửa số điện thoại của nông dân.
