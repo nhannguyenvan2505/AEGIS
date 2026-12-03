@@ -605,7 +605,8 @@ class MySQLCoreTests(unittest.TestCase):
     def connected_device(self):
         """A device already seen by the account: its first-contact alert is removed, so a test sees only later ones."""
         plot,uid = self.new_device()
-        self.reading(uid,26.0,60.0)
+        # Values no test sends: an identical reading within the same second counts as a redelivery.
+        self.reading(uid,25.0,55.0)
         with repository(self.config) as repo:
             repo.execute("""DELETE a FROM alerts a JOIN farm_fields f ON f.field_id=a.field_id
                 WHERE f.external_id=%s AND a.alert_type='device_online'""",(plot,))
