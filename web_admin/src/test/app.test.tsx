@@ -77,7 +77,8 @@ describe('đăng nhập và phân quyền', () => {
       'GET /auth/me': () => reply({ success: true, user: ADMIN }),
       'GET /farms': () => { expired = true; return reply({ success: false, error: { code: 'unauthorized', message: 'hết hạn' } }, 401); },
     });
-    await waitFor(() => expect(expired).toBe(true));
+    // Trang Nông trại tải lazy; lần tải đầu trong cả bộ test có thể lâu hơn mặc định 1 giây.
+    await waitFor(() => expect(expired).toBe(true), { timeout: 5000 });
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
     expect(tokenStorage.get()).toBeNull();
   });
@@ -148,7 +149,7 @@ describe('tiện ích', () => {
     expect(parseJson('{hỏng')).toBeNull();
   });
   it('canAccess: admin vào được mọi trang', () => {
-    for (const p of ['/users', '/system/health', '/audit', '/dashboard', '/farms']) expect(canAccess(p, 'admin'), p).toBe(true);
+    for (const p of ['/users', '/audit', '/dashboard', '/farms']) expect(canAccess(p, 'admin'), p).toBe(true);
   });
   it('mọi mục menu đều có route tương ứng', () => {
     const paths = new Set<string>();

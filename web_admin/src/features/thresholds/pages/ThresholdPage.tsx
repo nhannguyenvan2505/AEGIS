@@ -16,15 +16,21 @@ interface Threshold {
   updated_at: string; farm_id: string | null; farm_name: string | null; plot_id: string | null; plot_name: string | null;
 }
 const METRICS = ['temperature', 'humidity', 'soil_moisture', 'soil_ph', 'risk_probability', 'confidence'];
+const METRIC_LABEL: Record<string, string> = {
+  temperature: 'Nhiệt độ (°C)', humidity: 'Độ ẩm không khí (%)', soil_moisture: 'Độ ẩm đất (%) (mẫu)', soil_ph: 'Độ pH đất (mẫu)',
+  risk_probability: 'Xác suất rủi ro bệnh (AI)', confidence: 'Độ tin cậy chẩn đoán (AI)',
+};
+const SEVERITY_OPTIONS = [['info', 'Thông tin'], ['warning', 'Cảnh báo'], ['high', 'Cao'], ['critical', 'Nghiêm trọng']].map(([value, label]) => ({ value, label }));
+const metricText = (m: string) => METRIC_LABEL[m] ?? m;
 const OPS = [['gt', '>'], ['gte', '≥'], ['lt', '<'], ['lte', '≤'], ['between', 'trong khoảng']];
 const opText = (t: Threshold) => (t.operator === 'between' ? `${t.threshold_value} – ${t.threshold_value_2}` : `${OPS.find(([k]) => k === t.operator)?.[1]} ${t.threshold_value}`);
 
 const FIELDS: FieldDef[] = [
-  { name: 'metric', label: 'Chỉ số', type: 'select', required: true, options: METRICS.map((v) => ({ value: v, label: v })) },
+  { name: 'metric', label: 'Chỉ số', type: 'select', required: true, options: METRICS.map((v) => ({ value: v, label: metricText(v) })) },
   { name: 'operator', label: 'Toán tử', type: 'select', required: true, options: OPS.map(([value, label]) => ({ value, label })) },
   { name: 'threshold_value', label: 'Giá trị', type: 'number', required: true },
   { name: 'threshold_value_2', label: 'Giá trị 2 (chỉ khi chọn "trong khoảng")', type: 'number' },
-  { name: 'severity', label: 'Mức độ', type: 'select', required: true, options: ['info', 'warning', 'high', 'critical'].map((v) => ({ value: v, label: v })) },
+  { name: 'severity', label: 'Mức độ', type: 'select', required: true, options: SEVERITY_OPTIONS },
   { name: 'farm_id', label: 'ID nông trại (để trống = toàn hệ thống)' }, { name: 'plot_id', label: 'ID ruộng (ưu tiên hơn nông trại)' },
   { name: 'is_active', label: 'Đang bật', type: 'checkbox' },
 ];
@@ -62,10 +68,10 @@ export default function ThresholdPage() {
       <PageHeader title="Ngưỡng cảnh báo" subtitle="Điều kiện sinh cảnh báo cho toàn hệ thống, nông trại hoặc ruộng"
         actions={can('admin') && <button className="btn" onClick={() => setEditing('new')}>Thêm ngưỡng</button>} />
       <Card>
-        <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'metric', label: 'Chỉ số', type: 'select', options: METRICS.map((v) => ({ value: v, label: v })) }]} />
+        <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'metric', label: 'Chỉ số', type: 'select', options: METRICS.map((v) => ({ value: v, label: metricText(v) })) }]} />
         <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} rowKey={(t) => t.id}
           columns={[
-            { header: 'Chỉ số', cell: (t) => <strong>{t.metric}</strong> }, { header: 'Điều kiện', cell: (t) => opText(t) }, { header: 'Mức độ', cell: (t) => <SeverityBadge value={t.severity} /> },
+            { header: 'Chỉ số', cell: (t) => <strong>{metricText(t.metric)}</strong> }, { header: 'Điều kiện', cell: (t) => opText(t) }, { header: 'Mức độ', cell: (t) => <SeverityBadge value={t.severity} /> },
             { header: 'Phạm vi', cell: (t) => t.plot_name ?? t.farm_name ?? 'Toàn hệ thống' }, { header: 'Trạng thái', cell: (t) => <ActiveBadge value={t.is_active} /> },
             { header: 'Cập nhật', cell: (t) => formatDateTime(t.updated_at) },
             { header: '', cell: (t) => can('admin') && <div className="row"><button className="btn secondary small" onClick={() => setEditing(t)}>Sửa</button><button className="btn danger small" onClick={() => setDeleting(t)}>Xóa</button></div> },
@@ -76,7 +82,7 @@ export default function ThresholdPage() {
         <FormDialog open title={editing === 'new' ? 'Thêm ngưỡng' : 'Sửa ngưỡng'} fields={FIELDS} initial={initial(editing)} onClose={() => setEditing(null)} onSubmit={save}
           submitLabel="Lưu" extraAction={{ label: 'Chạy thử', run: dryRun }} />
       )}
-      {deleting && <ConfirmDialog open danger confirmLabel="Xóa" title="Xóa ngưỡng" message={`Xóa ngưỡng ${deleting.metric} ${opText(deleting)}?`} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting.id)} />}
+      {deleting && <ConfirmDialog open danger confirmLabel="Xóa" title="Xóa ngưỡng" message={`Xóa ngưỡng ${metricText(deleting.metric)}${opText(deleting)}?`} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting.id)} />}
     </>
   );
 }

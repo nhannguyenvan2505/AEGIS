@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import {
   Image,
@@ -55,7 +55,14 @@ function DashboardHome() {
   const { fontScale, width } = useWindowDimensions();
   const single = fontScale > 1.8 || width < 300;
   const { readings, forecast: outlook, refresh: refreshIot, liveIot } = usePlotIot(plot?.id);
-  const date = new Date();
+  // Đồng hồ tự chạy: trạng thái Trực tuyến/Ngoại tuyến phải tự chuyển khi quá ngưỡng, kể cả khi ruộng không còn nhận số đo mới
+  // (nếu chỉ tính khi vẽ lại màn hình thì nhãn sẽ đứng yên ở "Trực tuyến").
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  const date = new Date(nowMs);
   const day = date.toLocaleDateString('vi-VN', { weekday: 'long' });
   const shortDate = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
   const measured = readings.observedAt ? new Date(readings.observedAt) : null;

@@ -13,6 +13,15 @@ export const RoleBadge = ({ value }: { value: string }) => <Badge tone={value ==
 const DEVICE: Record<string, [string, Tone]> = { online: ['Online', ''], offline: ['Offline', 'danger'], maintenance: ['Bảo trì', 'warn'], inactive: ['Ngừng', 'neutral'] };
 export const DeviceStatusBadge = ({ value }: { value: string }) => <Badge tone={DEVICE[value]?.[1]}>{DEVICE[value]?.[0] ?? value}</Badge>;
 
+const CONNECTION: Record<string, [string, Tone]> = { online: ['Online', ''], offline: ['Offline', 'danger'], unassigned: ['Chưa gán ruộng', 'neutral'] };
+/** Trạng thái kết nối suy ra từ tín hiệu thực tế; `lifecycle` (bảo trì/ngừng do admin đặt) hiện thêm một nhãn riêng. */
+export const ConnectionBadge = ({ value, lifecycle }: { value: string; lifecycle?: string }) => (
+  <>
+    <Badge tone={CONNECTION[value]?.[1]}>{CONNECTION[value]?.[0] ?? value}</Badge>
+    {(lifecycle === 'maintenance' || lifecycle === 'inactive') && <> <Badge tone={DEVICE[lifecycle][1]}>{DEVICE[lifecycle][0]}</Badge></>}
+  </>
+);
+
 const SEVERITY: Record<string, [string, Tone]> = { info: ['Thông tin', 'info'], warning: ['Cảnh báo', 'warn'], high: ['Cao', 'danger'], critical: ['Nghiêm trọng', 'danger'] };
 export const SeverityBadge = ({ value }: { value: string }) => <Badge tone={SEVERITY[value]?.[1]}>{SEVERITY[value]?.[0] ?? value}</Badge>;
 
@@ -28,6 +37,8 @@ export const SourceTag = ({ source }: { source: string }) => <Badge tone={source
 export const DISEASE_LABEL: Record<string, string> = { rice_blast: 'Đạo ôn', brown_spot: 'Đốm nâu', sheath_blight: 'Khô vằn' };
 export const DiseaseBadge = ({ value }: { value: string }) => <Badge tone="danger">{DISEASE_LABEL[value] ?? value}</Badge>;
 
-export const SENSOR_LABEL: Record<string, string> = { temperature: 'Nhiệt độ', humidity: 'Độ ẩm không khí', soil_ph: 'pH đất', rainfall: 'Lượng mưa' };
+export const SENSOR_LABEL: Record<string, string> = {
+  air_climate: 'Nhiệt độ & độ ẩm không khí', temperature: 'Nhiệt độ', humidity: 'Độ ẩm không khí', soil_ph: 'pH đất', rainfall: 'Lượng mưa',
+};
 export const SENSOR_OPTIONS = Object.entries(SENSOR_LABEL).map(([value, label]) => ({ value, label }));
 export const SensorTag = ({ value }: { value: string | null }) => value ? <Badge tone="info">{SENSOR_LABEL[value] ?? value}</Badge> : <Badge tone="neutral">Chưa phân loại</Badge>;

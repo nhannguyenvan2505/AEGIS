@@ -34,14 +34,25 @@ _INSERT_OFFLINE = '''INSERT INTO alerts(field_id,alert_type,severity,title,messa
     VALUES (%s,'device_offline','warning','Thiết bị IoT mất kết nối',%s,UTC_TIMESTAMP(),%s)'''
 _ALERT_SINCE = '''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
     AND generated_at>=%s LIMIT 1 FOR UPDATE'''
+# Plots that heard from a device recently but are no longer bound to it (the device was moved away).
+FORMER_WINDOW_HOURS = 24
+_FORMER_PLOT_DEVICES = f'''SELECT r.device_uid, f.field_id, f.field_name, f.external_id plot_id, f.user_id owner,
+        MAX(r.created_at) last_seen
+    FROM esp32_telemetry_readings r JOIN farm_fields f ON f.external_id=r.plot_id
+    JOIN users u ON u.user_id=f.user_id
+    WHERE u.external_id=%s AND r.created_at>=UTC_TIMESTAMP()-INTERVAL {FORMER_WINDOW_HOURS} HOUR
+    GROUP BY r.device_uid, f.field_id, f.field_name, f.external_id, f.user_id'''
 COOLDOWN_SECONDS = 6 * 3600
 # An outage older than this when first noticed is listed but not pushed: it is history, not news.
 OFFLINE_PUSH_WITHIN_SECONDS = 24 * 3600
-# Owners with at least one device that can report readings, as in _PLOT_DEVICES.
-_DEVICE_OWNERS = '''SELECT DISTINCT u.external_id id FROM users u JOIN farm_fields f ON f.user_id=u.user_id
+# Owners with at least one device that can report readings, as in _PLOT_DEVICES, or with a plot heard from
+# recently, so an owner whose devices were all moved away is still swept.
+_DEVICE_OWNERS = f'''SELECT DISTINCT u.external_id id FROM users u JOIN farm_fields f ON f.user_id=u.user_id
     WHERE EXISTS (SELECT 1 FROM esp32_device_bindings b WHERE b.plot_id=f.external_id)
        OR EXISTS (SELECT 1 FROM iot_devices d WHERE d.field_id=f.field_id AND d.source<>'mock'
-                  AND d.status NOT IN ('inactive','maintenance'))'''
+                  AND d.status NOT IN ('inactive','maintenance'))
+       OR EXISTS (SELECT 1 FROM esp32_telemetry_readings r WHERE r.plot_id=f.external_id
+                  AND r.created_at>=UTC_TIMESTAMP()-INTERVAL {FORMER_WINDOW_HOURS} HOUR)'''
 CLOCK_SKEW_SECONDS = 300
 THRESHOLD_METRICS = {'temperature': ('Nhiệt độ', '°C'), 'humidity': ('Độ ẩm không khí', '%')}
 THRESHOLD_TEXT = {'gt': '> {a}', 'gte': '>= {a}', 'lt': '< {a}', 'lte': '<= {a}', 'between': 'trong {a} đến {b}'}
@@ -96,31 +107,45 @@ def _offline_message(name, field_name, seen):
             'Kiểm tra nguồn điện và mạng của thiết bị.')
 
 
-def raise_reconnect_alerts(cur, *, plot_id, device_id, device_uid, reading_id, received_at):
-    """List that a device is back when this reading ends a silent period.
+def _moved_message(name, field_name, seen):
+    return (f"{name} không còn gửi số đo cho ruộng {field_name} từ {_local_time(seen)}. "
+            'Thiết bị có thể đã được chuyển sang ruộng khác hoặc mất kết nối.')
 
-    Server receipt times are compared, because a device clock cannot be trusted.
-    The outage itself is added too when nobody opened the alert list during it.
-    No push is queued.
+
+def raise_reconnect_alerts(cur, *, plot_id, device_id, device_uid, reading_id, received_at):
+    """List that a device is connected, per account rather than per plot.
+
+    An alert is raised when this reading (a) is the first this account ever received from the device,
+    including a first run, or (b) ends a silent period of the device on any plot, so moving a device
+    between plots does not hide its return. Server receipt times are compared, because a device clock
+    cannot be trusted. When the silent period was on this same plot and nobody opened the alert list
+    during it, the outage is added too. No push is queued.
     """
     if not plot_id:
         return
-    cur.execute('''SELECT created_at FROM esp32_telemetry_readings
-                   WHERE device_uid=%s AND plot_id=%s AND reading_id<%s ORDER BY reading_id DESC LIMIT 1''',
-                (device_uid, plot_id, reading_id))
-    previous = cur.fetchone()
-    if previous is None:
-        return
-    seen = previous['created_at'].replace(tzinfo=timezone.utc)  # DATETIME(6), stored as naive UTC
-    back = datetime.fromisoformat(received_at)
-    if (back - seen).total_seconds() <= OFFLINE_AFTER_SECONDS:
-        return
     # The field row lock serializes concurrent readings of one plot.
-    cur.execute('SELECT field_id, field_name FROM farm_fields WHERE external_id=%s FOR UPDATE', (plot_id,))
+    cur.execute('SELECT field_id, field_name, user_id FROM farm_fields WHERE external_id=%s FOR UPDATE', (plot_id,))
     field = cur.fetchone()
     if field is None:
         return
-    since = seen.replace(tzinfo=None)
+    cur.execute('''SELECT created_at, plot_id FROM esp32_telemetry_readings
+                   WHERE device_uid=%s AND reading_id<%s ORDER BY reading_id DESC LIMIT 1''',
+                (device_uid, reading_id))
+    previous = cur.fetchone()
+    back = datetime.fromisoformat(received_at)
+    seen, silent = None, False
+    if previous is not None:
+        seen = previous['created_at'].replace(tzinfo=timezone.utc)  # DATETIME(6), stored as naive UTC
+        silent = (back - seen).total_seconds() > OFFLINE_AFTER_SECONDS
+    # Readings stamped to none of this owner's plots (sent before binding) do not count as seen by the account.
+    cur.execute('''SELECT 1 x FROM esp32_telemetry_readings r JOIN farm_fields p ON p.external_id=r.plot_id
+                   WHERE r.device_uid=%s AND r.reading_id<%s AND p.user_id=%s LIMIT 1''',
+                (device_uid, reading_id, field['user_id']))
+    first_for_account = cur.fetchone() is None
+    if not (silent or first_for_account):
+        return
+    # First contact looks back to the beginning so any earlier report of it blocks a duplicate.
+    since = datetime(1970, 1, 2) if first_for_account else seen.replace(tzinfo=None)
     online_key = _source_key('online', device_uid)
     # A redelivered packet must not report the same return twice.
     cur.execute(_ALERT_SINCE, (field['field_id'], online_key, since))
@@ -131,15 +156,21 @@ def raise_reconnect_alerts(cur, *, plot_id, device_id, device_uid, reading_id, r
                        (SELECT device_name FROM iot_devices WHERE device_id=%s)) name''',
                 (device_uid, device_id))
     name = cur.fetchone()['name'] or device_uid
-    offline_key = _source_key('offline', device_uid)
-    cur.execute(_ALERT_SINCE, (field['field_id'], offline_key, since))
-    if not cur.fetchone():
-        cur.execute(_INSERT_OFFLINE,
-                    (field['field_id'], _offline_message(name, field['field_name'], seen), offline_key))
-    message = f"{name} tại ruộng {field['field_name']} đã gửi số đo trở lại lúc {_local_time(back)}."
+    if silent and previous['plot_id'] == plot_id:
+        offline_key = _source_key('offline', device_uid)
+        cur.execute(_ALERT_SINCE, (field['field_id'], offline_key, seen.replace(tzinfo=None)))
+        if not cur.fetchone():
+            cur.execute(_INSERT_OFFLINE,
+                        (field['field_id'], _offline_message(name, field['field_name'], seen), offline_key))
+    if first_for_account:
+        title = 'Thiết bị IoT đã kết nối'
+        message = f"{name} đã kết nối và gửi số đo đầu tiên cho ruộng {field['field_name']} lúc {_local_time(back)}."
+    else:
+        title = 'Thiết bị IoT đã kết nối lại'
+        message = f"{name} tại ruộng {field['field_name']} đã gửi số đo trở lại lúc {_local_time(back)}."
     cur.execute('''INSERT INTO alerts(field_id,device_id,alert_type,severity,title,message,generated_at,source_key)
-                   VALUES (%s,%s,'device_online','info','Thiết bị IoT đã kết nối lại',%s,UTC_TIMESTAMP(),%s)''',
-                (field['field_id'], device_id, message, online_key))
+                   VALUES (%s,%s,'device_online','info',%s,%s,UTC_TIMESTAMP(),%s)''',
+                (field['field_id'], device_id, title, message, online_key))
 
 
 def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
@@ -196,7 +227,8 @@ def raise_offline_alerts(repo, user_id, now=None, push=False):
     """
     now = now or datetime.now(timezone.utc)
     created = []
-    for device in repo.all(_PLOT_DEVICES, (user_id, user_id)):
+    devices = repo.all(_PLOT_DEVICES, (user_id, user_id))
+    for device in devices:
         last = repo.one('''SELECT created_at FROM esp32_telemetry_readings
                            WHERE device_uid=%s AND plot_id=%s ORDER BY reading_id DESC LIMIT 1''',
                         (device['device_uid'], device['plot_id']))
@@ -213,11 +245,45 @@ def raise_offline_alerts(repo, user_id, now=None, push=False):
             continue
         name = device['device_name'] or device['device_uid']
         message = _offline_message(name, device['field_name'], seen)
-        cursor = repo.execute(_INSERT_OFFLINE, (device['field_id'], message, source_key))
-        created.append(cursor.lastrowid)
-        cursor.close()
-        if push and (now - seen).total_seconds() <= OFFLINE_PUSH_WITHIN_SECONDS:
-            enqueue(_RepositoryCursor(repo), device['owner'], created[-1], 'Thiết bị IoT mất kết nối', message)
+        created.append(_add_offline_alert(repo, device['field_id'], device['owner'], message, source_key,
+                                          push and (now - seen).total_seconds() <= OFFLINE_PUSH_WITHIN_SECONDS))
+    current = {(d['device_uid'].upper(), d['plot_id']) for d in devices}
+    return created + _raise_former_plot_alerts(repo, user_id, current, now, push)
+
+
+def _add_offline_alert(repo, field_id, owner, message, source_key, push):
+    cursor = repo.execute(_INSERT_OFFLINE, (field_id, message, source_key))
+    alert_id = cursor.lastrowid
+    cursor.close()
+    if push:
+        enqueue(_RepositoryCursor(repo), owner, alert_id, 'Thiết bị IoT mất kết nối', message)
+    return alert_id
+
+
+def _raise_former_plot_alerts(repo, user_id, current, now, push):
+    """A plot a device was moved away from stops hearing from it, so it gets the same outage alert.
+
+    The device is no longer bound to that plot, so the loop over bound devices never sees it. Only plots
+    that heard from the device within FORMER_WINDOW_HOURS are checked, once per outage (one alert per last reading).
+    """
+    created = []
+    for former in repo.all(_FORMER_PLOT_DEVICES, (user_id,)):
+        if (former['device_uid'].upper(), former['plot_id']) in current:
+            continue
+        seen = former['last_seen'].replace(tzinfo=timezone.utc)  # DATETIME(6), stored as naive UTC
+        if (now - seen).total_seconds() <= OFFLINE_AFTER_SECONDS:
+            continue
+        source_key = _source_key('offline', former['device_uid'])
+        repo.one('SELECT field_id FROM farm_fields WHERE field_id=%s FOR UPDATE', (former['field_id'],))
+        if repo.one(_ALERT_SINCE, (former['field_id'], source_key, seen.replace(tzinfo=None))):
+            continue
+        row = repo.one('''SELECT COALESCE((SELECT device_name FROM esp32_device_bindings WHERE device_uid=%s),
+                                           (SELECT device_name FROM iot_devices WHERE device_uid=%s LIMIT 1)) name''',
+                       (former['device_uid'], former['device_uid']))
+        name = (row and row['name']) or former['device_uid']
+        # The query only returns plots heard from within the last day, so every one of these is still news.
+        created.append(_add_offline_alert(repo, former['field_id'], former['owner'],
+                                          _moved_message(name, former['field_name'], seen), source_key, push))
     return created
 
 

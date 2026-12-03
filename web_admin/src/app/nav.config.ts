@@ -28,15 +28,13 @@ export const NAV: NavGroup[] = [
   {
     title: 'Hệ thống',
     items: [
-      { label: 'Sức khỏe', to: '/system/health', roles: ['admin'], icon: 'pulse' },
-      { label: 'Cấu hình', to: '/system/settings', roles: ['admin'], icon: 'settings' },
       { label: 'Nhật ký', to: '/audit', roles: ['admin'], icon: 'scroll' },
     ],
   },
 ];
 
 /** Route chỉ-admin không nằm hết trong menu (trang chi tiết), nên liệt kê theo tiền tố. */
-const ADMIN_ONLY_PREFIXES = ['/users', '/system', '/audit'];
+const ADMIN_ONLY_PREFIXES = ['/users', '/audit'];
 
 /** Vai trò này có được vào đường dẫn này không (dùng để quyết định quay lại trang cũ sau khi đăng nhập). */
 export function canAccess(path: string, role: Role): boolean {

@@ -50,7 +50,7 @@ export const navigation = StyleSheet.create({
     "borderTopRightRadius": 14,
     "borderBottomRightRadius": 14,
     "borderBottomLeftRadius": 14,
-    "backgroundColor": "#eaf6ef",
+    "backgroundColor": "transparent",
     "alignItems": "center",
     "justifyContent": "center"
   },
@@ -61,7 +61,7 @@ export const navigation = StyleSheet.create({
     "borderTopRightRadius": 22,
     "borderBottomRightRadius": 22,
     "borderBottomLeftRadius": 22,
-    "backgroundColor": "#eaf6ef",
+    "backgroundColor": "transparent",
     "alignItems": "center",
     "justifyContent": "center"
   },

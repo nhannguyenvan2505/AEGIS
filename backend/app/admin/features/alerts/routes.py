@@ -28,20 +28,3 @@ def set_status(alert_id):
     repo.set_alert_status(alert_id, status)
     audit('alert.status', 'alert', alert_id, {'from': current, 'to': status})
     return ok()
-
-
-@bp.get('/notifications')
-@require_role()
-def list_notifications():
-    items, page, size, total = repo.list_notifications(request.args.get('delivery_status'))
-    return ok(items=items, page=page, page_size=size, total=total)
-
-
-@bp.post('/notifications/<int:notification_id>/resend')
-@require_role('admin')
-def resend(notification_id):
-    """Đặt lại về pending; việc gửi thật do tiến trình đẩy thông báo xử lý (chưa có trong repo)."""
-    if not repo.requeue_failed(notification_id):
-        raise ApiError('not_resendable', 'Chỉ gửi lại được thông báo ở trạng thái failed.', 409)
-    audit('notification.resend', 'notification', notification_id)
-    return ok()

@@ -15,6 +15,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from .auth import require_auth
 from .farm import FarmError, body, owned
 from .iot_alerts import raise_reading_alerts, raise_reconnect_alerts
+from .iot_sensor_readings import is_sensor_payload, save_sensor_reading
 from .mqtt_settings import identify_device, load_mqtt_settings, secure_client
 from .mqtt_status import read_status
 from .repositories import repository
@@ -633,7 +634,8 @@ class MqttTelemetryService:
     def _on_message(self, client, userdata, msg):
         try:
             payload = identify_device(self.settings.topic, msg.topic, json.loads(msg.payload.decode('utf-8')))
-            saved = save_esp32_reading(self.config, payload, topic=msg.topic, source='esp32_mqtt')
+            save = save_sensor_reading if is_sensor_payload(payload) else save_esp32_reading
+            saved = save(self.config, payload, topic=msg.topic, source='esp32_mqtt')
             with self._lock:
                 self._received_count += 1
                 self._last_message_at = saved['observed_at']

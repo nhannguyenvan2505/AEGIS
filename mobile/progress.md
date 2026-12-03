@@ -357,6 +357,24 @@
 - Kết quả kiểm tra: `BUILD SUCCESSFUL in 9m 31s`; cài `Success`; app mở được tới Trang chủ (chế độ chưa đăng nhập).
 - # Vấn đề còn tồn tại: Chưa đăng nhập để xem Thông báo trên bản release.
 
+## 2026-12-02 — Mục "Từ quản trị viên" trong màn Thông báo
+- Công việc: màn Thông báo hiện thêm mục thông báo do admin gửi (dữ liệu thật từ `GET /api/notifications`): tải/rỗng/lỗi + thử lại, chạm để mở rộng và tự đánh dấu đã đọc (`POST /api/notifications/<id>/read`), nút "Đọc tất cả" (`POST /read-all`). Không có dữ liệu mẫu cho mục này. Không có push trên thiết bị.
+- File: `src/features/forecast-notifications/adminClient.ts` (mới), `AdminMessages.tsx` (mới), `ForecastNotificationsScreen.tsx` (gắn component).
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục này 0 lỗi, 1 cảnh báo có sẵn (useMemo). Chưa chạy trên thiết bị/emulator.
+- # Vấn đề còn tồn tại: cần backend mới chạy (đã có route) và khởi động lại; chưa có push đẩy lên máy (Giai đoạn D).
+
+## 2026-12-02 — Gộp thông báo quản trị vào danh sách "Mới nhất"
+- Công việc: thông báo do admin gửi không còn là mục riêng phía trên; nằm chung danh sách với cảnh báo, xếp theo thời gian mới nhất, dùng chung tab Tất cả / Chưa đọc, lọc ngày và "Đọc tất cả". Thẻ quản trị nổi bật hơn (nền xanh nhạt, viền trái đậm, icon chuông nền xanh, nhãn "QUẢN TRỊ VIÊN" + loại). Chấm chưa đọc ở thanh dưới tính cả thông báo quản trị chưa đọc.
+- File: `AdminNoticeCard.tsx`, `useAdminMessages.ts` (mới); `ForecastNotificationsScreen.tsx`, `useUnreadAlerts.ts` (sửa); `AdminMessages.tsx` (xoá).
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục này sạch. Chưa kiểm tra lại trên máy ảo sau khi sửa.
+- # Vấn đề còn tồn tại: chưa có phân trang (tải 50 thông báo quản trị gần nhất).
+
+## 2026-12-02 — Cố định hai tab thông báo, bỏ nền nút trên header
+- Công việc: hai nút "Tất cả" / "Chưa đọc" của màn Thông báo cố định dưới header (ngoài ScrollView), nền mờ nhẹ (trắng 70%, nút chọn xanh đen 90%). Các nút thao tác trên header (`appHeaderBack`, `appHeaderIconButton`) bỏ nền, chỉ còn biểu tượng; nút avatar giữ nguyên. Nút lịch sử quét ở màn Quét dùng chung style nên cũng bỏ nền.
+- File: `ForecastNotificationsScreen.tsx`, `src/styles/_navigation.scss`, `src/styles/generated/navigation.ts` (chạy `npm run styles`).
+- Kiểm tra: xem trên LDPlayer (Expo Go) sau khi khởi động lại; `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục thông báo sạch.
+- # Vấn đề còn tồn tại: chấm đỏ báo lọc ngày vẫn có viền trắng, chưa chụp khi đang lọc ngày.
+
 ## 2026-12-03 00:21 — Báo cáo ruộng lấy dữ liệu thật từ máy chủ (FAR-14)
 
 - Công việc: Thêm API chỉ đọc `GET /api/farm/plots/{id}/report` (không đổi database; Backend đã được đồng ý) và nối màn hình Báo cáo, bản xem trước, PDF vào API đó; bỏ dữ liệu minh họa, pH đất, lượng mưa. Ảnh chẩn đoán ghi rõ là tính cả tài khoản; độ ướt lá và dự báo nguy cơ ghi chưa có dữ liệu. Chưa đăng nhập thì hiện lời mời đăng nhập.
@@ -406,9 +424,28 @@
 - Kết quả kiểm tra: `profile.test.mjs` 9/9; toàn bộ `node --test` 68 test, 65 đạt, 3 test HTTP cần bộ chạy riêng và `backend/checks/mobile_http.py` 3/3 đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `eslint` thư mục hồ sơ sạch; Prettier đạt; `expo export --platform android` thành công. Backend: `test_profile.py` 2/2, `test_mysql_core` 45/45 (MySQL tạm).
 - # Vấn đề còn tồn tại: Chưa thử trên điện thoại. SQLite migration 12 bỏ qua số 11 vì nhánh `nvn/plot-deactivate` đã dùng; merge hai nhánh phải gộp tay tập version trong `test_farm_hierarchy.py`/`test_observability.py`. Web admin chưa cho sửa số điện thoại của nông dân.
 
+## 2026-12-02 — Thông báo IoT không dẫn tới trang chi tiết dự báo
+- Công việc: chạm vào thông báo IoT (`device_online`, `device_offline`) chỉ đánh dấu đã đọc, không mở trang chi tiết dự báo của ruộng nữa. Các thông báo khác (môi trường, bệnh, rủi ro cao) giữ nguyên hành vi mở dự báo.
+- File: `src/features/forecast-notifications/ForecastNotificationsScreen.tsx` (hàm `openAlert`).
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục này sạch. Chưa chạm thử trên máy ảo.
+- # Vấn đề còn tồn tại: không.
+
+## 2026-12-02 — Trang chủ tự chuyển sang Ngoại tuyến khi ruộng không còn nhận số đo
+- Công việc: nhãn "Trực tuyến/Ngoại tuyến" ở Trang chủ trước đây tính bằng `new Date()` lúc vẽ màn hình, nên khi ruộng không còn nhận số đo mới (ví dụ thiết bị đã chuyển sang ruộng khác) màn hình không vẽ lại và nhãn đứng yên ở "Trực tuyến". Nay có đồng hồ tự chạy mỗi 15 giây nên quá ngưỡng 5 phút sẽ tự chuyển sang Ngoại tuyến.
+- File: `src/features/dashboard/DashboardScreen.tsx`.
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục dashboard sạch. Đã xem trên LDPlayer: tam2 hiện "Ngoại tuyến · 15:59" sau khi mở lại app. Chưa quan sát lúc tự chuyển từ Trực tuyến sang Ngoại tuyến mà không tải lại.
+- # Vấn đề còn tồn tại: số đo cũ và banner "Cảnh báo sớm" vẫn hiện khi ruộng ngoại tuyến (chưa chỉnh, chờ quyết định).
+
 ## 2026-12-03 — Thông báo đẩy trên mobile và push khi thiết bị mất kết nối (việc 6, 7)
 
 - Công việc: Cài `expo-notifications`, `expo-device` (`npx expo install`, người dùng cho phép). App xin quyền và gửi Expo push token lên `POST /api/notifications/push-tokens` sau khi đăng nhập, gỡ bằng `DELETE` trước khi đăng xuất (token của đúng phiên đã đăng ký), chạm thông báo có `alert_id` thì mở màn Thông báo; Android dùng kênh `default` mức HIGH. Bỏ qua đăng ký khi chạy máy ảo, Expo Go Android, hoặc chưa có `projectId` của Expo. Backend (người dùng yêu cầu việc 7): mỗi lượt `deliver_push.py` quét thiết bị im lặng, ghi `device_offline` và xếp push "Thiết bị IoT mất kết nối" nếu đợt im lặng chưa quá 24 giờ; không đổi database.
 - Các file đã chỉnh sửa: `package.json`, `package-lock.json`, `app.json` (plugin `expo-notifications`), `src/features/push/{pushModel.ts,pushClient.ts,PushNotifications.tsx}` (mới), `src/app/_layout.tsx`, `src/state/AuthContext.tsx`, `scripts/push.test.mjs` (mới), `../backend/app/iot_alerts.py`, `../backend/database/deliver_push.py`, `../backend/checks/test_mysql_core.py`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`.
 - Kết quả kiểm tra: `push.test.mjs` 6/6; `node --test scripts/*.test.mjs` 75/78, 3 test HTTP cần `backend/checks/mobile_http.py` như trước; `eslint` và `prettier --check` phần sửa đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `expo export --platform android --clear` thành công. Backend: `test_mysql_core` 47/47 trên MySQL tạm (gồm `test_push_worker_sweep_pushes_a_fresh_outage_once` mới); toàn bộ test SQLite 444 test, OK (209 skipped).
 - # Vấn đề còn tồn tại: Chưa có `projectId` (chưa chạy `eas init`) và chưa có credential FCM, nên app hiện chưa đăng ký push trên máy thật nào. Chưa thử trên điện thoại, chưa nhận được push thật. Expo Go trên Android không nhận push từ xa; cần development build. Thiết bị im lặng bị phát hiện trễ tối đa một chu kỳ `--poll` và chỉ khi tiến trình gửi push đang chạy.
+
+## 2026-12-03 — Gộp develop vào nhánh thiết kế lại trang IoT
+
+- Công việc: xử lý xung đột với phần push thiết bị mất kết nối. Cảnh báo cho ruộng mà thiết bị đã rời đi nay cũng gửi push (người dùng chọn); lượt quét push duyệt cả chủ ruộng chỉ còn ruộng vừa nhận số đo trong 24 giờ.
+- Các file đã chỉnh sửa: `../backend/app/iot_alerts.py`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`, `progress.md`.
+- Kết quả kiểm tra: chỉ kiểm tra cú pháp `iot_alerts.py`; chưa chạy test, lint, typecheck.
+- # Vấn đề còn tồn tại: chưa thử push cho cảnh báo rời ruộng.
