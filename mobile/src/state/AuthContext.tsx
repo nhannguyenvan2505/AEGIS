@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { ApiError, login, logout, me, register } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
+import { pushRegistry } from '../features/push/pushClient';
 import type { Session } from '../types/domain';
 
 type AuthState = {
@@ -67,6 +68,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function signOut() {
     const departing = currentSession.current;
     if (departing) {
+      // Release this device first, or it keeps receiving the departing account's alerts.
+      await pushRegistry.release(departing.access_token).catch(() => {});
       try {
         await logout(departing.access_token);
       } catch (err) {

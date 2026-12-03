@@ -29,7 +29,8 @@
       ],
       "expo-router",
       "expo-font",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-notifications"
     ]
   }
 }
