@@ -510,7 +510,7 @@ class MySQLCoreTests(unittest.TestCase):
         return self.client.post(f'/api/alerts/{alert_id}/acknowledge',headers=self.headers[owner])
 
     def test_owner_reads_filters_and_acknowledges_alerts(self):
-        plot,uid = self.new_device()
+        plot,uid = self.connected_device()
         second,_ = self.farmer_with_season(0)
         self.reading(uid,24.0,90.0)   # rice blast, high
         self.reading(uid,30.0,90.0)   # sheath blight, warning
@@ -602,6 +602,15 @@ class MySQLCoreTests(unittest.TestCase):
         bind_device_to_plot(self.config,uid,plot)
         return plot,uid
 
+    def connected_device(self):
+        """A device already seen by the account: its first-contact alert is removed, so a test sees only later ones."""
+        plot,uid = self.new_device()
+        self.reading(uid,26.0,60.0)
+        with repository(self.config) as repo:
+            repo.execute("""DELETE a FROM alerts a JOIN farm_fields f ON f.field_id=a.field_id
+                WHERE f.external_id=%s AND a.alert_type='device_online'""",(plot,))
+        return plot,uid
+
     def drain_push_queue(self):
         with repository(self.config) as repo:
             repo.execute("""UPDATE notifications SET delivery_status='failed' WHERE channel='push'
@@ -619,15 +628,19 @@ class MySQLCoreTests(unittest.TestCase):
             with repository(self.config) as repo:
                 repo.execute('''UPDATE esp32_telemetry_readings SET created_at=created_at-INTERVAL %s MINUTE
                     WHERE plot_id=%s''',(minutes,plot))
+                # Alerts age with the readings; the extra minute keeps them older than the last reading.
+                repo.execute('''UPDATE alerts a JOIN farm_fields f ON f.field_id=a.field_id
+                    SET a.generated_at=a.generated_at-INTERVAL %s MINUTE WHERE f.external_id=%s''',(minutes+1,plot))
+        # The first reading the account receives from a device is listed once.
         self.reading(uid,26.0,60.0)
         self.reading(uid,26.0,61.0)
-        self.assertEqual(kinds(),[])
+        self.assertEqual(kinds(),[('device_online','info')])
         # Nobody opened the list during the outage, so it is added with the return.
         silence(30)
         self.reading(uid,26.0,62.0)
-        self.assertEqual(kinds(),[('device_offline','warning'),('device_online','info')])
+        self.assertEqual(kinds(),[('device_online','info'),('device_offline','warning'),('device_online','info')])
         self.reading(uid,26.0,63.0)
-        self.assertEqual(len(kinds()),2)
+        self.assertEqual(len(kinds()),3)
         # An outage the list already reported is not added twice.
         with repository(self.config) as repo:
             repo.execute('''UPDATE alerts a JOIN farm_fields f ON f.field_id=a.field_id
@@ -636,7 +649,7 @@ class MySQLCoreTests(unittest.TestCase):
         listed = self.alerts(0,'?plot_id='+plot).json['items']
         self.assertEqual(listed[0]['alert_type'],'device_offline')
         self.reading(uid,26.0,64.0)
-        self.assertEqual([kind for kind,_ in kinds()][2:],['device_offline','device_online'])
+        self.assertEqual([kind for kind,_ in kinds()][3:],['device_offline','device_online'])
         self.assertEqual(len(self.push_rows()),0)
 
     def test_plot_report_reads_mysql_readings_alerts_and_diagnoses(self):
@@ -670,7 +683,7 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual(self.client.get(url,headers=self.headers[1]).status_code,404)
 
     def test_microclimate_alerts_follow_levels_and_cooldown(self):
-        plot,uid = self.new_device()
+        plot,uid = self.connected_device()
         self.reading(uid,26.0,60.0)   # safe
         self.reading(uid,24.0,90.0,observed_at=(datetime.now(timezone.utc)-timedelta(hours=7)).isoformat())
         self.assertEqual(self.alert_rows(plot),[])
@@ -696,7 +709,7 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual(len(self.alert_rows(plot)),5)
 
     def test_admin_thresholds_raise_their_own_alerts(self):
-        plot,uid = self.new_device()
+        plot,uid = self.connected_device()
         other = self.post('/plots',dict(name='Ruộng khác',location_text='x'),1).json['item']['id']
         admin = self.admin_session()
         def threshold(**data):
@@ -727,7 +740,7 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual([r['source_key'] for r in self.alert_rows(plot)][2:],['esp32:rice_blast',f'threshold:{wide}'])
 
     def test_concurrent_readings_raise_one_alert(self):
-        plot,uid = self.new_device()
+        plot,uid = self.connected_device()
         with ThreadPoolExecutor(max_workers=6) as pool:
             list(pool.map(lambda n: self.reading(uid,24.0,90.0+n/10),range(6)))
         self.assertEqual(len(self.alert_rows(plot)),1)
@@ -883,7 +896,7 @@ class MySQLCoreTests(unittest.TestCase):
                 path.write_bytes(b'earlier-test')
         admin = dict(self.mysql)
         record = backup(work/'backup',self.config['UPLOAD_DIR'],mysql=admin)
-        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,16))
+        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,20))
         target = 'aegis_test_'+uuid.uuid4().hex
         self.root_sql(f"CREATE DATABASE `{target}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; "
                       f"GRANT ALL ON `{target}`.* TO '{admin['user']}'@'{self.grant_host}';")
@@ -1020,6 +1033,10 @@ class MySQLCoreTests(unittest.TestCase):
                 '/api/admin/devices/':device['id'],'/api/admin/farms/':farm['items'][0]['id'],
                 '/api/admin/plots/':plot['id'],'/api/admin/seasons/':season['id'],
                 '/api/admin/users/':self.identifiers[1]}
+            with repository(self.config) as repo:
+                repo.execute("""INSERT INTO notifications(user_id,channel,title,message)
+                    SELECT user_id,'in_app','Smoke','Smoke' FROM users WHERE external_id=%s""",(self.identifiers[0],))
+                notification = repo.one('SELECT MAX(notification_id) id FROM notifications')['id']
             failures = []
             for rule in sorted(self.app.url_map.iter_rules(),key=str):
                 path = str(rule)
@@ -1029,7 +1046,10 @@ class MySQLCoreTests(unittest.TestCase):
                 for prefix,value in identifiers.items():
                     if path.startswith(prefix+'<identifier>'):
                         path = path.replace('<identifier>',str(value))
+                path = path.replace('<int:notification_id>',str(notification))
                 self.assertNotIn('<',path,'Add a fixture identifier for this route')
+                if path == '/api/admin/iot/hourly':
+                    path += '?plot_id='+plot['id']
                 if path == '/api/admin/models/compare':
                     continue
                 response = self.client.get(path,headers=headers)
@@ -1363,7 +1383,7 @@ class MySQLUpgradeTests(unittest.TestCase):
         config = dict(STORAGE_BACKEND='mysql',MYSQL=self.mysql)
         with self.connection() as connection, connection.cursor() as cursor:
             apply_schema(connection,through=6)
-            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15, 16\] are not applied'):
+            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20\] are not applied'):
                 check_schema(config)
             cursor.execute("ALTER TABLE iot_devices ADD COLUMN sensor_type "
                            "ENUM('temperature','humidity','soil_ph','rainfall') NULL, "
@@ -1378,7 +1398,7 @@ class MySQLUpgradeTests(unittest.TestCase):
                     '2026-11-20T01:02:03+00:00','2026-11-20T01:02:04+00:00')""",(plot,))
             cursor.execute("INSERT INTO esp32_device_bindings VALUES ('ESP32-LEGACY',%s,'Old',"
                            "'2026-11-20T01:00:00+00:00')",(plot,))
-            self.assertEqual(apply_schema(connection),[7,8,9,10,11,12,13,14,15,16])
+            self.assertEqual(apply_schema(connection),list(range(7,21)))
             self.assertEqual(apply_schema(connection),[])
             cursor.execute('SELECT disease_name, COUNT(*) FROM diseases GROUP BY disease_name')
             self.assertEqual(dict(cursor.fetchall()),{'rice_blast':1,'brown_spot':1,'sheath_blight':1})
