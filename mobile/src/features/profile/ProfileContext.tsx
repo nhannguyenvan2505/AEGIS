@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -10,12 +11,13 @@ import {
 import { useAuth } from '../../state/AuthContext';
 import { useDemo } from '../../state/DemoContext';
 import {
+  createSyncedProfileRepository,
   emptyProfile,
   validateProfile,
   type PersonalProfile,
   type EditableProfileValues,
 } from './profileModel';
-import { persistProfileAvatar, profileRepository } from './profileStorage';
+import { persistProfileAvatar, profileApi, profileRepository } from './profileStorage';
 
 type ProfileState = {
   profile: PersonalProfile;
@@ -31,13 +33,23 @@ const Context = createContext<ProfileState | null>(null);
 
 function ScopedProfileProvider({
   userId,
+  token,
   loginEmail,
   children,
 }: {
   userId?: string;
+  token?: string;
   loginEmail: string;
   children: ReactNode;
 }) {
+  const { expireSession } = useAuth();
+  const repository = useMemo(
+    () =>
+      token
+        ? createSyncedProfileRepository(profileRepository, profileApi(token, expireSession))
+        : profileRepository,
+    [token, expireSession],
+  );
   const [profile, setProfile] = useState(() => emptyProfile(loginEmail));
   const [loading, setLoading] = useState(!!userId);
   const [saving, setSaving] = useState(false);
@@ -57,7 +69,7 @@ function ScopedProfileProvider({
     const request = ++sequence.current;
     setLoading(true);
     setError('');
-    void profileRepository
+    void repository
       .read(userId, loginEmail)
       .then(value => {
         if (active.current && request === sequence.current) {
@@ -67,12 +79,12 @@ function ScopedProfileProvider({
       })
       .catch(() => {
         if (active.current && request === sequence.current)
-          setError('Chưa tải được hồ sơ trên thiết bị. Vui lòng thử lại.');
+          setError('Chưa tải được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.');
       })
       .finally(() => {
         if (active.current && request === sequence.current) setLoading(false);
       });
-  }, [userId, loginEmail]);
+  }, [userId, loginEmail, repository]);
   useEffect(reload, [reload]);
 
   async function save(values: EditableProfileValues, avatarUri: string | null) {
@@ -90,7 +102,7 @@ function ScopedProfileProvider({
         avatarUri && avatarUri !== current.current.avatarUri
           ? await persistProfileAvatar(userId, avatarUri)
           : avatarUri;
-      const saved = await profileRepository.save(
+      const saved = await repository.save(
         userId,
         { ...candidate, avatarUri: savedAvatar },
         loginEmail,
@@ -130,6 +142,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     <ScopedProfileProvider
       key={session?.user.id ?? `profile-guest-${generation}`}
       userId={session?.user.id}
+      token={session?.access_token}
       loginEmail={session?.user.email ?? ''}
     >
       {children}

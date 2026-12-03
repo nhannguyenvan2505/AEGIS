@@ -38,6 +38,8 @@ do giới hạn có header Retry-After; không retry POST liên tục.
 | POST /api/auth/register | JSON: email, password | 201: success, user {id, email} |
 | POST /api/auth/login | JSON: email, password | 200: success, access_token, token_type, expires_at, user |
 | GET /api/auth/me | Không | 200: success, user |
+| GET /api/auth/profile | Không | 200: success, profile {id, email, full_name, phone} |
+| PUT /api/auth/profile | JSON: full_name, phone | 200: success, profile |
 | POST /api/auth/logout | Không | 200: success |
 
 Health/register/login không cần token. Các API còn lại yêu cầu header
@@ -50,6 +52,13 @@ Với MySQL, mỗi lần `POST /api/auth/login` thành công được ghi vào `
 (`action` = `auth.login`, kèm vai trò, địa chỉ IP và User-Agent; không ghi mật khẩu
 hay token). Quản trị viên xem qua `GET /api/admin/audit-logs`. Đăng nhập sai không
 được ghi. Kho SQLite dùng cho test không có nhật ký này.
+
+Hồ sơ cá nhân: `full_name` và `phone` là `null` cho tới lần lưu đầu. PUT chỉ nhận hai
+trường đó (email đăng nhập không đổi qua API này): họ tên được gộp khoảng trắng, dài
+1–120 ký tự; số điện thoại bỏ dấu cách, chấm, gạch, ngoặc rồi phải có 10 chữ số bắt
+đầu bằng 0. Sai thì trả 400 `invalid_profile`. MySQL dùng cột `users.full_name`,
+`users.phone` có sẵn; SQLite thêm hai cột ở migration 12. Ảnh đại diện vẫn chỉ lưu
+trên điện thoại.
 
 H5-T01: [Ranh giới hết hạn, thu hồi phiên và dữ liệu riêng](SESSION_LIFECYCLE.md)
 ghi rõ Backend acceptance và phần native client còn cần nhóm mobile kiểm riêng.

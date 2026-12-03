@@ -77,6 +77,14 @@ def apply_migrations(db):
             plot_id TEXT PRIMARY KEY REFERENCES farm_plots(id), deactivated_at TEXT NOT NULL)''')
         db.execute('INSERT INTO schema_migrations VALUES (11,?,?)',
                    ('plot_deactivation', datetime.now(timezone.utc).isoformat()))
+    if not db.execute('SELECT 1 FROM schema_migrations WHERE version=12').fetchone():
+        # MySQL has had users.full_name and users.phone since database/mysql/001_design.sql.
+        columns = {row[1] for row in db.execute('PRAGMA table_info(users)')}
+        for column in ('full_name', 'phone'):
+            if column not in columns:
+                db.execute(f'ALTER TABLE users ADD COLUMN {column} TEXT')
+        db.execute('INSERT INTO schema_migrations VALUES (12,?,?)',
+                   ('user_profile', datetime.now(timezone.utc).isoformat()))
     if not db.execute('SELECT 1 FROM schema_migrations WHERE version=6').fetchone():
         # Idempotent: a store upgraded from the old farm-hierarchy marker may
         # already have these columns/table.

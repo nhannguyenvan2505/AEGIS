@@ -29,6 +29,12 @@ class SQLiteRepository:
         return self.db.execute('''SELECT users.id,users.email,users.role FROM sessions JOIN users ON users.id=sessions.user_id
             WHERE token_hash=? AND expires_at>? AND users.status='active' ''', (token_hash,now)).fetchone()
 
+    def user_profile(self, identifier):
+        return self.db.execute('SELECT id,email,full_name,phone FROM users WHERE id=?', (identifier,)).fetchone()
+
+    def set_user_profile(self, identifier, full_name, phone):
+        self.db.execute('UPDATE users SET full_name=?,phone=? WHERE id=?', (full_name, phone, identifier))
+
     def admin_users(self, size, offset):
         total = self.db.execute('SELECT COUNT(*) FROM users').fetchone()[0]
         rows = self.db.execute('SELECT id,email,role,status FROM users ORDER BY id LIMIT ? OFFSET ?',
