@@ -52,6 +52,35 @@ test('AI summary picks strongest real detection and retains separate disease gro
   assert.equal(result.detections[0].confidence, 0.4);
 });
 
+test('a low-confidence label follows the strongest box of each disease', () => {
+  const low = 'Low Confidence – Field Verification Required';
+  const box = (disease, confidence, level) => ({
+    disease,
+    confidence,
+    confidence_level: level,
+    confidence_label: level === 'low' ? low : 'Khả năng cao',
+  });
+  const groups = summarizeDetections({
+    detections: [
+      box('rice_blast', 0.3, 'low'),
+      box('rice_blast', 0.8, 'likely'),
+      box('rice_blast', 0.4, 'low'),
+      box('brown_spot', 0.2, 'low'),
+      box('brown_spot', 0.45, 'low'),
+      // The server's level wins over the number, so a configured threshold needs no app update.
+      box('sheath_blight', 0.55, 'low'),
+    ],
+  });
+  assert.deepEqual(
+    groups.map(group => [group.name, group.confidence, group.lowLabel]),
+    [
+      ['Đạo ôn lá', 0.8, undefined],
+      ['Khô vằn', 0.55, low],
+      ['Đốm nâu', 0.45, low],
+    ],
+  );
+});
+
 test('history images keep authentication on configured API and encode the resource ID', () => {
   const previous = process.env.EXPO_PUBLIC_API_URL;
   try {
