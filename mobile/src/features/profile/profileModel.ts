@@ -95,3 +95,69 @@ export function createProfileRepository(storage: ProfileStorage) {
   }
   return { read, save };
 }
+
+/** Name and phone live on the server (`/api/auth/profile`); the avatar stays on this phone. */
+export type ServerProfile = { full_name: string | null; phone: string | null };
+export type ProfileRemote = {
+  get: () => Promise<ServerProfile>;
+  put: (values: { full_name: string; phone: string }) => Promise<ServerProfile>;
+};
+type LocalProfiles = ReturnType<typeof createProfileRepository>;
+
+export function createSyncedProfileRepository(local: LocalProfiles, remote: ProfileRemote) {
+  async function cached(userId: string, loginEmail: string) {
+    try {
+      return await local.read(userId, loginEmail);
+    } catch {
+      return null;
+    }
+  }
+  async function read(userId: string, loginEmail: string): Promise<PersonalProfile> {
+    const copy = await cached(userId, loginEmail);
+    let server: ServerProfile;
+    try {
+      server = await remote.get();
+    } catch (reason) {
+      // Offline: show the copy saved on this phone, if there is one.
+      if (copy?.fullName) return copy;
+      throw reason;
+    }
+    const avatarUri = copy?.avatarUri ?? null;
+    if (server.full_name && server.phone) {
+      const value: PersonalProfile = {
+        fullName: server.full_name,
+        phone: server.phone,
+        email: loginEmail,
+        avatarUri,
+      };
+      if (copy?.fullName !== value.fullName || copy?.phone !== value.phone)
+        await local.save(userId, value, loginEmail).catch(() => {});
+      return value;
+    }
+    // A profile saved only on this phone before the server kept profiles: upload it once.
+    if (copy?.fullName) {
+      await remote.put({ full_name: copy.fullName, phone: copy.phone }).catch(() => {});
+      return copy;
+    }
+    return { ...emptyProfile(loginEmail), avatarUri };
+  }
+  async function save(userId: string, profile: PersonalProfile, loginEmail: string) {
+    if (profile.email.trim() !== loginEmail)
+      throw new Error('Email đăng nhập không thể thay đổi trong hồ sơ.');
+    if (Object.keys(validateProfile(profile)).length || !validAvatar(profile.avatarUri))
+      throw new Error('Vui lòng kiểm tra lại thông tin hồ sơ.');
+    const value = normalizeProfile(profile);
+    const server = await remote.put({ full_name: value.fullName, phone: value.phone });
+    return local.save(
+      userId,
+      {
+        fullName: server.full_name ?? value.fullName,
+        phone: server.phone ?? value.phone,
+        email: loginEmail,
+        avatarUri: profile.avatarUri,
+      },
+      loginEmail,
+    );
+  }
+  return { read, save };
+}

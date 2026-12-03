@@ -20,6 +20,8 @@ Runtime MySQL hỗ trợ đầy đủ các endpoint này qua migration
 | `GET /api/farm/plots/{id}/report?from=&to=` | Dữ liệu báo cáo ruộng theo kỳ; xem [API.md](API.md#báo-cáo-ruộng) |
 | `PUT /api/farm/plots/{id}` | Sửa `name`, `area_ha`; tùy chọn `location_text` |
 | `DELETE /api/farm/plots/{id}` | Xóa ruộng chưa có mùa vụ; gửi JSON rỗng |
+| `POST /api/farm/plots/{id}/deactivate` | Ngừng sử dụng ruộng, giữ nguyên lịch sử; JSON rỗng. 409 `season_still_open` nếu còn mùa vụ chưa kết thúc |
+| `POST /api/farm/plots/{id}/activate` | Dùng lại ruộng; JSON rỗng. Ruộng trả về có `status`: `active` hoặc `inactive`; ruộng `inactive` không thêm được mùa vụ (409 `plot_inactive`). Thiết bị IoT đã gắn vẫn gửi số đo và cảnh báo |
 
 Tên/người phụ trách tối đa 120 ký tự, địa chỉ 500, ghi chú 1.000. Ghi chú hỗ trợ
 xuống dòng. Diện tích là số hữu hạn lớn hơn 0 và không quá 1.000.000 ha; ruộng cũ

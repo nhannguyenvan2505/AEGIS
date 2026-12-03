@@ -1,12 +1,37 @@
 import * as SecureStore from 'expo-secure-store';
 import { Directory, File, Paths } from 'expo-file-system';
 import { uuid } from 'expo-modules-core';
-import { createProfileRepository, profileNamespace } from './profileModel';
+import { ApiError, request } from '../../services/api';
+import {
+  createProfileRepository,
+  profileNamespace,
+  type ProfileRemote,
+  type ServerProfile,
+} from './profileModel';
 
 export const profileRepository = createProfileRepository({
   get: SecureStore.getItemAsync,
   set: SecureStore.setItemAsync,
 });
+
+type ProfileResponse = { profile: ServerProfile };
+
+/** Server half of the profile; a rejected token signs the user out like other screens do. */
+export function profileApi(token: string, expire: (token: string) => Promise<void>): ProfileRemote {
+  async function call(options?: RequestInit) {
+    try {
+      const result = await request<ProfileResponse>('/api/auth/profile', options, token);
+      return result.profile;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) void expire(token).catch(() => {});
+      throw error;
+    }
+  }
+  return {
+    get: () => call(),
+    put: values => call({ method: 'PUT', body: JSON.stringify(values) }),
+  };
+}
 
 export async function persistProfileAvatar(userId: string, uri: string) {
   const directory = new Directory(Paths.document, 'aegis-profiles', profileNamespace(userId));
