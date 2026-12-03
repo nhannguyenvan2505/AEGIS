@@ -6,6 +6,11 @@ import sqlite3
 VISIBLE_SEASON = 'id NOT IN (SELECT season_id FROM farm_season_deletions)'
 
 
+def _plot_status(column):
+    return f"""CASE WHEN {column} IN (SELECT plot_id FROM farm_plot_deactivations)
+        THEN 'inactive' ELSE 'active' END"""
+
+
 class SQLiteRepository:
     def __init__(self, db):
         self.db = db
@@ -104,7 +109,8 @@ class SQLiteRepository:
         if table == 'farm_seasons':
             where = f'{where} AND {VISIBLE_SEASON}'
         total = self.db.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}', params).fetchone()[0]
-        rows = self.db.execute(f'SELECT * FROM {table} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?', (*params,size,offset)).fetchall()
+        columns = f"*, {_plot_status('id')} AS status" if table == 'farm_plots' else '*'
+        rows = self.db.execute(f'SELECT {columns} FROM {table} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?', (*params,size,offset)).fetchall()
         return total,rows
 
     def holding_summary(self, row):
@@ -127,7 +133,8 @@ class SQLiteRepository:
         condition = 'p.user_id=? AND m.farm_id=? AND m.user_id=p.user_id'
         source = 'farm_plots p JOIN farm_plot_memberships m ON m.plot_id=p.id'
         total = self.db.execute(f'SELECT COUNT(*) FROM {source} WHERE {condition}', (user_id, farm_id)).fetchone()[0]
-        rows = self.db.execute(f'''SELECT p.*,m.farm_id,m.area_ha FROM {source} WHERE {condition}
+        rows = self.db.execute(f'''SELECT p.*,m.farm_id,m.area_ha,{_plot_status('p.id')} status
+            FROM {source} WHERE {condition}
             ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?''', (user_id, farm_id, size, offset)).fetchall()
         return total, rows
 
@@ -137,12 +144,23 @@ class SQLiteRepository:
         self.db.execute('INSERT INTO farm_plots VALUES (:id,:user_id,:name,:location_text,:created_at)', item)
         self.db.execute('INSERT INTO farm_plot_memberships (plot_id,user_id,farm_id,area_ha) VALUES (?,?,?,?)',
                         (item['id'], item['user_id'], farm_id, area_ha))
-        return dict(item, farm_id=farm_id, area_ha=area_ha)
+        return dict(item, farm_id=farm_id, area_ha=area_ha, status='active')
 
     def plot_summary(self, row):
         membership = self.db.execute('SELECT farm_id,area_ha FROM farm_plot_memberships WHERE plot_id=? AND user_id=?',
                                       (row['id'],row['user_id'])).fetchone()
-        return dict(row, farm_id=membership['farm_id'], area_ha=membership['area_ha'])
+        return dict(row, farm_id=membership['farm_id'], area_ha=membership['area_ha'],
+                    status=self.plot_status(row['id'], row['user_id']))
+
+    def plot_status(self, identifier, user_id):
+        return self.db.execute(f"SELECT {_plot_status('id')} FROM farm_plots WHERE id=? AND user_id=?",
+                               (identifier,user_id)).fetchone()[0]
+
+    def set_plot_status(self, identifier, user_id, status, changed_at):
+        if status == 'active':
+            self.db.execute('DELETE FROM farm_plot_deactivations WHERE plot_id=?', (identifier,))
+        else:
+            self.db.execute('INSERT OR IGNORE INTO farm_plot_deactivations VALUES (?,?)', (identifier,changed_at))
 
     def update_plot(self, fields):
         self.db.execute('UPDATE farm_plots SET name=?,location_text=? WHERE id=? AND user_id=?',
@@ -155,6 +173,7 @@ class SQLiteRepository:
                                  (identifier,user_id)).fetchone()
         if season:
             return False
+        self.db.execute('DELETE FROM farm_plot_deactivations WHERE plot_id=?', (identifier,))
         self.db.execute('DELETE FROM farm_plot_memberships WHERE plot_id=? AND user_id=?', (identifier,user_id))
         self.db.execute('DELETE FROM farm_plots WHERE id=? AND user_id=?', (identifier,user_id))
         return True
