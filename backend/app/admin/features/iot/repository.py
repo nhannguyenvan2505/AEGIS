@@ -5,10 +5,11 @@ from app.admin.core import db
 from app.admin.core.sensors import measures_of
 
 VN = timezone(timedelta(hours=7))
-MAX_HOURS = 168
+MAX_HOURS = 720  # 30 ngày
 
 
-BUCKETS = (5, 30, 60)  # phút mỗi điểm trên biểu đồ
+BUCKETS = (5, 30, 60, 180)  # phút mỗi điểm trên biểu đồ
+SENSOR_METRICS = ('soil_ph', 'rainfall')  # lưu ở iot_sensor_readings
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
@@ -49,3 +50,33 @@ def hourly_rows(since, plot_id=None, device_uid=None, bucket=60):
                         AVG(r.humidity) h_avg, MIN(r.humidity) h_min, MAX(r.humidity) h_max
                         FROM esp32_telemetry_readings r WHERE {' AND '.join(where)}
                         GROUP BY slot ORDER BY slot''', params)
+
+
+def sensor_rows(since, plot_id=None, device_uid=None, bucket=60):
+    """pH đất và lượng mưa gộp theo khung: mỗi (thông số, khung) một dòng."""
+    bucket = BUCKETS[BUCKETS.index(bucket)]
+    where, params = ['r.observed_at>=%s'], [since]
+    if plot_id:
+        where.append('r.plot_id=%s'); params.append(plot_id)
+    if device_uid:
+        where.append('r.device_uid=%s'); params.append(device_uid)
+    return db.query(f'''SELECT r.metric, TIMESTAMPDIFF(MINUTE,'1970-01-01',r.observed_at) DIV {bucket} slot, COUNT(*) n,
+                        AVG(r.value) v_avg, MIN(r.value) v_min, MAX(r.value) v_max, SUM(r.value) v_sum
+                        FROM iot_sensor_readings r WHERE {' AND '.join(where)}
+                        GROUP BY r.metric, slot ORDER BY slot''', params)
+
+
+def latest_sensor(device_uid, metric):
+    """Số đo mới nhất: pH là giá trị tức thời; lượng mưa là tổng 24 giờ qua (None nếu 24 giờ qua không có bản tin).
+
+    Trả (giá trị, thời điểm UTC của bản tin cuối) hoặc (None, None) nếu thiết bị chưa gửi gì.
+    """
+    last = db.one('''SELECT value, observed_at FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s
+                     ORDER BY observed_at DESC LIMIT 1''', (device_uid, metric))
+    if last is None:
+        return None, None
+    value = last['value']
+    if metric == 'rainfall':
+        value = db.one('''SELECT SUM(value) total FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s
+                          AND observed_at>=UTC_TIMESTAMP()-INTERVAL 24 HOUR''', (device_uid, metric))['total']
+    return (None if value is None else round(float(value), 2)), last['observed_at']

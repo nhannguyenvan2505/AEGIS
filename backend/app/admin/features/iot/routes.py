@@ -85,7 +85,7 @@ def _series(rows, starts, prefix, bucket):
 @bp.get('/hourly')
 @require_role()
 def hourly():
-    """Số đo theo giờ của một ruộng (plot_id: 4 thông số) hoặc một mạch (device_uid: nhiệt độ và độ ẩm). Chỉ dữ liệu thật."""
+    """Số đo gộp theo khung của một ruộng (plot_id) hoặc một thiết bị (device_uid): đủ 4 thông số, từ số đo đã lưu."""
     plot_id, device_uid = request.args.get('plot_id') or None, request.args.get('device_uid') or None
     if bool(plot_id) == bool(device_uid):
         raise ApiError('invalid_filter', 'Chỉ truyền một trong plot_id hoặc device_uid.', 422)
@@ -95,7 +95,7 @@ def hourly():
     hours = int(raw)
     raw_bucket = request.args.get('bucket', '60')
     if raw_bucket not in [str(b) for b in repo.BUCKETS]:
-        raise ApiError('invalid_bucket', 'bucket (phút) phải là 5, 30 hoặc 60.', 422)
+        raise ApiError('invalid_bucket', 'bucket (phút) phải là 5, 30, 60 hoặc 180.', 422)
     bucket = int(raw_bucket)
     if plot_id and not repo.plot_exists(plot_id):
         raise ApiError('not_found', 'Không tìm thấy ruộng.', 404)
@@ -114,10 +114,18 @@ def hourly():
         return {'unit': unit, 'status': status, 'points': points}
 
     metrics = {'temperature': metric('temperature', '°C', 't'), 'humidity': metric('humidity', '%', 'h')}
-    if plot_id:
-        # pH đất và lượng mưa chưa có nguồn số đo nào trong hệ thống: không vẽ, không tạo số giả.
-        metrics['soil_ph'] = metric('soil_ph', 'pH', None)
-        metrics['rainfall'] = metric('rainfall', 'mm', None)
-        for name in ('soil_ph', 'rainfall'):
-            metrics[name]['status'] = 'no_data' if name in installed else 'no_device'
+    sensor_rows = repo.sensor_rows(since, plot_id=plot_id, device_uid=device_uid, bucket=bucket)
+    for name, unit in zip(repo.SENSOR_METRICS, ('pH', 'mm')):
+        by_slot = {int(r['slot']): r for r in sensor_rows if r['metric'] == name}
+        points = []
+        for start in starts:
+            row = by_slot.get(repo.bucket_key(start, bucket))
+            # Lượng mưa: `avg` là tổng mm của khung; pH: trung bình.
+            main = 'v_sum' if name == 'rainfall' else 'v_avg'
+            points.append({'hour': start.astimezone(repo.VN).isoformat(timespec='seconds'),
+                           **{key: round(float(row[column]), 2) if row else None
+                              for key, column in (('avg', main), ('min', 'v_min'), ('max', 'v_max'))},
+                           'n': int(row['n']) if row else 0})
+        status = 'ok' if by_slot else 'no_device' if plot_id and name not in installed else 'no_data'
+        metrics[name] = {'unit': unit, 'status': status, 'points': points}
     return ok(hours=hours, metrics=metrics)

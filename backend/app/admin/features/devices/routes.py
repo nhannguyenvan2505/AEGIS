@@ -4,13 +4,13 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, g, request
 
-from app.admin.core.sensors import SENSOR_TYPES, measures_of
+from app.admin.core.sensors import SENSOR_TYPES
 from app.admin.core.security import ApiError, audit, body, ok, pick, require_role
 from app.admin.features.iot import repository as iot_repo
 from app.iot_mqtt import RELEASED_PREFIX
 
 from . import repository as repo
-from . import simulation, transfers
+from . import transfers
 
 bp = Blueprint('admin_devices', __name__, url_prefix='/api/admin/devices')
 STATUSES = ('online', 'offline', 'maintenance', 'inactive')
@@ -22,9 +22,11 @@ HARDWARE_UID = re.compile(r'[\x21-\x7e](?:[\x20-\x7e]{0,98}[\x21-\x7e])?')
 RESERVED_PREFIXES = ('mock:', 'raw:', RELEASED_PREFIX)
 
 
-def _simulated(row):
+def _present(row):
     row['is_simulated'] = row['source'] in ('mock', 'synthetic')  # để giao diện gắn nhãn "dữ liệu mô phỏng"
-    return simulation.apply(row)
+    if row['sensor_type'] in iot_repo.SENSOR_METRICS:
+        row['last_value'], row['last_reading_at'] = iot_repo.latest_sensor(row['device_uid'], row['sensor_type'])
+    return row
 
 
 def _device(identifier):
@@ -41,7 +43,7 @@ def list_devices():
     if filters.get('connection_status') not in (None, *CONNECTION):
         raise ApiError('invalid_filter', 'connection_status phải là online, offline hoặc unassigned.', 422)
     items, page, size, total = repo.list_page(filters, request.args.get('q'), request.args.get('user'))
-    return ok(items=[_simulated(i) for i in items], page=page, page_size=size, total=total)
+    return ok(items=[_present(i) for i in items], page=page, page_size=size, total=total)
 
 
 @bp.get('/unregistered')
@@ -57,26 +59,7 @@ def get_device(identifier):
     row = repo.detail(identifier)
     if row is None:
         raise ApiError('not_found', 'Không tìm thấy thiết bị.', 404)
-    return ok(device=_simulated(row))
-
-
-@bp.get('/<identifier>/series')
-@require_role()
-def device_series(identifier):
-    """Chuỗi một thông số (measure) của thiết bị mô phỏng, để vẽ biểu đồ ở trang chi tiết."""
-    row = repo.detail(identifier)
-    if row is None:
-        raise ApiError('not_found', 'Không tìm thấy thiết bị.', 404)
-    measure = request.args.get('measure') or row['sensor_type']
-    if not row['sensor_type'] or measure not in measures_of(row['sensor_type']):
-        raise ApiError('unsupported_sensor', 'Thiết bị này không đo thông số được yêu cầu.', 422)
-    raw_hours, raw_bucket = request.args.get('hours', '24'), request.args.get('bucket', '5')
-    if not raw_hours.isascii() or not raw_hours.isdigit() or not 1 <= int(raw_hours) <= iot_repo.MAX_HOURS:
-        raise ApiError('invalid_hours', f'hours phải từ 1 đến {iot_repo.MAX_HOURS}.', 422)
-    if raw_bucket not in [str(b) for b in iot_repo.BUCKETS]:
-        raise ApiError('invalid_bucket', 'bucket (phút) phải là 5, 30 hoặc 60.', 422)
-    return ok(kind=measure, unit=simulation.UNITS[measure],
-              points=simulation.series(row, measure, int(raw_hours), int(raw_bucket)))
+    return ok(device=_present(row))
 
 
 @bp.post('')
