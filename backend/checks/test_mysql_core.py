@@ -137,6 +137,15 @@ class MySQLCoreTests(unittest.TestCase):
         with connect(self.config) as db:
             self.assertEqual(db.execute('SELECT id FROM users WHERE id=?',(self.identifiers[0],)).fetchone()[0],self.identifiers[0])
 
+    def test_profile_uses_the_existing_user_columns(self):
+        response = self.client.put('/api/auth/profile',headers=self.headers[0],json=dict(full_name='Nguyễn Văn Minh',phone='0912345678'))
+        self.assertEqual(response.status_code,200,response.json)
+        with repository(self.config) as repo:
+            row = repo.one('SELECT full_name,phone FROM users WHERE external_id=%s',(self.identifiers[0],))
+        self.assertEqual((row['full_name'],row['phone']),('Nguyễn Văn Minh','0912345678'))
+        other = self.client.get('/api/auth/profile',headers=self.headers[1]).json['profile']
+        self.assertEqual((other['id'],other['full_name'],other['phone']),(self.identifiers[1],None,None))
+
     def test_farm_roundtrip_owner_and_device_uniqueness(self):
         plot,season,device = self.chain()
         for route,expected in [('/plots/'+plot['id'],plot),('/seasons/'+season['id'],season),('/devices/'+device['id'],device)]:
