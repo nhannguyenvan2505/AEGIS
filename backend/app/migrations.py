@@ -71,6 +71,12 @@ def apply_migrations(db):
             season_id TEXT PRIMARY KEY REFERENCES farm_seasons(id), deleted_at TEXT NOT NULL)''')
         db.execute('INSERT INTO schema_migrations VALUES (10,?,?)',
                    ('season_soft_delete', datetime.now(timezone.utc).isoformat()))
+    if not db.execute('SELECT 1 FROM schema_migrations WHERE version=11').fetchone():
+        # MySQL keeps this in farm_fields.status since database/mysql/001_design.sql.
+        db.execute('''CREATE TABLE farm_plot_deactivations (
+            plot_id TEXT PRIMARY KEY REFERENCES farm_plots(id), deactivated_at TEXT NOT NULL)''')
+        db.execute('INSERT INTO schema_migrations VALUES (11,?,?)',
+                   ('plot_deactivation', datetime.now(timezone.utc).isoformat()))
     if not db.execute('SELECT 1 FROM schema_migrations WHERE version=6').fetchone():
         # Idempotent: a store upgraded from the old farm-hierarchy marker may
         # already have these columns/table.

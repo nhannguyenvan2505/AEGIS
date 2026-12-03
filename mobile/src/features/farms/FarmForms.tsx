@@ -241,6 +241,17 @@ function PlotForm({
         );
     }
   }
+  async function toggleActive() {
+    if (!plot || workspace.busy) return;
+    setError('');
+    try {
+      await workspace.setPlotActive(plot, plot.status === 'inactive');
+      if (stillHere()) router.replace(`/farms/${farmId}/plots/${plot.id}`);
+    } catch (error) {
+      if (stillHere())
+        setError(error instanceof Error ? error.message : 'Chưa đổi được trạng thái ruộng.');
+    }
+  }
   async function remove() {
     if (!plot || seasonCount || workspace.busy) return;
     setDeleteError('');
@@ -290,6 +301,17 @@ function PlotForm({
       />
       {plot && (
         <>
+          <View style={s.farmButtonGap} />
+          <FarmButton
+            title={plot.status === 'inactive' ? 'Dùng lại ruộng' : 'Ngừng sử dụng ruộng'}
+            variant="dangerOutline"
+            disabled={workspace.busy}
+            onPress={() => void toggleActive()}
+            testID="plot-toggle-active"
+          />
+          <Text style={s.farmFootnote}>
+            Ngừng sử dụng vẫn giữ lịch sử mùa vụ và có thể dùng lại.
+          </Text>
           <View style={s.farmButtonGap} />
           <FarmButton
             title="Xóa ruộng"
@@ -579,6 +601,10 @@ export function SeasonFormScreen() {
       {data &&
         (data.season && !isOpenSeason(data.season) ? (
           <FarmError message="Mùa vụ đã kết thúc nên không thể sửa." />
+        ) : !data.season && data.plot.status === 'inactive' ? (
+          <FarmError
+            message={`Ruộng ${data.plot.name} đã ngừng sử dụng nên không thêm được mùa vụ.`}
+          />
         ) : data.openSeason ? (
           <>
             <FarmError
