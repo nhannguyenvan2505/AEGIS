@@ -61,8 +61,11 @@ thiết bị). Chi tiết thiết bị, cảnh báo và push: [IOT_DEVICES_ALERT
 
    | `confidence` | `confidence_level` | `confidence_label` |
    |---|---|---|
-   | dưới 0,50 | `low` | `Low Confidence – Field Verification Required` |
-   | từ 0,50 | `likely` | `Khả năng cao – vẫn khuyến nghị kiểm tra ruộng` |
+   | dưới ngưỡng | `low` | `Low Confidence – Field Verification Required` |
+   | từ ngưỡng | `likely` | `Khả năng cao – vẫn khuyến nghị kiểm tra ruộng` |
+
+   Ngưỡng là cấu hình máy chủ (`AEGIS_LOW_CONFIDENCE_THRESHOLD`, mặc định 0,50): app không tự so
+   `confidence` với 0,50.
 
    Rẽ nhánh theo `confidence_level`, không theo chuỗi nhãn. `likely` không phải xác suất bệnh đã hiệu
    chuẩn (xem `backend/docs/API.md`).
