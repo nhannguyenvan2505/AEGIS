@@ -470,5 +470,24 @@ class MySQLRepository:
             WHERE u.external_id=%s AND a.created_at>=%s AND a.created_at<%s
             GROUP BY a.diagnosis_status,a.status,a.model_version,a.model_sha256''', (user_id,start,end))
 
-    def analysis_page(self, user_id, size, offset):
-        return self.page('analyses','user_id=?',(user_id,),size,offset,None)
+    def analysis_page(self, user_id, size, offset, filters=None):
+        filters = filters or {}
+        if not filters:
+            return self.page('analyses','user_id=?',(user_id,),size,offset,None)
+        projection, source, *_ = PROJECTIONS['analyses']
+        where, params = ['u.external_id=%s'], [user_id]
+        if 'disease' in filters:
+            where.append('EXISTS (SELECT 1 FROM disease_detections d WHERE d.analysis_id=a.analysis_id AND d.disease_label=%s)')
+            params.append(filters['disease'])
+        if 'result' in filters:
+            found = 'EXISTS (SELECT 1 FROM disease_detections d WHERE d.analysis_id=a.analysis_id)'
+            where.append(found if filters['result'] == 'detected' else 'NOT ' + found)
+        for name, operator in (('from', '>='), ('to', '<')):
+            if name in filters:
+                where.append(f'a.created_at{operator}%s')
+                params.append(filters[name])
+        condition = ' AND '.join(where)
+        total = self.one(f'SELECT COUNT(*) total FROM {source} WHERE {condition}', params)['total']
+        rows = self.all(f'''SELECT {projection} FROM {source} WHERE {condition}
+            ORDER BY a.created_at DESC,a.external_id DESC LIMIT %s OFFSET %s''', (*params,size,offset))
+        return total,rows

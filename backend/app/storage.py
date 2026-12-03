@@ -197,10 +197,10 @@ def get_analysis(analysis_id, config, user_id):
     return with_saved_diagnosis(response, analysis)
 
 
-def list_analyses(config, user_id, page, page_size):
+def list_analyses(config, user_id, page, page_size, filters=None):
     with repository(config) as db:
         db.begin()
-        total, rows = db.analysis_page(user_id,page_size,(page-1)*page_size)
+        total, rows = db.analysis_page(user_id,page_size,(page-1)*page_size,filters or {})
     pages = (total + page_size - 1) // page_size
     return dict(success=True, items=[with_saved_diagnosis(dict(analysis_id=r['id'], created_at=r['created_at'],
                 model_version=r['model_version'], status=r['status'], detection_count=r['detection_count'],
