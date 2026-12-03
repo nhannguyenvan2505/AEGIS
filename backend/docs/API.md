@@ -46,6 +46,11 @@ Email được trim và lowercase; mật khẩu từ 12 đến 128 ký tự. `ex
 timestamp UTC, mặc định token tồn tại 24 giờ. Logout thu hồi phiên hiện tại.
 Chưa có refresh token, quên mật khẩu hay xác minh email.
 
+Với MySQL, mỗi lần `POST /api/auth/login` thành công được ghi vào `audit_logs`
+(`action` = `auth.login`, kèm vai trò, địa chỉ IP và User-Agent; không ghi mật khẩu
+hay token). Quản trị viên xem qua `GET /api/admin/audit-logs`. Đăng nhập sai không
+được ghi. Kho SQLite dùng cho test không có nhật ký này.
+
 H5-T01: [Ranh giới hết hạn, thu hồi phiên và dữ liệu riêng](SESSION_LIFECYCLE.md)
 ghi rõ Backend acceptance và phần native client còn cần nhóm mobile kiểm riêng.
 
@@ -162,6 +167,26 @@ lấy endpoint chi tiết để xem danh sách box.
 Ảnh trả về giữ EXIF gốc, chưa vẽ box. Mọi response disease dùng
 `Cache-Control: private, no-store`; response ảnh thêm `X-Content-Type-Options: nosniff`.
 Kết quả của người khác được xử lý giống ID không tồn tại: 404.
+
+## Báo cáo ruộng
+
+`GET /api/farm/plots/{id}/report?from=YYYY-MM-DD&to=YYYY-MM-DD` — cần Bearer token, chỉ đọc.
+Ngày tính theo giờ Việt Nam (UTC+7), gồm cả hai đầu, tối đa 90 ngày. Mốc thời gian trong response là UTC.
+
+`report` gồm:
+
+| Trường | Nội dung |
+|---|---|
+| `farm`, `plot`, `period`, `generated_at` | Nông trại, ruộng (`area_ha` có thể null), kỳ đã hỏi, lúc tổng hợp |
+| `environment.days[]` | `day`, `readings`, `temperature` và `humidity` (`average`, `minimum`, `maximum`) từ số đo ESP32 của ruộng; ngày không có số đo bị bỏ qua |
+| `environment.total_readings`, `sources`, `devices`, `latest_observed_at` | Nguồn của số đo: `esp32_mqtt` hoặc `esp32_http` |
+| `environment.leaf_wetness` | Luôn null: ESP32 không đo độ ướt lá |
+| `alerts` | `total`, `unread`, `items` (tối đa 50, mới nhất trước) của ruộng; null khi chạy SQLite vì không có bảng cảnh báo |
+| `diagnoses` | `scope: "account"`: đếm cho **cả tài khoản** vì ảnh chưa gắn với ruộng. `suspected`, `uncertain`, `no_sign`, `models[]` (`model_sha256` là chuỗi rỗng với bản ghi cũ không lưu) |
+| `forecast` | Luôn null: hệ thống chưa lưu dự báo nguy cơ |
+
+Lỗi: 400 `invalid_period` (thiếu/thừa tham số, `from` sau `to`, quá 90 ngày), 400 `invalid_dates`
+(ngày sai định dạng), 401 `unauthorized`, 404 `resource_not_found` (ruộng không có hoặc của người khác).
 
 ## Lỗi
 

@@ -630,6 +630,36 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual([kind for kind,_ in kinds()][2:],['device_offline','device_online'])
         self.assertEqual(len(self.push_rows()),0)
 
+    def test_plot_report_reads_mysql_readings_alerts_and_diagnoses(self):
+        plot,uid = self.new_device()
+        self.reading(uid,24.0,90.0)   # rice blast, high
+        self.reading(uid,26.0,70.0)
+        with patch('app.routes.predict_image',side_effect=lambda payload,config,request_id:
+                   dict(self.result(),request_id=request_id)):
+            self.assertEqual(self.detect(key='report').status_code,200)
+        today = datetime.now(timezone(timedelta(hours=7))).date()
+        url = f'/api/farm/plots/{plot}/report?from={today-timedelta(days=1)}&to={today}'
+        response = self.client.get(url,headers=self.headers[0])
+        self.assertEqual(response.status_code,200,response.json)
+        report = response.json['report']
+        environment = report['environment']
+        self.assertEqual(environment['total_readings'],2)
+        self.assertEqual(sum(day['readings'] for day in environment['days']),2)
+        self.assertEqual(min(day['temperature']['minimum'] for day in environment['days']),24.0)
+        self.assertEqual(max(day['humidity']['maximum'] for day in environment['days']),90.0)
+        self.assertEqual(([d.upper() for d in environment['devices']],[s['readings'] for s in environment['sources']]),([uid.upper()],[2]))
+        self.assertTrue(environment['latest_observed_at'].endswith('+00:00'),environment['latest_observed_at'])
+        listed = self.alerts(0,'?plot_id='+plot).json
+        self.assertEqual((report['alerts']['total'],report['alerts']['unread']),
+                         (listed['pagination']['total'],listed['open_count']))
+        self.assertEqual([item['id'] for item in report['alerts']['items']],[item['id'] for item in listed['items']])
+        self.assertEqual(report['diagnoses'],dict(scope='account',total=1,suspected=1,uncertain=0,no_sign=0,
+            models=[dict(model_version='test-model',model_sha256='a'*64,analyses=1)]))
+        before = f'/api/farm/plots/{plot}/report?from={today-timedelta(days=9)}&to={today-timedelta(days=2)}'
+        empty = self.client.get(before,headers=self.headers[0]).json['report']
+        self.assertEqual((empty['environment']['total_readings'],empty['alerts']['total'],empty['diagnoses']['total']),(0,0,0))
+        self.assertEqual(self.client.get(url,headers=self.headers[1]).status_code,404)
+
     def test_microclimate_alerts_follow_levels_and_cooldown(self):
         plot,uid = self.new_device()
         self.reading(uid,26.0,60.0)   # safe
@@ -1202,6 +1232,36 @@ class MySQLCoreTests(unittest.TestCase):
         for suffix in ('tést','test'):
             response=self.client.post('/api/auth/register',json=dict(email=prefix+suffix+'@example.invalid',password='test-password-123'))
             self.assertEqual(response.status_code,201,response.json)
+
+    def test_app_sign_ins_are_audited_without_secrets(self):
+        def entries():
+            with repository(self.config) as repo:
+                return repo.all('''SELECT a.action,a.entity_type,a.entity_id,a.ip_address,a.user_agent,a.details_json
+                    FROM audit_logs a JOIN users u ON u.user_id=a.user_id
+                    WHERE u.external_id=%s ORDER BY a.audit_id''', (self.identifiers[0],))
+        before = len(entries())  # setUp signed this farmer in once
+        self.assertEqual(before, 1)
+        wrong = dict(email=self.emails[0], password='wrong-password-123')
+        self.assertEqual(self.client.post('/api/auth/login', json=wrong).status_code, 401)
+        self.assertEqual(len(entries()), before)
+        credentials = dict(email=self.emails[0], password='test-password-123')
+        response = self.client.post('/api/auth/login', json=credentials, headers={'User-Agent': 'A' * 600})
+        self.assertEqual(response.status_code, 200, response.json)
+        rows = entries()
+        self.assertEqual(len(rows), before + 1)
+        row = rows[-1]
+        self.assertEqual((row['action'], row['entity_type'], row['entity_id'], row['ip_address']),
+                         ('auth.login', 'user', self.identifiers[0], '127.0.0.1'))
+        self.assertEqual(row['user_agent'], 'A' * 500)
+        self.assertEqual(json.loads(row['details_json']), {'role': 'farmer'})
+        stored = repr(rows)
+        self.assertNotIn('test-password-123', stored)
+        self.assertNotIn(response.json['access_token'], stored)
+        listed = self.client.get('/api/admin/audit-logs?action=auth.login&user_id=' + self.identifiers[0],
+                                 headers=self.admin_session(1))
+        self.assertEqual(listed.status_code, 200, listed.json)
+        self.assertEqual(listed.json['total'], before + 1)
+        self.assertEqual(listed.json['items'][0]['user_email'], self.emails[0])
 
     def test_jwt_admin_roles_audit_and_last_admin(self):
         import jwt

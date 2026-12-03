@@ -184,6 +184,11 @@ class MySQLRepository:
         self.execute('INSERT INTO sessions VALUES (%s,%s,%s)', (token_hash,self.uid(user_id),expires_at))
         self.execute('UPDATE users SET last_login_at=UTC_TIMESTAMP() WHERE external_id=%s', (user_id,))
 
+    def record_sign_in(self, user_id, role, ip_address, user_agent):
+        self.execute('''INSERT INTO audit_logs(user_id,action,entity_type,entity_id,ip_address,user_agent,details_json)
+            VALUES (%s,'auth.login','user',%s,%s,%s,%s)''',
+                     (self.uid(user_id), user_id, ip_address, user_agent, json.dumps(dict(role=role))))
+
     def delete_session(self, token_hash):
         self.execute('DELETE FROM sessions WHERE token_hash=%s', (token_hash,))
 
@@ -444,6 +449,12 @@ class MySQLRepository:
         for row in rows:
             row.update(json.loads(row.pop('source_bbox')))
         return rows
+
+    def analysis_summary(self, user_id, start, end):
+        return self.all('''SELECT a.diagnosis_status,a.status,a.model_version,a.model_sha256,COUNT(*) analyses
+            FROM analysis_runs a JOIN users u ON u.user_id=a.user_id
+            WHERE u.external_id=%s AND a.created_at>=%s AND a.created_at<%s
+            GROUP BY a.diagnosis_status,a.status,a.model_version,a.model_sha256''', (user_id,start,end))
 
     def analysis_page(self, user_id, size, offset):
         return self.page('analyses','user_id=?',(user_id,),size,offset,None)
