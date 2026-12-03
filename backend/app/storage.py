@@ -98,7 +98,7 @@ def core_schema_versions():
     """
     with tempfile.TemporaryDirectory(prefix='aegis_schema_probe_') as directory:
         path = Path(directory) / 'probe.db'
-        init_storage(dict(DATABASE_PATH=path))
+        init_storage(dict(DATABASE_PATH=path, UPLOAD_DIR=Path(directory) / 'uploads'))
         with closing(sqlite3.connect(path)) as db:
             return tuple(sorted(row[0] for row in db.execute('SELECT version FROM schema_migrations')))
 
