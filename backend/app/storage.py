@@ -118,13 +118,13 @@ def diagnosis_columns(diagnosis):
 
 # FR09, decision D-07: every returned box says how far to trust it. Derived from the stored
 # confidence when answering, so older analyses are labelled too and nothing new is persisted.
-CONFIDENCE_LIKELY_FROM = 0.50
+# The boundary is the LOW_CONFIDENCE_THRESHOLD setting; changing it relabels stored results.
 CONFIDENCE_LABELS = {'low': 'Low Confidence – Field Verification Required',
                      'likely': 'Khả năng cao – vẫn khuyến nghị kiểm tra ruộng'}
 
 
-def with_confidence_level(detection):
-    level = 'likely' if detection['confidence'] >= CONFIDENCE_LIKELY_FROM else 'low'
+def with_confidence_level(detection, likely_from):
+    level = 'likely' if detection['confidence'] >= likely_from else 'low'
     return dict(detection, confidence_level=level, confidence_label=CONFIDENCE_LABELS[level])
 
 
@@ -174,7 +174,7 @@ def save_analysis(payload, result, config, user_id, key_hash=None, diagnosis=Non
         raise
     return dict(result, analysis_id=analysis_id, user_id=user_id, created_at=created_at,
                 image_path=filename, image_url=f'/api/disease/analyses/{analysis_id}/image',
-                detections=[with_confidence_level(d) for d in result['detections']])
+                detections=[with_confidence_level(d, config['LOW_CONFIDENCE_THRESHOLD']) for d in result['detections']])
 
 
 def get_analysis(analysis_id, config, user_id):
@@ -192,7 +192,8 @@ def get_analysis(analysis_id, config, user_id):
                 image=dict(width=analysis['image_width'], height=analysis['image_height'], orientation=analysis['orientation']),
                 detections=[with_confidence_level(dict(
                     detection_id=r['id'], class_id=r['class_id'], disease=r['disease'], confidence=r['confidence'],
-                    bbox=dict(x1=r['x1'], y1=r['y1'], x2=r['x2'], y2=r['y2']))) for r in rows])
+                    bbox=dict(x1=r['x1'], y1=r['y1'], x2=r['x2'], y2=r['y2'])), config['LOW_CONFIDENCE_THRESHOLD'])
+                    for r in rows])
     return with_saved_diagnosis(response, analysis)
 
 

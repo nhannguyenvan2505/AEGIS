@@ -2,6 +2,7 @@
 import ast
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -141,6 +142,33 @@ class V2Tests(unittest.TestCase):
         detail = self.client.get('/api/disease/analyses/' + created.json['analysis_id'],
                                  headers={'Authorization': 'Bearer ' + self.token})
         self.assertEqual(levels(detail), expected)
+
+    def test_low_confidence_threshold_comes_from_the_environment(self):
+        boxes = [dict(class_id=0, class_name='rice_blast', confidence=value, bbox_xyxy=[1, 2, 10, 12])
+                 for value in (0.6, 0.7)]
+
+        def levels(response):
+            self.assertEqual(response.status_code, 200, response.json)
+            return {d['confidence']: d['confidence_level'] for d in response.json['detections']}
+
+        created = self.post(self.accepted('disease_detected', detections=boxes), key='threshold')
+        self.assertEqual(levels(created), {0.6: 'likely', 0.7: 'likely'})
+        with patch.dict(os.environ, {'AEGIS_LOW_CONFIDENCE_THRESHOLD': '0.7'}):
+            restarted = create_app(dict(TESTING=True, DATABASE_PATH=self.root / 't.db', UPLOAD_DIR=self.root / 'u'))
+        # Nothing about the level is stored, so the new threshold also applies to the saved analysis.
+        detail = restarted.test_client().get('/api/disease/analyses/' + created.json['analysis_id'],
+                                             headers={'Authorization': 'Bearer ' + self.token})
+        self.assertEqual(levels(detail), {0.6: 'low', 0.7: 'likely'})
+
+    def test_unusable_low_confidence_threshold_stops_start_up(self):
+        config = dict(TESTING=True, DATABASE_PATH=self.root / 't.db', UPLOAD_DIR=self.root / 'u')
+        for value in ('abc', '', 'nan', 'inf', '0', '-0.1', '1.01', '50'):
+            with self.subTest(value=value), patch.dict(os.environ, {'AEGIS_LOW_CONFIDENCE_THRESHOLD': value}):
+                with self.assertRaises(ValueError):
+                    create_app(config)
+        for value in (True, None, '0.5'):
+            with self.subTest(config=value), self.assertRaises(ValueError):
+                create_app(dict(config, LOW_CONFIDENCE_THRESHOLD=value))
 
     @staticmethod
     def ai_messages():

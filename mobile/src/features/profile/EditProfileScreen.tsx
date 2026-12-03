@@ -151,7 +151,9 @@ function EditProfileForm() {
       if (active.current) setSaved(result);
     } catch {
       if (active.current)
-        setError('Chưa lưu được hồ sơ. Thông tin bạn nhập vẫn được giữ lại để thử lần nữa.');
+        setError(
+          'Chưa lưu được hồ sơ lên máy chủ. Kiểm tra mạng; thông tin bạn nhập vẫn được giữ lại để thử lần nữa.',
+        );
     } finally {
       locked.current = false;
       if (active.current) setOperation(undefined);
