@@ -173,6 +173,44 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual(response.status_code,200,response.json)
         return {'Authorization':'Bearer '+response.json['access_token']}
 
+    def test_admin_sign_in_rules_and_session_end(self):
+        def login(email, password='test-password-123'):
+            return self.client.post('/api/admin/auth/login',json=dict(email=email,password=password))
+        def refused(response):
+            self.assertEqual((response.status_code,response.json['error']['code']),(401,'invalid_login'),response.json)
+            self.assertNotIn('access_token',response.json)
+        def me(headers):
+            return self.client.get('/api/admin/auth/me',headers=headers).status_code
+        refused(login(self.emails[1]))  # a farmer with the right password
+        first = self.admin_session()
+        second = {'Authorization':'Bearer '+login(self.emails[0]).json['access_token']}
+        refused(login(self.emails[0],'wrong-password-123'))
+        self.assertEqual(me(self.headers[1]),401)  # a mobile token is not an admin session
+        # Changing the password needs the old one and ends the other admin sessions.
+        def change(old):
+            return self.client.post('/api/admin/auth/change-password',headers=first,
+                                    json=dict(old_password=old,new_password='changed-password-123'))
+        refused(change('wrong-password-123'))
+        self.assertEqual(change('test-password-123').status_code,200)
+        self.assertEqual((me(first),me(second)),(200,401))
+        refused(login(self.emails[0]))
+        self.assertEqual(login(self.emails[0],'changed-password-123').status_code,200)
+        self.assertEqual(self.client.post('/api/admin/auth/logout',headers=first).status_code,200)
+        self.assertEqual(me(first),401)
+        with repository(self.config) as repo:
+            repo.execute("UPDATE users SET status='locked' WHERE external_id=%s",(self.identifiers[0],))
+        refused(login(self.emails[0],'changed-password-123'))
+        with repository(self.config) as repo:
+            actions = [row['action'] for row in repo.all('''SELECT a.action FROM audit_logs a
+                JOIN users u ON u.user_id=a.user_id WHERE u.external_id=%s AND a.action LIKE 'admin.%%'
+                ORDER BY a.action''',(self.identifiers[0],))]
+        self.assertEqual(actions,['admin.change_password']+['admin.login']*3+['admin.logout'])
+        # Attempts on one account are limited.
+        with patch.dict(self.app.config,LOGIN_ACCOUNT_LIMIT=1):
+            email = 'limit-'+uuid.uuid4().hex+'@example.com'
+            refused(login(email))
+            self.assertEqual(login(email).status_code,429)
+
     def bind(self, owner, uid, plot):
         return self.client.put('/api/iot/bindings',headers=self.headers[owner],json=dict(device_uid=uid,plot_id=plot))
 
