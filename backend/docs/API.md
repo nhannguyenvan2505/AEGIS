@@ -117,8 +117,12 @@ POST, GET chi tiết và lần trả lại theo `Idempotency-Key`:
 
 | `confidence` | `confidence_level` | `confidence_label` |
 |---|---|---|
-| dưới 0,50 | `low` | `Low Confidence – Field Verification Required` |
-| từ 0,50 | `likely` | `Khả năng cao – vẫn khuyến nghị kiểm tra ruộng` |
+| dưới ngưỡng | `low` | `Low Confidence – Field Verification Required` |
+| từ ngưỡng | `likely` | `Khả năng cao – vẫn khuyến nghị kiểm tra ruộng` |
+
+Ngưỡng mặc định là 0,50, đổi bằng biến môi trường `AEGIS_LOW_CONFIDENCE_THRESHOLD`
+(lớn hơn 0, không quá 1; giá trị khác làm Backend dừng khi khởi động). Ngưỡng được đọc lúc
+khởi động; đổi ngưỡng thì cả kết quả đã lưu cũng được gắn nhãn theo ngưỡng mới.
 
 Mọi box từ 0,25 vẫn được trả. Client nên rẽ nhánh theo `confidence_level`, không
 theo chuỗi nhãn. Hai trường được tính từ `confidence` đã lưu khi trả kết quả, nên
