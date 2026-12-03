@@ -95,7 +95,7 @@ export function ReportPeriodPicker({
       </View>
       {!!error && <ProfileNotice message={error} />}
       <Text style={s.reportMuted}>
-        Dữ liệu minh họa có trong 30 ngày gần nhất. Mỗi kỳ tối đa 90 ngày.
+        Báo cáo lấy dữ liệu đã ghi trên máy chủ. Mỗi kỳ tối đa 90 ngày.
       </Text>
       <ProfileButton title="Xem báo cáo" testID="report-apply-period" onPress={apply} />
     </>

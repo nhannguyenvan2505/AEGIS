@@ -1,15 +1,29 @@
 import { strToU8, zipSync } from 'fflate';
 import {
+  alertStatusLabel,
+  alertSummary,
+  DIAGNOSIS_SCOPE_NOTE,
+  FORECAST_NOTE,
+  LEAF_WETNESS_NOTE,
+  REPORT_PROVENANCE,
   reportConclusion,
   reportDate,
+  reportHasData,
   reportMetrics,
+  reportModelLines,
   reportNumber,
   reportRangeLabel,
+  reportSourceLines,
+  reportStats,
   reportTimestamp,
-  reportTotals,
   sampleReportPoints,
   type ReportData,
+  type ReportDay,
+  type ReportMetric,
 } from './reportModel';
+
+// Newest alerts printed in the PDF; the summary line still counts them all.
+const PDF_ALERTS = 10;
 
 export const escapeReportText = (value: unknown) =>
   String(value ?? '')
@@ -22,98 +36,140 @@ export const escapeReportText = (value: unknown) =>
 export const reportFileName = (report: ReportData, extension: 'pdf' | 'xlsx') =>
   `AEGIS-${report.plot.id.replace(/[^a-z0-9-]/gi, '-').slice(0, 48)}-${report.range.start}-${report.range.end}.${extension}`;
 
+const dayCell = (day: ReportDay, key: ReportMetric['key']) =>
+  `${reportNumber(day[key].average)} (${reportNumber(day[key].minimum)}–${reportNumber(day[key].maximum)})`;
+
 export function renderReportHtml(report: ReportData) {
-  if (!report.points.length) throw new Error('Chưa có dữ liệu để xuất báo cáo.');
-  const totals = reportTotals(report);
+  if (!reportHasData(report)) throw new Error('Chưa có dữ liệu để xuất báo cáo.');
+  const { environment, diagnoses, alerts } = report;
   const e = escapeReportText;
   const header = `<div class="brand">AEGIS</div><h1>BÁO CÁO THEO DÕI RUỘNG</h1><p>${e(report.plot.name)} · ${e(report.farm.name)}</p><p>${e(reportRangeLabel(report.range))}</p>`;
   const table = (headers: string[], rows: (string | number | null)[][]) =>
     `<table><thead><tr>${headers.map(value => `<th>${e(value)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(value => `<td>${e(value ?? '—')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  const provenance =
-    report.source === 'preview' ? 'Dữ liệu minh họa' : 'Dữ liệu theo dõi của ruộng';
+  const list = (lines: string[]) => lines.map(line => `<p>${e(line)}</p>`).join('');
   const footer = (page: number) =>
-    `<footer><span>${e(provenance)} · Tổng hợp ${e(reportTimestamp(report.generatedAt))}</span><span>Trang ${page}/2</span></footer>`;
-  const points = sampleReportPoints(report.points);
+    `<footer><span>${e(REPORT_PROVENANCE)} · Tổng hợp ${e(reportTimestamp(report.generated_at))}</span><span>Trang ${page}/2</span></footer>`;
+  const whole = reportMetrics.map(metric => {
+    const stats = reportStats(environment.days, metric.key);
+    return stats
+      ? `${metric.label} cả kỳ: trung bình ${reportNumber(stats.average)}, thấp nhất ${reportNumber(stats.minimum)}, cao nhất ${reportNumber(stats.maximum)} ${metric.unit}.`
+      : `${metric.label}: Chưa có số đo.`;
+  });
+  const items = alerts?.items.slice(0, PDF_ALERTS) ?? [];
+  const hidden = (alerts?.total ?? 0) - items.length;
   return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo AEGIS</title><style>
-    @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#24324c;font-size:10pt;margin:0}h1{font-size:17pt;margin:12px 0}h2{font-size:13pt;margin:22px 0 12px}p{line-height:1.6;margin:5px 0}.brand{color:#119f96;font-weight:bold;letter-spacing:3px}.page{height:270mm;position:relative;page-break-after:always;padding-bottom:18mm}.page:last-child{page-break-after:auto}.badge{background:#edf7f4;padding:10px;border-radius:8px;margin:15px 0}.stats{display:flex;gap:12px;margin:18px 0}.stat{flex:1;background:#f2f5f8;padding:14px;border-radius:8px}.stat strong{display:block;font-size:20pt;color:#169e96}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:9pt}th{background:#eaf5f2;text-align:left}td,th{padding:8px;border-bottom:1px solid #dce5ed;vertical-align:top}.muted{color:#7384a0;font-size:9pt}footer{position:absolute;bottom:0;width:100%;display:flex;justify-content:space-between;color:#7c8ba4;font-size:8pt;border-top:1px solid #dce5ed;padding-top:10px}
-  </style></head><body><section class="page">${header}<div class="badge">Đến ${e(reportTimestamp(report.asOf!))} · ${e(provenance)}</div>
-    <div class="stats"><div class="stat"><strong>${totals.scans}</strong>lần đánh giá ảnh</div><div class="stat"><strong>${totals.suspected}</strong>lần gợi ý triệu chứng</div><div class="stat"><strong>${totals.forecasts}</strong>lần dự báo nguy cơ</div></div>
+    @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#24324c;font-size:10pt;margin:0}h1{font-size:17pt;margin:12px 0}h2{font-size:13pt;margin:18px 0 10px}p{line-height:1.5;margin:4px 0}.brand{color:#119f96;font-weight:bold;letter-spacing:3px}.page{height:270mm;position:relative;page-break-after:always;padding-bottom:18mm}.page:last-child{page-break-after:auto}.badge{background:#edf7f4;padding:10px;border-radius:8px;margin:12px 0}.stats{display:flex;gap:12px;margin:14px 0}.stat{flex:1;background:#f2f5f8;padding:12px;border-radius:8px}.stat strong{display:block;font-size:19pt;color:#169e96}table{width:100%;border-collapse:collapse;margin:10px 0;font-size:9pt}th{background:#eaf5f2;text-align:left}td,th{padding:6px;border-bottom:1px solid #dce5ed;vertical-align:top}.muted{color:#7384a0;font-size:9pt}footer{position:absolute;bottom:0;width:100%;display:flex;justify-content:space-between;color:#7c8ba4;font-size:8pt;border-top:1px solid #dce5ed;padding-top:10px}
+  </style></head><body><section class="page">${header}<div class="badge">${e(REPORT_PROVENANCE)} · ${environment.latest_observed_at ? `Số đo mới nhất ${e(reportTimestamp(environment.latest_observed_at))}` : 'Chưa có số đo trong kỳ'}</div>
+    <div class="stats"><div class="stat"><strong>${environment.total_readings}</strong>số đo môi trường</div><div class="stat"><strong>${alerts ? alerts.total : '—'}</strong>cảnh báo của ruộng</div><div class="stat"><strong>${diagnoses.total}</strong>ảnh chẩn đoán (cả tài khoản)</div></div>
     <h2>Quan trắc môi trường</h2>${table(
-      ['Thời gian (UTC+7)', ...reportMetrics.map(metric => `${metric.label} (${metric.unit})`)],
-      points.map(point => [
-        reportTimestamp(point.observedAt),
-        ...reportMetrics.map(metric => reportNumber(point[metric.key])),
-      ]),
+      ['Ngày', 'Số đo', 'Nhiệt độ °C: TB (thấp–cao)', 'Độ ẩm không khí %: TB (thấp–cao)'],
+      environment.days.length
+        ? sampleReportPoints(environment.days).map(day => [
+            reportDate(day.day),
+            day.readings,
+            dayCell(day, 'temperature'),
+            dayCell(day, 'humidity'),
+          ])
+        : [['—', 0, 'Chưa có số đo', 'Chưa có số đo']],
     )}
-    <p class="muted">Bảng trình bày tối đa 7 mốc đại diện trong kỳ. Lượng mưa tích lũy 24 giờ.</p><h2>Kết luận theo dõi</h2><p>${e(reportConclusion(report))}</p>${footer(1)}</section>
-    <section class="page">${header}<h2>Khám lúa bằng AI</h2>${table(['Thời điểm', 'Gợi ý từ ảnh'], report.scans.length ? report.scans.map(scan => [reportTimestamp(scan.at), scan.result === 'suspected' ? 'Nghi ngờ đạo ôn lá' : 'Chưa thấy dấu hiệu rõ']) : [['—', 'Chưa có đánh giá ảnh trong kỳ']])}
-    <p class="muted">Bệnh được xác nhận: chưa có xác minh. Số lần AI nghi ngờ không phải số ca nhiễm bệnh.</p><h2>Xu hướng dự báo nguy cơ</h2>${table(
-      ['Ngày', 'Nguy cơ cao', 'Nguy cơ thấp'],
-      report.risks
-        .filter(day => day.high || day.low)
-        .map(day => [reportDate(day.day), day.high, day.low]),
-    )}
-    <h2>Tổng hợp cảnh báo</h2>${table(['Thời điểm', 'Nội dung', 'Trạng thái'], report.alerts.length ? report.alerts.map(alert => [reportTimestamp(alert.at), alert.title, alert.state === 'unread' ? 'Chưa đọc' : 'Đã đọc']) : [['—', 'Không có cảnh báo trong kỳ', '—']])}
+    ${list(whole)}<p class="muted">Bảng trình bày tối đa 7 ngày đại diện; số liệu cả kỳ tính trên mọi ngày có số đo. ${e(LEAF_WETNESS_NOTE)}</p>
+    <h2>Nguồn dữ liệu</h2>${list(reportSourceLines(report))}${environment.devices.length ? `<p>Thiết bị: ${e(environment.devices.join(', '))}</p>` : ''}${footer(1)}</section>
+    <section class="page">${header}<h2>Khám lúa bằng AI</h2><p class="muted">${e(DIAGNOSIS_SCOPE_NOTE)}</p>${table(
+      ['Kết quả', 'Số ảnh'],
+      [
+        ['Nghi có vùng bệnh', diagnoses.suspected],
+        ['Chưa đủ độ tin cậy', diagnoses.uncertain],
+        ['Chưa thấy dấu hiệu rõ', diagnoses.no_sign],
+      ],
+    )}<h2>Phiên bản model</h2>${list(reportModelLines(report))}
+    <h2>Dự báo nguy cơ</h2><p>${e(FORECAST_NOTE)}</p>
+    <h2>Cảnh báo của ruộng</h2><p>${e(alertSummary(report))}</p>${
+      items.length
+        ? table(
+            ['Thời điểm', 'Nội dung', 'Trạng thái'],
+            items.map(alert => [
+              reportTimestamp(alert.generated_at),
+              alert.title,
+              alertStatusLabel(alert.status),
+            ]),
+          )
+        : ''
+    }${hidden > 0 ? `<p class="muted">Còn ${hidden} cảnh báo cũ hơn không in trong bảng.</p>` : ''}
     <p>${e(reportConclusion(report))}</p><p class="muted">Kết quả AI hỗ trợ theo dõi, không thay thế xác minh thực tế.</p>${footer(2)}</section></body></html>`;
 }
 
 type CellValue = string | number | null;
 export function buildReportWorkbook(report: ReportData): Uint8Array {
-  if (!report.points.length) throw new Error('Chưa có dữ liệu để xuất báo cáo.');
-  const totals = reportTotals(report);
-  const source = report.source === 'preview' ? 'Dữ liệu minh họa' : 'Dữ liệu theo dõi';
+  if (!reportHasData(report)) throw new Error('Chưa có dữ liệu để xuất báo cáo.');
+  const { environment, diagnoses, alerts } = report;
   const metadata: CellValue[][] = [
     ['BÁO CÁO AEGIS'],
     ['Nông trại', report.farm.name, report.farm.id],
     ['Ruộng', report.plot.name, report.plot.id],
     ['Kỳ báo cáo', report.range.start, report.range.end],
-    ['Nguồn', source, 'Thời gian UTC+7'],
+    ['Nguồn', REPORT_PROVENANCE, 'Thời gian UTC+7'],
   ];
   const sheets: { name: string; headers: string[]; rows: CellValue[][] }[] = [
     {
       name: 'Tổng hợp',
       headers: ['Chỉ tiêu', 'Giá trị'],
       rows: [
-        ['Đánh giá ảnh', totals.scans],
-        ['Gợi ý triệu chứng', totals.suspected],
-        ['Dự báo nguy cơ', totals.forecasts],
-        ['Cảnh báo', totals.alerts],
-        ['Chưa đọc', totals.unread],
-        ['Bệnh được xác nhận', 'Chưa có xác minh'],
+        ['Số đo môi trường', environment.total_readings],
+        ['Cảnh báo', alerts ? alerts.total : 'Chưa có dữ liệu'],
+        ['Chưa đọc', alerts ? alerts.unread : 'Chưa có dữ liệu'],
+        ['Ảnh chẩn đoán (cả tài khoản)', diagnoses.total],
+        ['Dự báo nguy cơ', FORECAST_NOTE],
+        ['Độ ướt lá', LEAF_WETNESS_NOTE],
         ['Kết luận theo dõi', reportConclusion(report)],
       ],
     },
     {
       name: 'Quan trắc',
       headers: [
-        'Thời gian UTC+7',
-        ...reportMetrics.map(metric => `${metric.label} (${metric.unit})`),
+        'Ngày',
+        'Số đo',
+        ...reportMetrics.flatMap(metric =>
+          ['trung bình', 'thấp nhất', 'cao nhất'].map(
+            kind => `${metric.label} ${kind} (${metric.unit})`,
+          ),
+        ),
       ],
-      rows: report.points.map(point => [
-        reportTimestamp(point.observedAt),
-        ...reportMetrics.map(metric => point[metric.key]),
+      rows: environment.days.map(day => [
+        reportDate(day.day),
+        day.readings,
+        ...reportMetrics.flatMap(metric => [
+          day[metric.key].average,
+          day[metric.key].minimum,
+          day[metric.key].maximum,
+        ]),
       ]),
     },
     {
       name: 'Khám lúa AI',
-      headers: ['Thời gian UTC+7', 'Gợi ý từ ảnh'],
-      rows: report.scans.map(scan => [
-        reportTimestamp(scan.at),
-        scan.result === 'suspected' ? 'Nghi ngờ đạo ôn lá' : 'Chưa thấy dấu hiệu rõ',
-      ]),
+      headers: ['Kết quả', 'Số ảnh'],
+      rows: [
+        ['Nghi có vùng bệnh', diagnoses.suspected],
+        ['Chưa đủ độ tin cậy', diagnoses.uncertain],
+        ['Chưa thấy dấu hiệu rõ', diagnoses.no_sign],
+        ['Phạm vi', DIAGNOSIS_SCOPE_NOTE],
+        ...reportModelLines(report).map(line => ['Phiên bản model', line]),
+      ],
     },
     {
-      name: 'Dự báo',
-      headers: ['Ngày', 'Nguy cơ cao', 'Nguy cơ thấp'],
-      rows: report.risks.map(day => [reportDate(day.day), day.high, day.low]),
+      name: 'Nguồn dữ liệu',
+      headers: ['Mục', 'Nội dung'],
+      rows: [
+        ...reportSourceLines(report).map(line => ['Số đo', line]),
+        ...environment.devices.map(device => ['Thiết bị', device]),
+      ],
     },
     {
       name: 'Cảnh báo',
       headers: ['Thời gian UTC+7', 'Nội dung', 'Trạng thái'],
-      rows: report.alerts.map(alert => [
-        reportTimestamp(alert.at),
+      rows: (alerts?.items ?? []).map(alert => [
+        reportTimestamp(alert.generated_at),
         alert.title,
-        alert.state === 'unread' ? 'Chưa đọc' : 'Đã đọc',
+        alertStatusLabel(alert.status),
       ]),
     },
   ];
@@ -140,7 +196,7 @@ export function buildReportWorkbook(report: ReportData): Uint8Array {
       )
       .join('');
     files[`xl/worksheets/sheet${index + 1}.xml`] = strToU8(
-      `${xml}<worksheet xmlns="${ns}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="5" width="24" customWidth="1"/></cols><sheetData>${data}</sheetData></worksheet>`,
+      `${xml}<worksheet xmlns="${ns}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="8" width="24" customWidth="1"/></cols><sheetData>${data}</sheetData></worksheet>`,
     );
   });
   files['[Content_Types].xml'] = strToU8(

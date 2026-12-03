@@ -17,6 +17,7 @@ Runtime MySQL hỗ trợ đầy đủ các endpoint này qua migration
 | `GET /api/farm/farms/{id}/plots` | Ruộng thuộc nông trại, cùng phân trang như danh sách cũ |
 | `POST /api/farm/farms/{id}/plots` | Tạo ruộng với `name`, tùy chọn `location_text`, `area_ha` |
 | `GET /api/farm/plots/{id}` | Chi tiết ruộng, gồm nông trại và diện tích |
+| `GET /api/farm/plots/{id}/report?from=&to=` | Dữ liệu báo cáo ruộng theo kỳ; xem [API.md](API.md#báo-cáo-ruộng) |
 | `PUT /api/farm/plots/{id}` | Sửa `name`, `area_ha`; tùy chọn `location_text` |
 | `DELETE /api/farm/plots/{id}` | Xóa ruộng chưa có mùa vụ; gửi JSON rỗng |
 | `POST /api/farm/plots/{id}/deactivate` | Ngừng sử dụng ruộng, giữ nguyên lịch sử; JSON rỗng. 409 `season_still_open` nếu còn mùa vụ chưa kết thúc |

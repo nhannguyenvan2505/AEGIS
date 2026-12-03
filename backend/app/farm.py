@@ -333,6 +333,23 @@ def plot_state(identifier, status):
         return jsonify(success=True, item=db.plot_summary(owned(db, 'plots', identifier)))
 
 
+@farm.get('/plots/<uuid:identifier>/report')
+@require_auth
+def plot_report(identifier):
+    from .plot_report import MAX_DAYS, build_report  # it uses iot_mqtt, which imports this module
+    values = [request.args.getlist(name) for name in ('from', 'to')]
+    if set(request.args) != {'from', 'to'} or any(len(value) != 1 for value in values):
+        raise FarmError('invalid_period', 'Cần đúng một from và một to theo YYYY-MM-DD.')
+    first, last = (date.fromisoformat(day(value[0])) for value in values)
+    if not (2000 <= first.year and last.year <= 9998 and 0 <= (last - first).days < MAX_DAYS):
+        raise FarmError('invalid_period', f'from không được sau to; mỗi báo cáo tối đa {MAX_DAYS} ngày.')
+    with connect(current_app.config) as db:
+        db.begin()
+        plot = db.plot_summary(owned(db, 'plots', identifier))
+        holding = dict(owned(db, 'farms', plot['farm_id']))
+    return jsonify(success=True, report=build_report(current_app.config, g.user['id'], holding, plot, first, last))
+
+
 @farm.route('/plots/<uuid:identifier>/seasons', methods=['GET', 'POST'])
 @require_auth
 def seasons(identifier):
