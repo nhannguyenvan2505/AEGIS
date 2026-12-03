@@ -2,11 +2,11 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { buildReportWorkbook, renderReportHtml, reportFileName } from './reportDocument';
-import type { ReportData } from './reportModel';
+import { reportHasData, type ReportData } from './reportModel';
 
 export type ReportFormat = 'pdf' | 'xlsx';
 export async function createReportFile(report: ReportData, format: ReportFormat) {
-  if (!report.points.length) throw new Error('Chưa có dữ liệu để xuất báo cáo.');
+  if (!reportHasData(report)) throw new Error('Chưa có dữ liệu để xuất báo cáo.');
   const directory = new Directory(Paths.cache, 'aegis-reports');
   directory.create({ intermediates: true, idempotent: true });
   const file = new File(directory, reportFileName(report, format));
