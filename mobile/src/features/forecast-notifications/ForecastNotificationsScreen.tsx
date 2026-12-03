@@ -120,6 +120,8 @@ function ConnectedNotifications({ token }: { token: string }) {
           fail(reason, 'Chưa đánh dấu đã đọc được.');
         }
       }
+      // Thông báo IoT (mất/khôi phục kết nối) chỉ đánh dấu đã đọc, không chuyển sang trang chi tiết dự báo.
+      if (alert.alert_type === 'device_online' || alert.alert_type === 'device_offline') return;
       await openPlotForecast(alert.plot_id);
     } catch (reason) {
       fail(reason, 'Chưa mở được dự báo của ruộng.');

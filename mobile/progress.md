@@ -416,3 +416,15 @@
 - Các file đã chỉnh sửa: `src/features/profile/{profileModel.ts,profileStorage.ts,ProfileContext.tsx,EditProfileScreen.tsx}`, `scripts/profile.test.mjs`, `../backend/app/{auth.py,migrations.py,repositories/sqlite.py,repositories/mysql.py}`, `../backend/checks/{test_profile.py (mới),test_mysql_core.py,test_farm_hierarchy.py,test_observability.py}`, `../backend/docs/API.md`, `../docs/API_REFERENCE.md` (sinh lại).
 - Kết quả kiểm tra: `profile.test.mjs` 9/9; toàn bộ `node --test` 68 test, 65 đạt, 3 test HTTP cần bộ chạy riêng và `backend/checks/mobile_http.py` 3/3 đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `eslint` thư mục hồ sơ sạch; Prettier đạt; `expo export --platform android` thành công. Backend: `test_profile.py` 2/2, `test_mysql_core` 45/45 (MySQL tạm).
 - # Vấn đề còn tồn tại: Chưa thử trên điện thoại. SQLite migration 12 bỏ qua số 11 vì nhánh `nvn/plot-deactivate` đã dùng; merge hai nhánh phải gộp tay tập version trong `test_farm_hierarchy.py`/`test_observability.py`. Web admin chưa cho sửa số điện thoại của nông dân.
+
+## 2026-12-02 — Thông báo IoT không dẫn tới trang chi tiết dự báo
+- Công việc: chạm vào thông báo IoT (`device_online`, `device_offline`) chỉ đánh dấu đã đọc, không mở trang chi tiết dự báo của ruộng nữa. Các thông báo khác (môi trường, bệnh, rủi ro cao) giữ nguyên hành vi mở dự báo.
+- File: `src/features/forecast-notifications/ForecastNotificationsScreen.tsx` (hàm `openAlert`).
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục này sạch. Chưa chạm thử trên máy ảo.
+- # Vấn đề còn tồn tại: không.
+
+## 2026-12-02 — Trang chủ tự chuyển sang Ngoại tuyến khi ruộng không còn nhận số đo
+- Công việc: nhãn "Trực tuyến/Ngoại tuyến" ở Trang chủ trước đây tính bằng `new Date()` lúc vẽ màn hình, nên khi ruộng không còn nhận số đo mới (ví dụ thiết bị đã chuyển sang ruộng khác) màn hình không vẽ lại và nhãn đứng yên ở "Trực tuyến". Nay có đồng hồ tự chạy mỗi 15 giây nên quá ngưỡng 5 phút sẽ tự chuyển sang Ngoại tuyến.
+- File: `src/features/dashboard/DashboardScreen.tsx`.
+- Kiểm tra: `tsc --noEmit` chỉ còn lỗi có sẵn ở `_layout.tsx`; eslint thư mục dashboard sạch. Đã xem trên LDPlayer: tam2 hiện "Ngoại tuyến · 15:59" sau khi mở lại app. Chưa quan sát lúc tự chuyển từ Trực tuyến sang Ngoại tuyến mà không tải lại.
+- # Vấn đề còn tồn tại: số đo cũ và banner "Cảnh báo sớm" vẫn hiện khi ruộng ngoại tuyến (chưa chỉnh, chờ quyết định).
