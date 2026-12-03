@@ -93,7 +93,8 @@ def inspect_store(store,ev):
     with closing(open_readonly(store/'demo.db')) as db:
         result['assessments']=db.execute('SELECT COUNT(*) FROM farm_assessments').fetchone()[0]
         ev.check('no_duplicate_assessments',not db.execute('SELECT 1 FROM farm_assessments GROUP BY device_id,profile_sha256,window_end HAVING COUNT(*)>1').fetchall())
-        if not hybrid:ev.check('core_migrations_unchanged',set(r[0] for r in db.execute('SELECT version FROM schema_migrations'))=={1,2,3,4,5})
+        from app.storage import core_schema_versions
+        if not hybrid:ev.check('core_migrations_unchanged',set(r[0] for r in db.execute('SELECT version FROM schema_migrations'))==set(core_schema_versions()))
     return result
 
 

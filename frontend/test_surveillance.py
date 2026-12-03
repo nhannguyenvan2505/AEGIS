@@ -85,7 +85,8 @@ class SurveillanceTests(unittest.TestCase):
         self.assertEqual(self.create(dict(self.plan,client_plan_id=str(uuid.uuid4()),window_start='2026-09-01T00:00:00Z')).status_code,400)
         self.assertEqual(self.coverage(window_end=(END+timedelta(days=1)).isoformat())[0].status_code,400)
         c2=build_app(self.root,'http://127.0.0.1:9',{'kind':'test'}).test_client();self.assertEqual(c2.get(self.url,headers=self.headers[0]).json['pagination']['total'],1)
-        with closing(sqlite3.connect(self.root/'demo.db')) as db:self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},{1,2,3,4,5})
+        from app.storage import core_schema_versions
+        with closing(sqlite3.connect(self.root/'demo.db')) as db:self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},set(core_schema_versions()))
         self.app.config['FARM_WRITE_LIMIT']=1;r=self.create(dict(self.plan,client_plan_id=str(uuid.uuid4())));self.assertEqual(r.status_code,429);self.assertIn('Retry-After',r.headers)
 
     def test_six_db_restore_legacy_preservation_and_timeline(self):
@@ -104,7 +105,7 @@ class SurveillanceTests(unittest.TestCase):
             self.assertTrue((root/'research.sqlite3').exists())
         with tempfile.TemporaryDirectory(prefix='aegis_ui_research_restore_') as directory:
             root=Path(directory)
-            for name in names+['research.sqlite3']:shutil.copy2(self.root/name,root/name)
+            for name in names+['research.sqlite3','jwt-signing.key']:shutil.copy2(self.root/name,root/name)
             restored=build_app(root,'http://127.0.0.1:9',{'kind':'test'}).test_client()
             self.assertEqual(restored.get(self.url,headers=self.headers[0]).json['items'][0]['state'],'completed')
         unknown=self.root/'unknown.db'

@@ -73,6 +73,7 @@ class TimelineTests(unittest.TestCase):
         before={n:hashlib.sha256((self.root/n).read_bytes()).hexdigest() for n in names}
         self.assertEqual(self.get('?page_size=100').status_code,200)
         for n,d in before.items():self.assertEqual(hashlib.sha256((self.root/n).read_bytes()).hexdigest(),d)
+        self.assertEqual(self.client.post('/api/farm/seasons/'+self.season['id']+'/end',json={},headers=self.headers[0]).status_code,200)  # one open season per plot
         season=self.client.post('/api/farm/plots/'+self.plot['id']+'/seasons',json=dict(name='Other season',start_date='2026-10-01',end_date='2026-12-31'),headers=self.headers[0]).json['item']
         self.assertEqual(self.client.get('/api/farm/seasons/'+season['id']+'/timeline',headers=self.headers[0]).json['items'],[])
 
