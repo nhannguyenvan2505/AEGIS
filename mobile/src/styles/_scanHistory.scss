@@ -142,3 +142,20 @@
   gap: 12px;
   padding: 8px;
 }
+.historyFilterChips {
+  flex-direction: row;
+  gap: 7px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.historyFilterChip {
+  min-height: 38px;
+  padding-left: 14px;
+  padding-right: 14px;
+  border-width: 1px;
+  border-color: $border;
+  border-radius: 24px;
+  background-color: $card;
+  align-items: center;
+  justify-content: center;
+}

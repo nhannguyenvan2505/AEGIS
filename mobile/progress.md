@@ -410,6 +410,13 @@
 - Kết quả kiểm tra: Backend SQLite 432 test đạt (201 bỏ qua); `test_mysql_core` trên MySQL tạm 45/45 đạt. Mobile: `node --test scripts/*.test.mjs` 62/65 đạt, 3 test HTTP cần bộ chạy riêng; `mobile_http.py` 3/3 đạt. `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; ESLint và Prettier thư mục `farms` đạt; `expo export --platform android` thành công.
 - # Vấn đề còn tồn tại: Chưa xem trên điện thoại hay máy ảo. Thiết bị IoT đã gắn vào ruộng ngừng sử dụng vẫn gửi số đo và tạo cảnh báo. Màn chọn ruộng ở Trang chủ, Báo cáo, Dự báo vẫn liệt kê ruộng ngừng sử dụng.
 
+## 2026-12-03 01:30 — Tìm và lọc lịch sử quét (FAR-13)
+
+- Công việc: Màn Lịch sử quét có hàng nút lọc (Tất cả, Đạo ôn lá, Đốm nâu, Khô vằn, Chưa có kết luận) và nút lịch trên tiêu đề để lọc theo ngày (dùng lại lịch của trang Thông báo, thêm tham số `title`). Không có kết quả thì hiện "Không có lần quét phù hợp" và nút bỏ lọc. Backend (Nhân giao làm cả Backend và Mobile): `GET /api/disease/analyses` nhận `disease`, `result`, `from`, `to`; giá trị sai trả 400 `invalid_filter`.
+- Các file đã chỉnh sửa: `src/features/diagnosis/HistoryScreen.tsx`, `src/features/forecast-notifications/DateFilterSheet.tsx`, `src/services/api.ts`, `src/types/domain.ts`, `src/styles/_scanHistory.scss` và `generated/scanHistory.ts`; backend: `app/routes.py`, `app/storage.py`, `app/repositories/{mysql,sqlite}.py`, `checks/test_history_filters.py` (mới), `checks/test_mysql_core.py`, `docs/API.md`.
+- Kết quả kiểm tra: `test_history_filters` 2/2 và `test_mysql_core` trên MySQL tạm 45/45 đạt. Mobile: `node --test scripts/*.test.mjs` 62/65 đạt, 3 test HTTP cần bộ chạy riêng; `mobile_http.py` 3/3 đạt. `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; ESLint và Prettier các file đã sửa đạt; `expo export --platform android` thành công.
+- # Vấn đề còn tồn tại: Chưa xem trên điện thoại hay máy ảo. Không có ô tìm kiếm chữ tự do: bản ghi chỉ có tên bệnh và ngày, nên tìm theo hai thứ đó. Lọc theo một ngày, chưa lọc theo khoảng nhiều ngày.
+
 ## 2026-12-03 — Lưu hồ sơ nông dân trên máy chủ
 
 - Công việc: (Backend + Mobile, việc 10 trong bảng 17 việc) Thêm `GET`/`PUT /api/auth/profile` lưu họ tên và số điện thoại vào `users.full_name`/`users.phone` (MySQL có sẵn cột; SQLite thêm ở migration 12). Mobile đọc/lưu hồ sơ qua API khi đã đăng nhập, giữ bản sao trên máy để xem khi mất mạng; hồ sơ cũ chỉ có trên máy được gửi lên máy chủ một lần. Ảnh đại diện vẫn chỉ lưu trên điện thoại. Token bị từ chối thì đăng xuất như các màn khác.

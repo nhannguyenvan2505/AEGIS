@@ -1263,6 +1263,33 @@ class MySQLCoreTests(unittest.TestCase):
             response=self.client.post('/api/auth/register',json=dict(email=prefix+suffix+'@example.invalid',password='test-password-123'))
             self.assertEqual(response.status_code,201,response.json)
 
+    def test_history_filters_by_disease_result_and_time(self):
+        empty = dict(self.result(),status='no_detection',detections=[])
+        ids = {}
+        for key,answer in (('history-blast',self.result()),('history-empty',empty)):
+            with patch('app.routes.predict_image',side_effect=lambda payload,config,request_id,answer=answer:
+                       dict(answer,request_id=request_id)):
+                response = self.detect(key=key)
+            self.assertEqual(response.status_code,200,response.json)
+            ids[key] = response.json['analysis_id']
+        with repository(self.config) as repo:
+            repo.execute("UPDATE analysis_runs SET created_at='2026-12-01T10:00:00+00:00' WHERE external_id=%s",
+                         (ids['history-blast'],))
+        def listed(query):
+            response = self.client.get('/api/disease/analyses'+query,headers=self.headers[0])
+            self.assertEqual(response.status_code,200,response.json)
+            self.assertEqual(response.json['pagination']['total'],len(response.json['items']))
+            return {item['analysis_id'] for item in response.json['items']} & set(ids.values())
+        self.assertEqual(listed('?disease=rice_blast'),{ids['history-blast']})
+        self.assertEqual(listed('?disease=brown_spot'),set())
+        self.assertEqual(listed('?result=none'),{ids['history-empty']})
+        self.assertEqual(listed('?result=detected'),{ids['history-blast']})
+        self.assertEqual(listed('?from=2026-12-01T00:00:00Z&to=2026-12-02T00:00:00Z'),{ids['history-blast']})
+        bad = self.client.get('/api/disease/analyses?result=maybe',headers=self.headers[0])
+        self.assertEqual((bad.status_code,bad.json['error']['code']),(400,'invalid_filter'))
+        self.assertEqual(self.client.get('/api/disease/analyses?disease=rice_blast',headers=self.headers[1])
+                         .json['pagination']['total'],0)
+
     def test_plot_can_be_deactivated_without_losing_history(self):
         plot,season,_ = self.chain()
         path = '/api/farm/plots/'+plot['id']
