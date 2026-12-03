@@ -3,13 +3,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
 import {
+  alertSummary,
+  DIAGNOSIS_SCOPE_NOTE,
+  FORECAST_NOTE,
+  REPORT_PROVENANCE,
   reportConclusion,
   reportDate,
-  reportMetrics,
+  reportModelLines,
   reportNumber,
   reportRangeLabel,
+  reportSourceLines,
   reportTimestamp,
-  reportTotals,
   sampleReportPoints,
   type ReportData,
 } from '../reportModel';
@@ -23,7 +27,7 @@ export function ReportPaper({
   page?: 1 | 2;
   compact?: boolean;
 }) {
-  const totals = reportTotals(report);
+  const { environment, diagnoses, alerts } = report;
   return (
     <View style={s.reportPaper}>
       <Text style={s.reportPaperBrand}>AEGIS</Text>
@@ -36,9 +40,9 @@ export function ReportPaper({
       {page === 1 ? (
         <>
           {[
-            ['Đánh giá ảnh AI', `${totals.scans} lần`],
-            ['Gợi ý triệu chứng', `${totals.suspected} lần`],
-            ['Dự báo nguy cơ', `${totals.forecasts} lần`],
+            ['Số đo môi trường', `${environment.total_readings}`],
+            ['Cảnh báo của ruộng', alerts ? `${alerts.total}` : '—'],
+            ['Ảnh chẩn đoán (cả tài khoản)', `${diagnoses.total}`],
           ].map(([label, value]) => (
             <View key={label} style={s.reportPaperRow}>
               <Text style={s.reportPaperMuted}>{label}</Text>
@@ -48,18 +52,19 @@ export function ReportPaper({
           {!compact && (
             <>
               <Text style={s.reportPaperHeading}>Quan trắc môi trường</Text>
-              {sampleReportPoints(report.points).map(point => (
-                <View key={point.day} style={s.reportPaperObservation}>
-                  <Text style={s.reportPaperValue}>{reportDate(point.day)}</Text>
+              {sampleReportPoints(environment.days).map(day => (
+                <View key={day.day} style={s.reportPaperObservation}>
+                  <Text style={s.reportPaperValue}>{reportDate(day.day)}</Text>
                   <Text style={s.reportPaperText}>
-                    {reportMetrics
-                      .map(
-                        metric =>
-                          `${metric.label}: ${reportNumber(point[metric.key])} ${metric.unit}`,
-                      )
-                      .join(' · ')}
+                    {`Nhiệt độ ${reportNumber(day.temperature.average)} °C · Độ ẩm không khí ${reportNumber(day.humidity.average)}% (trung bình ${day.readings} số đo)`}
                   </Text>
                 </View>
+              ))}
+              <Text style={s.reportPaperHeading}>Nguồn dữ liệu</Text>
+              {reportSourceLines(report).map(line => (
+                <Text key={line} style={s.reportPaperText}>
+                  {line}
+                </Text>
               ))}
             </>
           )}
@@ -67,32 +72,29 @@ export function ReportPaper({
       ) : (
         <>
           <Text style={s.reportPaperHeading}>Khám lúa bằng AI</Text>
-          {report.scans.map(scan => (
-            <Text key={scan.id} style={s.reportPaperText}>
-              {reportTimestamp(scan.at)} ·{' '}
-              {scan.result === 'suspected' ? 'Nghi ngờ đạo ôn lá' : 'Chưa thấy dấu hiệu rõ'}
-            </Text>
-          ))}
-          {!report.scans.length && (
-            <Text style={s.reportPaperMuted}>Chưa có đánh giá ảnh trong kỳ.</Text>
-          )}
-          <Text style={s.reportPaperHeading}>Dự báo và cảnh báo</Text>
+          <Text style={s.reportPaperMuted}>{DIAGNOSIS_SCOPE_NOTE}</Text>
           <Text style={s.reportPaperText}>
-            {totals.high} dự báo nguy cơ cao · {totals.low} dự báo nguy cơ thấp
+            {diagnoses.suspected} nghi có vùng bệnh · {diagnoses.uncertain} chưa đủ độ tin cậy ·{' '}
+            {diagnoses.no_sign} chưa thấy dấu hiệu rõ
           </Text>
-          {report.alerts.map(alert => (
-            <Text key={alert.id} style={s.reportPaperText}>
-              {reportTimestamp(alert.at)} · {alert.title}
+          {reportModelLines(report).map(line => (
+            <Text key={line} style={s.reportPaperText}>
+              {line}
             </Text>
           ))}
-          <Text style={s.reportPaperMuted}>Bệnh được xác nhận: chưa có xác minh.</Text>
+          <Text style={s.reportPaperHeading}>Dự báo và cảnh báo</Text>
+          <Text style={s.reportPaperText}>{FORECAST_NOTE}</Text>
+          <Text style={s.reportPaperText}>{alertSummary(report)}</Text>
+          {alerts?.items.slice(0, 10).map(alert => (
+            <Text key={alert.id} style={s.reportPaperText}>
+              {reportTimestamp(alert.generated_at)} · {alert.title}
+            </Text>
+          ))}
         </>
       )}
       <Text style={s.reportPaperConclusion}>{reportConclusion(report)}</Text>
       <View style={s.reportPaperFooter}>
-        <Text style={s.reportPaperSmall}>
-          {report.source === 'preview' ? 'Dữ liệu minh họa' : 'Dữ liệu theo dõi'}
-        </Text>
+        <Text style={s.reportPaperSmall}>{REPORT_PROVENANCE}</Text>
         <Text style={s.reportPaperSmall}>Trang {page}/2</Text>
       </View>
     </View>

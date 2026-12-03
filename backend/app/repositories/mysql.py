@@ -445,5 +445,11 @@ class MySQLRepository:
             row.update(json.loads(row.pop('source_bbox')))
         return rows
 
+    def analysis_summary(self, user_id, start, end):
+        return self.all('''SELECT a.diagnosis_status,a.status,a.model_version,a.model_sha256,COUNT(*) analyses
+            FROM analysis_runs a JOIN users u ON u.user_id=a.user_id
+            WHERE u.external_id=%s AND a.created_at>=%s AND a.created_at<%s
+            GROUP BY a.diagnosis_status,a.status,a.model_version,a.model_sha256''', (user_id,start,end))
+
     def analysis_page(self, user_id, size, offset):
         return self.page('analyses','user_id=?',(user_id,),size,offset,None)
