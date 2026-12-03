@@ -1282,6 +1282,36 @@ class MySQLCoreTests(unittest.TestCase):
             response=self.client.post('/api/auth/register',json=dict(email=prefix+suffix+'@example.invalid',password='test-password-123'))
             self.assertEqual(response.status_code,201,response.json)
 
+    def test_app_sign_ins_are_audited_without_secrets(self):
+        def entries():
+            with repository(self.config) as repo:
+                return repo.all('''SELECT a.action,a.entity_type,a.entity_id,a.ip_address,a.user_agent,a.details_json
+                    FROM audit_logs a JOIN users u ON u.user_id=a.user_id
+                    WHERE u.external_id=%s ORDER BY a.audit_id''', (self.identifiers[0],))
+        before = len(entries())  # setUp signed this farmer in once
+        self.assertEqual(before, 1)
+        wrong = dict(email=self.emails[0], password='wrong-password-123')
+        self.assertEqual(self.client.post('/api/auth/login', json=wrong).status_code, 401)
+        self.assertEqual(len(entries()), before)
+        credentials = dict(email=self.emails[0], password='test-password-123')
+        response = self.client.post('/api/auth/login', json=credentials, headers={'User-Agent': 'A' * 600})
+        self.assertEqual(response.status_code, 200, response.json)
+        rows = entries()
+        self.assertEqual(len(rows), before + 1)
+        row = rows[-1]
+        self.assertEqual((row['action'], row['entity_type'], row['entity_id'], row['ip_address']),
+                         ('auth.login', 'user', self.identifiers[0], '127.0.0.1'))
+        self.assertEqual(row['user_agent'], 'A' * 500)
+        self.assertEqual(json.loads(row['details_json']), {'role': 'farmer'})
+        stored = repr(rows)
+        self.assertNotIn('test-password-123', stored)
+        self.assertNotIn(response.json['access_token'], stored)
+        listed = self.client.get('/api/admin/audit-logs?action=auth.login&user_id=' + self.identifiers[0],
+                                 headers=self.admin_session(1))
+        self.assertEqual(listed.status_code, 200, listed.json)
+        self.assertEqual(listed.json['total'], before + 1)
+        self.assertEqual(listed.json['items'][0]['user_email'], self.emails[0])
+
     def test_jwt_admin_roles_audit_and_last_admin(self):
         import jwt
         token = self.headers[0]['Authorization'].split()[1]
