@@ -45,8 +45,11 @@ Quyết định ngày 25/11/2026: admin đăng ký thiết bị trước; cảnh
 ### Trạng thái kết nối thiết bị
 
 - `device_offline` (`warning`): thiết bị im lặng quá 5 phút. Được ghi khi chủ thửa tải danh sách cảnh báo.
-- `device_online` (`info`): có số đo sau khoảng im lặng quá 5 phút, tính theo giờ Backend nhận. Nếu đợt mất
-  kết nối chưa được ghi thì Backend ghi bù `device_offline` cùng lúc. Cần migration 016.
+- `device_online` (`info`): tính theo **tài khoản chủ thửa**, không theo từng thửa. Phát khi (a) đây là số đo đầu tiên
+  tài khoản nhận được từ thiết bị, kể cả lần chạy đầu ("Thiết bị IoT đã kết nối"), hoặc (b) số đo kết thúc một khoảng
+  im lặng quá 5 phút của thiết bị trên bất kỳ thửa nào, nên chuyển thiết bị sang thửa khác không làm mất thông báo
+  ("Thiết bị IoT đã kết nối lại"). Tính theo giờ Backend nhận. Nếu khoảng im lặng xảy ra trên chính thửa này và
+  chưa được ghi thì Backend ghi bù `device_offline` cùng lúc. Cần migration 016.
 - Hai loại này không gửi push.
 
 Số đo có `observed_at` cũ hơn 6 giờ (gửi bù) không tạo cảnh báo vi khí hậu hay cảnh báo ngưỡng.
