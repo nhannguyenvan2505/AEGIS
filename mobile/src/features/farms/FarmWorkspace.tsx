@@ -57,6 +57,7 @@ type Workspace = {
   deleteFarm: (farm: Farm) => Promise<void>;
   createPlot: (farmId: string, values: PlotValues) => Promise<FarmPlot>;
   savePlot: (plot: FarmPlot, values: PlotValues) => Promise<FarmPlot>;
+  setPlotActive: (plot: FarmPlot, active: boolean) => Promise<void>;
   deletePlot: (plot: FarmPlot) => Promise<void>;
   createSeason: (plotId: string, values: SeasonValues) => Promise<FarmSeason>;
   updateSeason: (season: FarmSeason, values: SeasonValues) => Promise<void>;
@@ -277,6 +278,22 @@ function ScopedWorkspace({ token, children }: { token?: string; children: ReactN
       return item;
     });
   }
+  function setPlotActive(plot: FarmPlot, enabled: boolean) {
+    return mutate(async () => {
+      if (token) {
+        await farmClient.setPlotActive(token, plot.id, enabled);
+        return;
+      }
+      if (!enabled && demoSeasons.some(old => old.plot_id === plot.id && isOpenSeason(old)))
+        throw new Error('Hãy kết thúc mùa vụ đang canh tác trước khi ngừng sử dụng ruộng.');
+      if (active.current)
+        setDemoPlots(current =>
+          current.map(old =>
+            old.id === plot.id ? { ...old, status: enabled ? 'active' : 'inactive' } : old,
+          ),
+        );
+    });
+  }
   function deletePlot(plot: FarmPlot) {
     return mutate(async () => {
       if (!token && demoSeasons.some(season => season.plot_id === plot.id))
@@ -370,6 +387,7 @@ function ScopedWorkspace({ token, children }: { token?: string; children: ReactN
         deleteFarm,
         createPlot,
         savePlot,
+        setPlotActive,
         deletePlot,
         createSeason,
         updateSeason,

@@ -38,6 +38,8 @@ do giới hạn có header Retry-After; không retry POST liên tục.
 | POST /api/auth/register | JSON: email, password | 201: success, user {id, email} |
 | POST /api/auth/login | JSON: email, password | 200: success, access_token, token_type, expires_at, user |
 | GET /api/auth/me | Không | 200: success, user |
+| GET /api/auth/profile | Không | 200: success, profile {id, email, full_name, phone} |
+| PUT /api/auth/profile | JSON: full_name, phone | 200: success, profile |
 | POST /api/auth/logout | Không | 200: success |
 
 Health/register/login không cần token. Các API còn lại yêu cầu header
@@ -45,6 +47,18 @@ Health/register/login không cần token. Các API còn lại yêu cầu header
 Email được trim và lowercase; mật khẩu từ 12 đến 128 ký tự. `expires_at` là Unix
 timestamp UTC, mặc định token tồn tại 24 giờ. Logout thu hồi phiên hiện tại.
 Chưa có refresh token, quên mật khẩu hay xác minh email.
+
+Với MySQL, mỗi lần `POST /api/auth/login` thành công được ghi vào `audit_logs`
+(`action` = `auth.login`, kèm vai trò, địa chỉ IP và User-Agent; không ghi mật khẩu
+hay token). Quản trị viên xem qua `GET /api/admin/audit-logs`. Đăng nhập sai không
+được ghi. Kho SQLite dùng cho test không có nhật ký này.
+
+Hồ sơ cá nhân: `full_name` và `phone` là `null` cho tới lần lưu đầu. PUT chỉ nhận hai
+trường đó (email đăng nhập không đổi qua API này): họ tên được gộp khoảng trắng, dài
+1–120 ký tự; số điện thoại bỏ dấu cách, chấm, gạch, ngoặc rồi phải có 10 chữ số bắt
+đầu bằng 0. Sai thì trả 400 `invalid_profile`. MySQL dùng cột `users.full_name`,
+`users.phone` có sẵn; SQLite thêm hai cột ở migration 12. Ảnh đại diện vẫn chỉ lưu
+trên điện thoại.
 
 H5-T01: [Ranh giới hết hạn, thu hồi phiên và dữ liệu riêng](SESSION_LIFECYCLE.md)
 ghi rõ Backend acceptance và phần native client còn cần nhóm mobile kiểm riêng.
@@ -103,8 +117,12 @@ POST, GET chi tiết và lần trả lại theo `Idempotency-Key`:
 
 | `confidence` | `confidence_level` | `confidence_label` |
 |---|---|---|
-| dưới 0,50 | `low` | `Low Confidence – Field Verification Required` |
-| từ 0,50 | `likely` | `Khả năng cao – vẫn khuyến nghị kiểm tra ruộng` |
+| dưới ngưỡng | `low` | `Low Confidence – Field Verification Required` |
+| từ ngưỡng | `likely` | `Khả năng cao – vẫn khuyến nghị kiểm tra ruộng` |
+
+Ngưỡng mặc định là 0,50, đổi bằng biến môi trường `AEGIS_LOW_CONFIDENCE_THRESHOLD`
+(lớn hơn 0, không quá 1; giá trị khác làm Backend dừng khi khởi động). Ngưỡng được đọc lúc
+khởi động; đổi ngưỡng thì cả kết quả đã lưu cũng được gắn nhãn theo ngưỡng mới.
 
 Mọi box từ 0,25 vẫn được trả. Client nên rẽ nhánh theo `confidence_level`, không
 theo chuỗi nhãn. Hai trường được tính từ `confidence` đã lưu khi trả kết quả, nên
@@ -162,6 +180,26 @@ lấy endpoint chi tiết để xem danh sách box.
 Ảnh trả về giữ EXIF gốc, chưa vẽ box. Mọi response disease dùng
 `Cache-Control: private, no-store`; response ảnh thêm `X-Content-Type-Options: nosniff`.
 Kết quả của người khác được xử lý giống ID không tồn tại: 404.
+
+## Báo cáo ruộng
+
+`GET /api/farm/plots/{id}/report?from=YYYY-MM-DD&to=YYYY-MM-DD` — cần Bearer token, chỉ đọc.
+Ngày tính theo giờ Việt Nam (UTC+7), gồm cả hai đầu, tối đa 90 ngày. Mốc thời gian trong response là UTC.
+
+`report` gồm:
+
+| Trường | Nội dung |
+|---|---|
+| `farm`, `plot`, `period`, `generated_at` | Nông trại, ruộng (`area_ha` có thể null), kỳ đã hỏi, lúc tổng hợp |
+| `environment.days[]` | `day`, `readings`, `temperature` và `humidity` (`average`, `minimum`, `maximum`) từ số đo ESP32 của ruộng; ngày không có số đo bị bỏ qua |
+| `environment.total_readings`, `sources`, `devices`, `latest_observed_at` | Nguồn của số đo: `esp32_mqtt` hoặc `esp32_http` |
+| `environment.leaf_wetness` | Luôn null: ESP32 không đo độ ướt lá |
+| `alerts` | `total`, `unread`, `items` (tối đa 50, mới nhất trước) của ruộng; null khi chạy SQLite vì không có bảng cảnh báo |
+| `diagnoses` | `scope: "account"`: đếm cho **cả tài khoản** vì ảnh chưa gắn với ruộng. `suspected`, `uncertain`, `no_sign`, `models[]` (`model_sha256` là chuỗi rỗng với bản ghi cũ không lưu) |
+| `forecast` | Luôn null: hệ thống chưa lưu dự báo nguy cơ |
+
+Lỗi: 400 `invalid_period` (thiếu/thừa tham số, `from` sau `to`, quá 90 ngày), 400 `invalid_dates`
+(ngày sai định dạng), 401 `unauthorized`, 404 `resource_not_found` (ruộng không có hoặc của người khác).
 
 ## Lỗi
 

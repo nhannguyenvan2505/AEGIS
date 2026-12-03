@@ -112,6 +112,9 @@ def login():
         expires_at = now + current_app.config['SESSION_TTL_SECONDS']
         token = issue_token(current_app.config, user['id'], now, expires_at)
         db.add_session(token_digest(token), user['id'], expires_at, now)
+        # Same transaction as the session. Never pass the password or the token.
+        db.record_sign_in(user['id'], user['role'], (request.remote_addr or '')[:45],
+                          (request.headers.get('User-Agent') or '')[:500])
     return jsonify(success=True, access_token=token, token_type='Bearer', expires_at=expires_at,
                    user={'id': user['id'], 'email': user['email'], 'role': user['role']})
 
@@ -120,6 +123,48 @@ def login():
 @require_auth
 def me():
     return jsonify(success=True, user=g.user)
+
+
+PHONE_SEPARATORS = re.compile(r'[\s().-]')
+
+
+def profile_body(row):
+    return {'id': row['id'], 'email': row['email'], 'full_name': row['full_name'], 'phone': row['phone']}
+
+
+def profile_values():
+    """Same rules as the mobile form: a name of at most 120 characters and a 10-digit number starting with 0."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) - {'full_name', 'phone'}:
+        return None
+    name, phone = data.get('full_name'), data.get('phone')
+    if not isinstance(name, str) or not isinstance(phone, str):
+        return None
+    name = ' '.join(name.split())
+    phone = PHONE_SEPARATORS.sub('', phone)
+    if not 1 <= len(name) <= 120 or not re.fullmatch(r'0\d{9}', phone):
+        return None
+    return name, phone
+
+
+@auth.get('/profile')
+@require_auth
+def profile():
+    with connect(current_app.config) as db:
+        row = db.user_profile(g.user['id'])
+    return jsonify(success=True, profile=profile_body(row))
+
+
+@auth.put('/profile')
+@require_auth
+def update_profile():
+    values = profile_values()
+    if values is None:
+        return error('invalid_profile', 'Cần họ tên 1–120 ký tự và số điện thoại 10 chữ số bắt đầu bằng 0.', 400)
+    with connect(current_app.config) as db:
+        db.set_user_profile(g.user['id'], *values)
+        row = db.user_profile(g.user['id'])
+    return jsonify(success=True, profile=profile_body(row))
 
 
 @auth.post('/logout')

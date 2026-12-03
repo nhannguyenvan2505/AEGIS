@@ -51,6 +51,8 @@ def create_app(config=None):
         # Reverse proxies in front of this server whose X-Forwarded-For/-Proto may be believed.
         # 0 = none. Set it only when the server cannot be reached around them.
         TRUSTED_PROXY_HOPS=int(os.environ.get('AEGIS_TRUSTED_PROXY_HOPS', '0')),
+        # FR09/NFR08: a detection below this confidence is labelled 'low' (field verification required).
+        LOW_CONFIDENCE_THRESHOLD=float(os.environ.get('AEGIS_LOW_CONFIDENCE_THRESHOLD', '0.50')),
     )
     for key in ['RATE_WINDOW_SECONDS','LOGIN_IP_LIMIT','LOGIN_ACCOUNT_LIMIT','REGISTER_IP_LIMIT',
                 'DETECT_USER_LIMIT','BACKEND_MAX_INFLIGHT','RATE_MAX_BUCKETS','FARM_WRITE_LIMIT']:
@@ -63,6 +65,9 @@ def create_app(config=None):
     hops = app.config['TRUSTED_PROXY_HOPS']
     if type(hops) is not int or not 0 <= hops <= 5:
         raise ValueError('TRUSTED_PROXY_HOPS must be an integer from 0 to 5')
+    threshold = app.config['LOW_CONFIDENCE_THRESHOLD']
+    if type(threshold) not in (int, float) or not 0 < threshold <= 1:  # also rejects NaN
+        raise ValueError('LOW_CONFIDENCE_THRESHOLD must be a number above 0 and at most 1')
     if hops:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=0, x_port=0, x_prefix=0)
     init_storage(app.config)

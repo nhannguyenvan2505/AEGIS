@@ -14,7 +14,7 @@ export function AuditPage() {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <>
-      <PageHeader title="Nhật ký hoạt động" subtitle="Mọi thao tác ghi của quản trị viên" />
+      <PageHeader title="Nhật ký hoạt động" subtitle="Thao tác ghi của quản trị viên và các lần đăng nhập" />
       <Card>
         <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'action', label: 'Hành động', placeholder: 'ví dụ: user.lock' }, { name: 'entity_type', label: 'Đối tượng', placeholder: 'ví dụ: user' }]} />
         <DataTable rows={q.data?.items} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={(a) => a.id} onRowClick={(a) => setOpen(open === a.id ? null : a.id)}

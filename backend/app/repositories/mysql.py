@@ -73,7 +73,7 @@ PROJECTIONS = {
                     (SELECT COUNT(*) FROM farm_fields p WHERE p.farm_id=h.farm_id AND p.user_id=h.owner_user_id AND p.area_ha IS NULL) plots_without_area''',
                     'farms h JOIN users u ON u.user_id=h.owner_user_id','h.farm_id','h.external_id','u.external_id'),
  'farm_plots': ('''f.external_id id,u.external_id user_id,f.field_name name,f.location_text,
-                  f.api_created_at created_at''', 'farm_fields f JOIN users u ON u.user_id=f.user_id', 'f.field_id', 'f.external_id', 'u.external_id'),
+                  f.api_created_at created_at,f.status''', 'farm_fields f JOIN users u ON u.user_id=f.user_id', 'f.field_id', 'f.external_id', 'u.external_id'),
  'farm_seasons': ('''c.external_id id,u.external_id user_id,f.external_id plot_id,c.name,c.crop_type crop,
                     DATE_FORMAT(c.start_date,'%%Y-%%m-%%d') start_date,DATE_FORMAT(c.expected_end_date,'%%Y-%%m-%%d') end_date,
                     c.api_created_at created_at,c.status,
@@ -156,6 +156,12 @@ class MySQLRepository:
             JOIN roles r ON r.role_id=u.role_id
             WHERE s.token_hash=%s AND s.expires_at>%s AND u.status='active' ''', (token_hash,now))
 
+    def user_profile(self, identifier):
+        return self.one('SELECT external_id id,email,full_name,phone FROM users WHERE external_id=%s', (identifier,))
+
+    def set_user_profile(self, identifier, full_name, phone):
+        self.execute('UPDATE users SET full_name=%s,phone=%s WHERE external_id=%s', (full_name, phone, identifier))
+
     def admin_users(self, size, offset):
         total = self.one('SELECT COUNT(*) n FROM users')['n']
         rows = self.all('''SELECT u.external_id id,u.email,r.role_name role,u.status FROM users u
@@ -183,6 +189,11 @@ class MySQLRepository:
         self.execute('DELETE FROM sessions WHERE expires_at<=%s', (now,))
         self.execute('INSERT INTO sessions VALUES (%s,%s,%s)', (token_hash,self.uid(user_id),expires_at))
         self.execute('UPDATE users SET last_login_at=UTC_TIMESTAMP() WHERE external_id=%s', (user_id,))
+
+    def record_sign_in(self, user_id, role, ip_address, user_agent):
+        self.execute('''INSERT INTO audit_logs(user_id,action,entity_type,entity_id,ip_address,user_agent,details_json)
+            VALUES (%s,'auth.login','user',%s,%s,%s,%s)''',
+                     (self.uid(user_id), user_id, ip_address, user_agent, json.dumps(dict(role=role))))
 
     def delete_session(self, token_hash):
         self.execute('DELETE FROM sessions WHERE token_hash=%s', (token_hash,))
@@ -302,11 +313,11 @@ class MySQLRepository:
                 self.execute('INSERT INTO owner_default_farms VALUES (%s,%s)', (user,farm))
         self.execute('''INSERT INTO farm_fields(external_id,farm_id,user_id,field_name,crop_type,location_text,api_created_at,area_ha)
             VALUES (%s,%s,%s,%s,'rice',%s,%s,%s)''', (item['id'],farm,user,item['name'],item['location_text'],item['created_at'],area_ha))
-        return dict(item, farm_id=farm_id, area_ha=area_ha)
+        return dict(item, farm_id=farm_id, area_ha=area_ha, status='active')
 
     def plot_summary(self, row):
         return self.one('''SELECT f.external_id id,u.external_id user_id,h.external_id farm_id,
-            f.field_name name,f.location_text,f.area_ha,f.api_created_at created_at
+            f.field_name name,f.location_text,f.area_ha,f.api_created_at created_at,f.status
             FROM farm_fields f JOIN users u ON u.user_id=f.user_id
             JOIN farms h ON h.farm_id=f.farm_id AND h.owner_user_id=f.user_id
             WHERE f.external_id=%s AND u.external_id=%s''', (row['id'],row['user_id']))
@@ -316,6 +327,14 @@ class MySQLRepository:
         self.execute('''UPDATE farm_fields SET field_name=%s,location_text=%s,area_ha=%s
             WHERE external_id=%s AND user_id=%s''',
             (fields['name'],fields['location_text'],fields['area_ha'],fields['id'],user))
+
+    def plot_status(self, identifier, user_id):
+        return self.one('SELECT status FROM farm_fields WHERE external_id=%s AND user_id=%s',
+                        (identifier,self.uid(user_id)))['status']
+
+    def set_plot_status(self, identifier, user_id, status, changed_at):
+        self.execute('UPDATE farm_fields SET status=%s WHERE external_id=%s AND user_id=%s',
+                     (status,identifier,self.uid(user_id)))
 
     def delete_plot(self, identifier, user_id):
         field = self.pk('farm_plots',identifier,user_id)
@@ -444,6 +463,12 @@ class MySQLRepository:
         for row in rows:
             row.update(json.loads(row.pop('source_bbox')))
         return rows
+
+    def analysis_summary(self, user_id, start, end):
+        return self.all('''SELECT a.diagnosis_status,a.status,a.model_version,a.model_sha256,COUNT(*) analyses
+            FROM analysis_runs a JOIN users u ON u.user_id=a.user_id
+            WHERE u.external_id=%s AND a.created_at>=%s AND a.created_at<%s
+            GROUP BY a.diagnosis_status,a.status,a.model_version,a.model_sha256''', (user_id,start,end))
 
     def analysis_page(self, user_id, size, offset):
         return self.page('analyses','user_id=?',(user_id,),size,offset,None)
