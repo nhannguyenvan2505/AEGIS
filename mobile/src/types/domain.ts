@@ -39,6 +39,9 @@ export interface Analysis {
   detections: {
     disease: string;
     confidence: number;
+    // The server decides what counts as low (FR09); the app only shows its answer.
+    confidence_level?: 'low' | 'likely';
+    confidence_label?: string;
     bbox: { x1: number; y1: number; x2: number; y2: number };
   }[];
 }
