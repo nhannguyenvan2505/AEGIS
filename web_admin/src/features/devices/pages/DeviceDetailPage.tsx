@@ -5,13 +5,14 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../../../core/api/client';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { formatDateTime } from '../../../core/utils/format';
-import { ErrorState, LoadingState, SimulatedDataBanner } from '../../../shared/feedback/Feedback';
+import { ErrorState, LoadingState }from '../../../shared/feedback/Feedback';
 import { PageHeader } from '../../../shared/layout/PageHeader';
-import { ConnectionBadge, SENSOR_OPTIONS, SensorTag, SourceTag } from '../../../shared/status/Badges';
+import { ConnectionBadge, SENSOR_OPTIONS, SensorTag } from '../../../shared/status/Badges';
 import { Card, KeyValue } from '../../../shared/ui/Card';
 import { ConfirmDialog, FormDialog, type FormValues } from '../../../shared/ui/Dialogs';
 import { useAction } from '../../../shared/hooks/useAction';
 import { DeviceTelemetryChart } from '../components/DeviceTelemetryChart';
+import { Reading } from '../components/Reading';
 import { TransferDeviceDialog } from '../components/TransferDeviceDialog';
 import { TransferHistory } from '../components/TransferHistory';
 import { hasHardwareUid } from '../hardware';
@@ -38,15 +39,14 @@ export function DeviceDetailPage() {
     <>
       <PageHeader title={d.device_code} crumbs={[{ label: 'Thiết bị', to: '/devices' }, { label: d.device_code }]}
         actions={can('admin') && <>{hasHardwareUid(d) && <button className="btn danger" onClick={() => setDialog('release')}>Gỡ đăng ký phần cứng</button>}<button className="btn secondary" onClick={() => setDialog('transfer')}>Chuyển ruộng</button><button className="btn secondary" onClick={() => setDialog('edit')}>Sửa / đổi trạng thái</button></>} />
-      {d.is_simulated && <SimulatedDataBanner />}
       <Card title="Thông tin">
         <KeyValue rows={[
-          ['Kết nối', <ConnectionBadge value={d.connection_status} lifecycle={d.status} />], ['Loại cảm biến', <SensorTag value={d.sensor_type} />], ['Nguồn', <SourceTag source={d.source} />],
+          ['Kết nối', <ConnectionBadge value={d.connection_status} lifecycle={d.status} />], ['Loại cảm biến', <SensorTag value={d.sensor_type} />],
           ['ID phần cứng (device_uid)', hasHardwareUid(d) ? d.device_uid : '—'],
           ['Tên', d.device_name], ['Giao thức', d.protocol], ['Firmware', d.firmware_version],
           ['Ruộng', d.plot_id ? <Link to={`/plots/${d.plot_id}`}>{d.plot_name}</Link> : 'Chưa gán ruộng'], ['Mùa vụ', d.season_id ? <Link to={`/seasons/${d.season_id}`}>{d.season_name}</Link> : null],
           ['Chủ sở hữu', d.owner_email],
-          ['Số đo gần nhất', d.last_reading_at ? `${d.last_temperature} °C · ${d.last_humidity}%` : 'Chưa có số đo'], ['Nhận dữ liệu lúc', formatDateTime(d.last_reading_at)],
+          [d.sensor_type === 'rainfall' ? 'Lượng mưa 24 giờ qua' : 'Số đo gần nhất', <Reading device={d} />],['Nhận dữ liệu lúc', formatDateTime(d.last_reading_at)],
           ['Thấy lần cuối', formatDateTime(d.last_seen_at)], ['Tạo lúc', formatDateTime(d.created_at)],
         ]} />
       </Card>

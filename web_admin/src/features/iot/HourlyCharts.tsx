@@ -12,9 +12,10 @@ import { METRICS, type HourlyResponse, type MetricKey } from './types';
  */
 export function HourlyCharts({ plotId, deviceUid, metrics }: { plotId?: string; deviceUid?: string; metrics: MetricKey[] }) {
   const [hours, setHours] = useState(24);
+  const bucket = hours <= 24 ? 5 : hours <= 72 ? 30 : 60; // phút mỗi điểm
   const q = useQuery({
     queryKey: ['iot', 'hourly', plotId ?? '', deviceUid ?? '', hours],
-    queryFn: ({ signal }) => api<HourlyResponse>('/iot/hourly', { params: { plot_id: plotId, device_uid: deviceUid, hours }, signal }),
+    queryFn: ({ signal }) => api<HourlyResponse>('/iot/hourly', { params: { plot_id: plotId, device_uid: deviceUid, hours, bucket }, signal }),
     refetchInterval: 60_000,
   });
   const wanted = METRICS.filter((m) => metrics.includes(m.key));
@@ -28,7 +29,7 @@ export function HourlyCharts({ plotId, deviceUid, metrics }: { plotId?: string; 
     <div className="stack" style={{ gap: 12 }}>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
         <RangeSwitch value={hours} onChange={setHours} />
-        <span className="small muted">Mỗi điểm là trung bình một giờ (giờ Việt Nam); các điểm có số đo được nối liền nhau.</span>
+        <span className="small muted">Mỗi điểm là trung bình {bucket} phút (giờ Việt Nam); đường đứt là lúc không có số đo.</span>
       </div>
       {q.isLoading && <LoadingState rows={3} />}
       {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}

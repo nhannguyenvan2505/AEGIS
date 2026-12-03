@@ -38,7 +38,7 @@ export const DISEASE_LABEL: Record<string, string> = { rice_blast: 'Đạo ôn',
 export const DiseaseBadge = ({ value }: { value: string }) => <Badge tone="danger">{DISEASE_LABEL[value] ?? value}</Badge>;
 
 export const SENSOR_LABEL: Record<string, string> = {
-  air_climate: 'Nhiệt độ & độ ẩm không khí', temperature: 'Nhiệt độ', humidity: 'Độ ẩm không khí', soil_ph: 'pH đất (mẫu)', rainfall: 'Lượng mưa (mẫu)',
+  air_climate: 'Nhiệt độ & độ ẩm không khí', temperature: 'Nhiệt độ', humidity: 'Độ ẩm không khí', soil_ph: 'pH đất', rainfall: 'Lượng mưa',
 };
 export const SENSOR_OPTIONS = Object.entries(SENSOR_LABEL).map(([value, label]) => ({ value, label }));
 export const SensorTag = ({ value }: { value: string | null }) => value ? <Badge tone="info">{SENSOR_LABEL[value] ?? value}</Badge> : <Badge tone="neutral">Chưa phân loại</Badge>;

@@ -1,110 +1,105 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { api } from '../../../core/api/client';
+import { api, type Paged } from '../../../core/api/client';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { formatDateTime } from '../../../core/utils/format';
-import { HourlyCharts } from '../../iot/HourlyCharts';
-import { DataTable, FilterBar, Pagination } from '../../../shared/data-table/DataTable';
-import { EmptyState, ErrorState, LoadingState, SimulatedDataBanner } from '../../../shared/feedback/Feedback';
-import { PageHeader } from '../../../shared/layout/PageHeader';
-import { ConnectionBadge, SENSOR_OPTIONS, SensorTag, SourceTag } from '../../../shared/status/Badges';
-import { Card, KeyValue } from '../../../shared/ui/Card';
-import { UserCell } from '../../../shared/ui/UserCell';
+import { ErrorState, LoadingState } from '../../../shared/feedback/Feedback';
 import { useAction } from '../../../shared/hooks/useAction';
-import { usePagedQuery } from '../../../shared/hooks/usePagedQuery';
 import { useUrlFilters } from '../../../shared/hooks/useUrlFilters';
+import { PageHeader } from '../../../shared/layout/PageHeader';
+import { Card } from '../../../shared/ui/Card';
+import { DeviceSummary } from '../components/DeviceSummary';
+import { DeviceTable } from '../components/DeviceTable';
 import { RegisterDeviceDialog, type RegisterPrefill } from '../components/RegisterDeviceDialog';
 import { UnregisteredHardwareCard } from '../components/UnregisteredHardware';
-import { hasHardwareUid } from '../hardware';
-import type { Device, Esp32TelemetryResponse } from '../types';
+import type { Device, Esp32Alert, Esp32TelemetryResponse } from '../types';
 
-const KEYS = ['user', 'q', 'sensor_type', 'connection_status', 'status', 'source'] as const;
-const CONNECTION = [{ value: 'online', label: 'Online' }, { value: 'offline', label: 'Offline' }, { value: 'unassigned', label: 'Chưa gán ruộng' }];
-const LIFECYCLE = [{ value: 'maintenance', label: 'Bảo trì' }, { value: 'inactive', label: 'Ngừng' }];
+const KEYS = ['q', 'user', 'sensor_type', 'connection_status', 'plot'] as const;
 
-function Mqtt() {
-  const [uid, setUid] = useState('');
-  const esp32 = useQuery({
-    queryKey: ['devices', 'esp32', uid],
-    queryFn: ({ signal }) => api<Esp32TelemetryResponse>('/iot/readings', { params: { limit: 48, device_uid: uid || undefined }, signal }),
-    refetchInterval: 5000,
-  });
-  const d = esp32.data;
-  // Biểu đồ chỉ của MỘT mạch (đang chọn, mặc định là mạch vừa gửi gần nhất) để không trộn nhiều thiết bị.
-  const current = uid || d?.item?.device_uid || '';
+/** Lấy hết thiết bị (API tối đa 100 mỗi trang) để đếm, lọc và xếp thứ tự trên toàn bộ danh sách. */
+async function allDevices(signal: AbortSignal) {
+  const items: Device[] = [];
+  for (let page = 1; ; page += 1) {
+    const res = await api<Paged<Device>>('/devices', { params: { page, page_size: 100 }, signal });
+    items.push(...res.items);
+    if (res.items.length === 0 || items.length >= res.total) return items;
+  }
+}
+
+/** Trạng thái MQTT gọn một dòng: chỉ cần khi có sự cố. */
+function MqttStatus({ data, error }: { data?: Esp32TelemetryResponse; error: unknown }) {
+  if (error) return <p className="small muted">MQTT: không đọc được trạng thái.</p>;
+  if (!data) return null;
+  const { mqtt } = data;
   return (
-    <Card title="Dữ liệu cảm biến ESP32 thực tế (MQTT)">
-      {esp32.isLoading && <LoadingState rows={2} />}
-      {esp32.isError && <ErrorState error={esp32.error} onRetry={() => void esp32.refetch()} />}
-      {d && (
-        <>
-          <KeyValue rows={[
-            ['Broker MQTT', `${d.mqtt.broker}:${d.mqtt.port} (${d.mqtt.topic})`],
-            ['Trạng thái kết nối', d.mqtt.connected ? 'Đã kết nối' : d.mqtt.enabled ? 'Chưa kết nối' : 'MQTT đang tắt'],
-            ['Số gói tin đã nhận', String(d.mqtt.received_count)],
-            ['Gói tin gần nhất', d.mqtt.last_message_at ? formatDateTime(d.mqtt.last_message_at) : 'Chưa có'],
-          ]} />
-          {d.devices.length === 0 ? <EmptyState>Chưa có số đo nào từ ESP32.</EmptyState> : (
-            <div style={{ marginTop: 12 }}>
-              <label className="field">Thiết bị
-                <select value={current} onChange={(e) => setUid(e.target.value)}>
-                  {d.devices.map((x) => <option key={x.device_uid} value={x.device_uid}>{x.device_name ?? x.device_uid} · {x.temperature} °C · {x.humidity}%</option>)}
-                </select>
-              </label>
-              {current && <HourlyCharts key={current} deviceUid={current} metrics={['temperature', 'humidity']} />}
-            </div>
-          )}
-        </>
-      )}
-    </Card>
+    <p className="small muted">
+      MQTT: <strong>{mqtt.connected ? 'Đã kết nối' : mqtt.enabled ? 'Chưa kết nối' : 'Đang tắt'}</strong>
+      {` · ${mqtt.broker}:${mqtt.port} (${mqtt.topic}) · đã nhận ${mqtt.received_count} gói · gói gần nhất: ${mqtt.last_message_at ? formatDateTime(mqtt.last_message_at) : 'chưa có'}`}
+      {!mqtt.connected && mqtt.last_error && ` · lỗi: ${mqtt.last_error}`}
+    </p>
   );
 }
 
 export function DeviceListPage() {
-  const navigate = useNavigate();
   const { can } = useAuth();
   const { filters, page, setFilter, setPage } = useUrlFilters(KEYS);
-  const query = usePagedQuery<Device>('devices', '/devices', filters, page);
+  const devices = useQuery({ queryKey: ['devices', 'all'], queryFn: ({ signal }) => allDevices(signal), refetchInterval: 10_000 });
   const [creating, setCreating] = useState<{ prefill?: RegisterPrefill } | null>(null);
   const create = useAction((body: Record<string, unknown>) => api('/devices', { method: 'POST', body }),
     { invalidate: ['devices', 'stats', 'farms'], success: 'Đã đăng ký thiết bị.' });
-  // Cùng khóa với khối MQTT bên dưới nên không gọi API thêm; dùng để gợi ý device_uid khi đăng ký.
+  // Dùng cho cảnh báo trên bảng, dòng trạng thái MQTT và gợi ý device_uid khi đăng ký.
   const esp32 = useQuery({
     queryKey: ['devices', 'esp32', ''],
     queryFn: ({ signal }) => api<Esp32TelemetryResponse>('/iot/readings', { params: { limit: 48 }, signal }),
     refetchInterval: 5000,
   });
-  const hasSimulated = query.data?.items.some((d) => d.is_simulated);
+
+  const items = devices.data ?? [];
+  // Cảnh báo chỉ tính cho thiết bị đang online: số đo cũ không phản ánh hiện trạng.
+  const alerts = new Map<string, Esp32Alert>(esp32.data?.devices.filter((x) => x.alert.level !== 'safe').map((x) => [x.device_uid, x.alert]));
+  const alertOf = (d: Device) => (d.connection_status === 'online' ? alerts.get(d.device_uid) : undefined);
+  const rank = (d: Device) => (alertOf(d) ? 0 : d.connection_status === 'offline' && d.last_reading_at ? 1 : d.connection_status === 'online' ? 2 : 3);
+
+  const contains = (needle: string, ...fields: (string | null | undefined)[]) =>
+    !needle || fields.some((f) => f?.toLocaleLowerCase('vi').includes(needle.trim().toLocaleLowerCase('vi')));
+  const status = filters.connection_status;
+  const shown = items
+    .filter((d) => (!status || (status === 'alert' ? Boolean(alertOf(d)) : d.connection_status === status))
+      && (!filters.sensor_type || d.sensor_type === filters.sensor_type)
+      && (!filters.plot || d.plot_id === filters.plot)
+      && contains(filters.q, d.device_name, d.device_code, d.device_uid, d.plot_name, d.owner_name, d.owner_email)
+      && contains(filters.user, d.owner_name, d.owner_email))
+    .sort((a, b) => rank(a) - rank(b) || a.device_code.localeCompare(b.device_code));
+  const plots = [...new Map(items.filter((d) => d.plot_id).map((d) => [d.plot_id!, d.plot_name ?? d.plot_id!]))].sort((a, b) => a[1].localeCompare(b[1], 'vi'));
+
   return (
     <>
-      <PageHeader title="Thiết bị IoT" subtitle="Online = có tín hiệu trong ngưỡng phút đặt ở cấu hình hệ thống (mặc định 5 phút)"
+      <PageHeader title="Thiết bị IoT" subtitle="Theo dõi kết nối và số đo mới nhất của toàn bộ cảm biến"
         actions={can('admin') && <button className="btn" onClick={() => setCreating({})}>Đăng ký thiết bị</button>} />
       <UnregisteredHardwareCard onRegister={(d) => setCreating({ prefill: { farmId: d.farm_id, plotId: d.plot_id, seasonId: d.season_id, deviceUid: d.device_uid, deviceName: d.device_name } })} />
-      <Mqtt />
-      {hasSimulated && <SimulatedDataBanner>Các thiết bị gắn nhãn "Mô phỏng" trong danh sách là thiết bị mock/synthetic, không phải phần cứng thật.</SimulatedDataBanner>}
-      <Card>
-        <FilterBar values={filters} onChange={setFilter} defs={[
-          { name: 'user', label: 'Người dùng', placeholder: 'Tên hoặc email' },
-          { name: 'q', label: 'Tìm kiếm', placeholder: 'Mã hoặc tên thiết bị' },
-          { name: 'sensor_type', label: 'Loại cảm biến', type: 'select', options: SENSOR_OPTIONS },
-          { name: 'connection_status', label: 'Kết nối', type: 'select', options: CONNECTION },
-          { name: 'status', label: 'Vòng đời', type: 'select', options: LIFECYCLE },
-          { name: 'source', label: 'Nguồn', type: 'select', options: ['mock', 'synthetic', 'field', 'bench', 'legacy'].map((v) => ({ value: v, label: v })) },
-        ]} />
-        <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()}
-          rowKey={(d) => d.id} onRowClick={(d) => navigate(`/devices/${d.id}`)}
-          columns={[
-            { header: 'Mã thiết bị', cell: (d) => <><strong>{d.device_code}</strong>{hasHardwareUid(d) && <div className="small muted">UID: {d.device_uid}</div>}</> },
-            { header: 'Cảm biến', cell: (d) => <SensorTag value={d.sensor_type} /> },
-            { header: 'Kết nối', cell: (d) => <ConnectionBadge value={d.connection_status} lifecycle={d.status} /> },
-            { header: 'Ruộng', cell: (d) => d.plot_name ?? '—' }, { header: 'Chủ sở hữu', cell: (d) => <UserCell name={d.owner_name} email={d.owner_email} /> },
-            { header: 'Số đo gần nhất', cell: (d) => (d.last_reading_at ? `${d.last_temperature} °C · ${d.last_humidity}%` : 'Chưa có') },
-            { header: 'Nhận dữ liệu lúc', cell: (d) => formatDateTime(d.last_reading_at ?? d.last_seen_at) },
-            { header: 'Nguồn', cell: (d) => <SourceTag source={d.source} /> },
-          ]} />
-        {query.data && <Pagination page={query.data.page} pageSize={query.data.page_size} total={query.data.total} onPage={setPage} />}
-      </Card>
+      {devices.isLoading && <LoadingState rows={4} />}
+      {devices.isError && <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />}
+      {devices.data && (
+        <>
+          <DeviceSummary devices={items} alerting={(d) => Boolean(alertOf(d))} status={status} type={filters.sensor_type}
+            onStatus={(v) => setFilter('connection_status', v)} onType={(v) => setFilter('sensor_type', v)} />
+          <Card>
+            <div className="filters">
+              <label className="field">Tìm kiếm
+                <input value={filters.q} placeholder="Tên, mã, ruộng, chủ sở hữu" onChange={(e) => setFilter('q', e.target.value)} />
+              </label>
+              <label className="field">Ruộng
+                <select value={filters.plot} onChange={(e) => setFilter('plot', e.target.value)}>
+                  <option value="">Tất cả</option>
+                  {plots.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+            </div>
+            <DeviceTable devices={shown} alertOf={alertOf} page={page} onPage={setPage} />
+          </Card>
+        </>
+      )}
+      <MqttStatus data={esp32.data} error={esp32.error} />
       {creating && <RegisterDeviceDialog onClose={() => setCreating(null)} onSubmit={create} prefill={creating.prefill} detectedUids={esp32.data?.devices.map((x) => x.device_uid).filter((u) => u && u.toLowerCase() !== 'unknown')} />}
     </>
   );

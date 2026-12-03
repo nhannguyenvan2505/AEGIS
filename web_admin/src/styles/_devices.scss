@@ -1,0 +1,46 @@
+// Trang Thiết bị IoT: thanh trạng thái, thẻ theo loại cảm biến, ô số đo trong bảng.
+@use 'tokens' as *;
+
+.status-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: $card; border: 1px solid $border; border-radius: $radius; box-shadow: $shadow; overflow: hidden; }
+.status-item {
+  font: inherit; color: $ink; background: none; border: 0; border-bottom: 3px solid transparent; padding: 14px 18px; text-align: left; cursor: pointer; display: grid; gap: 2px;
+  &:hover { background: $surface; }
+  &:focus-visible { @include focus-ring; outline-offset: -3px; }
+  &[aria-pressed='true'] { background: $primaryTint; border-bottom-color: $primary; }
+  .status-count { font-size: 26px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .status-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: $muted; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: $subtle; }
+  &.ok .dot { background: $primary; }
+  &.bad .dot { background: $danger; }
+  &.warn .dot { background: $warn; }
+}
+
+.type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.type-card {
+  font: inherit; color: $ink; text-align: left; cursor: pointer; display: grid; gap: 8px; align-content: start; padding: 16px;
+  background: $card; border: 1px solid $border; border-radius: $radius; box-shadow: $shadowSm; transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover { border-color: $primary; box-shadow: $shadow; }
+  &:focus-visible { @include focus-ring; }
+  &[aria-pressed='true'] { border-color: $primary; box-shadow: 0 0 0 2px $primary; }
+  .type-head { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: $muted; }
+  .type-counts { display: flex; gap: 18px; font-size: 13px; font-weight: 600; color: $muted; font-variant-numeric: tabular-nums;
+    strong { font-size: 26px; font-weight: 800; margin-right: 3px; }
+    .on strong { color: $primary; }
+    .off strong { color: $danger; }
+  }
+}
+
+.type-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: $surface; border: 1px solid $divider; color: $primary; .icon { width: 20px; height: 20px; } }
+.device-name { display: flex; align-items: center; gap: 12px; }
+.device-alert { color: $warnInk; font-weight: 700; margin-top: 4px; }
+
+.reading { display: grid; gap: 6px; }
+.reading-row { display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.meter { height: 6px; border-radius: 999px; background: $divider; overflow: hidden; > span { display: block; height: 100%; border-radius: inherit; } }
+
+.measure-stats { display: flex; flex-wrap: wrap; gap: 12px;
+  > div { display: grid; gap: 2px; min-width: 150px; padding: 10px 14px; background: $surface; border: 1px solid $divider; border-radius: $radiusSm; }
+  strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) { .type-card { transition: none; } }

@@ -7,7 +7,7 @@ import { formatDateTime, formatNumber } from '../../../core/utils/format';
 import { DataTable, FilterBar, Pagination } from '../../../shared/data-table/DataTable';
 import { ErrorState, LoadingState } from '../../../shared/feedback/Feedback';
 import { PageHeader } from '../../../shared/layout/PageHeader';
-import { DeviceStatusBadge, SENSOR_LABEL, SensorTag, SourceTag } from '../../../shared/status/Badges';
+import { DeviceStatusBadge, SENSOR_LABEL, SensorTag } from '../../../shared/status/Badges';
 import { Card, JsonView, KeyValue } from '../../../shared/ui/Card';
 import { UserCell } from '../../../shared/ui/UserCell';
 import { useAction } from '../../../shared/hooks/useAction';
@@ -146,7 +146,7 @@ export function SeasonDetailPage() {
       <div className="grid-2">
         <Card title="Thiết bị">
           <DataTable rows={devices} rowKey={(d) => d.id} empty="Chưa có thiết bị."
-            columns={[{ header: 'Mã', cell: (d) => <Link to={`/devices/${d.id}`}>{d.device_code}</Link> }, { header: 'Cảm biến', cell: (d) => <SensorTag value={d.sensor_type} /> }, { header: 'Trạng thái', cell: (d) => <DeviceStatusBadge value={d.status} /> }, { header: 'Nguồn', cell: (d) => <SourceTag source={d.source} /> }]} />
+            columns={[{ header: 'Mã', cell: (d) => <Link to={`/devices/${d.id}`}>{d.device_code}</Link> }, { header: 'Cảm biến', cell: (d) => <SensorTag value={d.sensor_type} /> }, { header: 'Trạng thái', cell: (d) => <DeviceStatusBadge value={d.status} /> }]} />
         </Card>
         <Card title="Hồ sơ canh tác (bản mới nhất)"><JsonView value={cultivation_profile} /></Card>
       </div>

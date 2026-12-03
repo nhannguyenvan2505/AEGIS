@@ -5,6 +5,8 @@ export interface Device {
   status: 'online' | 'offline' | 'maintenance' | 'inactive'; connection_status: ConnectionStatus; source: string;
   last_temperature: number | null; last_humidity: number | null; last_reading_at: string | null; is_simulated: boolean; last_seen_at: string | null;
   installed_at: string | null; created_at: string; plot_id: string | null; plot_name: string | null; season_id: string | null;
+  /** pH đất hoặc tổng lượng mưa 24 giờ (backend gắn cho cảm biến hai loại này). */
+  last_value?: number | null;
   season_name: string | null; owner_id: string; owner_email: string; owner_name?: string | null;
 }
 export interface TelemetryPoint { start_at: string; air_temperature_c: number; relative_humidity_pct: number; leaf_wet: number | boolean | null }
