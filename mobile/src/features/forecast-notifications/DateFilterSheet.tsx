@@ -12,7 +12,9 @@ export function DateFilterSheet({
   onApply,
   onClear,
   onClose,
+  title = 'Lọc thông báo theo ngày',
 }: {
+  title?: string;
   value: Date | null;
   onApply: (day: Date) => void;
   onClear: () => void;
@@ -30,7 +32,7 @@ export function DateFilterSheet({
   }
 
   return (
-    <ProfileSheet title="Lọc thông báo theo ngày" onClose={onClose}>
+    <ProfileSheet title={title} onClose={onClose}>
       <View style={s.noticeMonthRow}>
         <Pressable
           accessibilityRole="button"

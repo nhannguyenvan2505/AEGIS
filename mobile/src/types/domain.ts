@@ -45,6 +45,12 @@ export interface Analysis {
     bbox: { x1: number; y1: number; x2: number; y2: number };
   }[];
 }
+export type HistoryFilters = {
+  disease?: 'rice_blast' | 'brown_spot' | 'sheath_blight';
+  result?: 'detected' | 'none';
+  from?: string;
+  to?: string;
+};
 export interface HistoryPage {
   items: { analysis_id: string; created_at: string; status: string; detection_count: number }[];
   pagination: { page: number; has_next: boolean };

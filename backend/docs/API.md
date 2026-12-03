@@ -53,6 +53,12 @@ Với MySQL, mỗi lần `POST /api/auth/login` thành công được ghi vào `
 hay token). Quản trị viên xem qua `GET /api/admin/audit-logs`. Đăng nhập sai không
 được ghi. Kho SQLite dùng cho test không có nhật ký này.
 
+Lịch sử `GET /api/disease/analyses` nhận thêm bộ lọc tùy chọn, mỗi tham số một lần:
+`disease` (`rice_blast`, `brown_spot`, `sheath_blight`: có ít nhất một vùng của bệnh đó),
+`result` (`detected`: có vùng bệnh; `none`: không có vùng nào), `from` (gồm) và `to`
+(không gồm) là thời điểm ISO 8601 có múi giờ. Giá trị sai trả 400 `invalid_filter`;
+`pagination.total` là số bản ghi khớp bộ lọc.
+
 Hồ sơ cá nhân: `full_name` và `phone` là `null` cho tới lần lưu đầu. PUT chỉ nhận hai
 trường đó (email đăng nhập không đổi qua API này): họ tên được gộp khoảng trắng, dài
 1–120 ký tự; số điện thoại bỏ dấu cách, chấm, gạch, ngoặc rồi phải có 10 chữ số bắt
