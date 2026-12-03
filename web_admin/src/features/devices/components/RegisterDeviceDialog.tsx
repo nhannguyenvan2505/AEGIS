@@ -30,6 +30,7 @@ export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [], pre
   const [v, setV] = useState<Values>(() => prefill
     ? { ...EMPTY, device_uid: prefill.deviceUid, device_name: prefill.deviceName ?? '', device_code: CODE_OK.test(prefill.deviceUid) ? prefill.deviceUid : '' }
     : EMPTY);
+  const [virtual, setVirtual] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -62,7 +63,7 @@ export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [], pre
         sensor_type: sensor,
         device_code: v.device_code,
         protocol: v.protocol,
-        ...(uid ? { device_uid: uid } : { source: 'mock' }),
+        ...(virtual ? { device_uid: uid, source: 'synthetic' } : uid ? { device_uid: uid } : { source: 'mock' }),
         device_name: v.device_name || undefined,
         firmware_version: v.firmware_version || undefined,
       });
@@ -103,15 +104,20 @@ export function RegisterDeviceDialog({ onClose, onSubmit, detectedUids = [], pre
           <input id="rd-code" value={v.device_code} required autoComplete="off" onChange={(e) => set({ device_code: e.target.value })} />
           <span className="small muted" style={{ fontWeight: 400 }}>Chữ, số, dấu . _ - (tối đa 64), không trùng với thiết bị khác của khách này.</span>
         </label>
-        <label className="field" htmlFor="rd-uid">ID phần cứng ESP32 (device_uid)
-          <input id="rd-uid" list="rd-uid-list" value={v.device_uid} placeholder="ví dụ ESP32_SHT30_01 (để trống nếu tạo thiết bị mô phỏng)" autoComplete="off" onChange={(e) => set({ device_uid: e.target.value })} />
+        <label className="row" htmlFor="rd-virtual" style={{ gap: 8 }}>
+          <input id="rd-virtual" type="checkbox" checked={virtual} onChange={(e) => setVirtual(e.target.checked)} />
+          Thiết bị ảo (số đo do chương trình giả lập gửi)
+        </label>
+        <label className="field" htmlFor="rd-uid">ID phần cứng ESP32 (device_uid){virtual && ' *'}
+          <input id="rd-uid" list="rd-uid-list" value={v.device_uid} required={virtual} placeholder={virtual ? 'ví dụ PH_NODE_03' : 'ví dụ ESP32_SHT30_01'} autoComplete="off" onChange={(e) => set({ device_uid: e.target.value })} />
           {detectedUids.length > 0 && (
             <datalist id="rd-uid-list">
               {detectedUids.map((uid) => <option key={uid} value={uid} />)}
             </datalist>
           )}
           <span className="small muted" style={{ fontWeight: 400 }}>
-            Điền đúng mã <code>device_uid</code> trong code nạp mạch ESP32 để gắn mạch thật (nguồn <code>field</code>); để trống nếu chỉ tạo thiết bị mô phỏng.
+            {virtual ? 'Đặt một mã chưa dùng; trình giả lập tự nhận thiết bị ở lượt gửi kế tiếp.'
+              : <>Điền đúng mã <code>device_uid</code> trong code nạp mạch ESP32; để trống nếu chưa gắn mạch (sẽ chưa có số đo).</>}
           </span>
         </label>
         <label className="field" htmlFor="rd-name">Tên thiết bị

@@ -4,7 +4,7 @@ import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, 
 import { api } from '../../../core/api/client';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/feedback/Feedback';
 import { RangeSwitch } from '../../iot/RangeSwitch';
-import type { HourlyPoint, HourlyResponse } from '../../iot/types';
+import { bucketFor, bucketLabel, type HourlyPoint, type HourlyResponse } from '../../iot/types';
 import { formatValue, MEASURE_META, type Measure } from '../sensorMeta';
 
 // Chuỗi giờ đã theo múi giờ VN (+07:00): đọc thẳng các thành phần trong chuỗi.
@@ -12,17 +12,12 @@ const clock = (iso: string) => iso.slice(11, 16);
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** Biểu đồ một thông số: đường trên trục cố định; riêng lượng mưa là cột (mm cộng dồn trong mỗi khung). */
-export function MeasureChart({ deviceId, kind, deviceUid }: {
-  deviceId: string; kind: Measure;
-  /** Có giá trị: vẽ số đo MQTT đã lưu của mạch này; không có: lấy chuỗi theo thiết bị. */
-  deviceUid?: string;
-}) {
+export function MeasureChart({ kind, deviceUid }: { kind: Measure; deviceUid: string }) {
   const [hours, setHours] = useState(24);
-  const bucket = hours <= 24 ? 5 : hours <= 72 ? 30 : 60;
+  const bucket = bucketFor(hours);
   const q = useQuery({
-    queryKey: ['devices', 'series', deviceId, deviceUid ?? '', kind, hours],
+    queryKey: ['devices', 'series', deviceUid, kind, hours],
     queryFn: async ({ signal }): Promise<{ points: HourlyPoint[] }> => {
-      if (!deviceUid) return api<{ points: HourlyPoint[] }>(`/devices/${deviceId}/series`, { params: { measure: kind, hours, bucket }, signal });
       const res = await api<HourlyResponse>('/iot/hourly', { params: { device_uid: deviceUid, hours, bucket }, signal });
       return { points: res.metrics[kind].points };
     },
@@ -34,14 +29,14 @@ export function MeasureChart({ deviceId, kind, deviceUid }: {
   const values = data.map((d) => d.value).filter((v): v is number => v !== null);
   const round = (v: number) => Math.round(v * 100) / 100;
   const stats: [string, string][] = values.length === 0 ? [] : rain
-    ? [['Tổng lượng mưa', `${round(values.reduce((a, b) => a + b, 0))} mm`], [`Nhiều nhất trong ${bucket} phút`, `${round(Math.max(...values))} mm`]]
+    ? [['Tổng lượng mưa', `${round(values.reduce((a, b) => a + b, 0))} mm`], [`Nhiều nhất trong ${bucketLabel(bucket)}`, `${round(Math.max(...values))} mm`]]
     : [['Mới nhất', formatValue(values[values.length - 1], kind)], ['Thấp nhất', formatValue(Math.min(...values), kind)], ['Cao nhất', formatValue(Math.max(...values), kind)]];
 
   return (
     <div className="stack" style={{ gap: 12 }}>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
         <RangeSwitch value={hours} onChange={setHours} />
-        <span className="small muted"><strong>{label}</strong> · {rain ? `mỗi cột là lượng mưa trong ${bucket} phút` : `mỗi điểm là trung bình ${bucket} phút`}</span>
+        <span className="small muted"><strong>{label}</strong> · {rain ? `mỗi cột là lượng mưa trong ${bucketLabel(bucket)}` : `mỗi điểm là trung bình ${bucketLabel(bucket)}`}</span>
       </div>
       {q.isLoading && <LoadingState rows={3} />}
       {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}

@@ -19,19 +19,15 @@ function StoredTelemetry({ deviceId }: { deviceId: string }) {
   return <MultiLine data={series} x="time" label="Nhiệt độ và độ ẩm" lines={LINES} />;
 }
 
-/** Biểu đồ của đúng thiết bị này: mỗi thông số một biểu đồ; mạch gửi MQTT thì theo số đo đã lưu. */
+/** Biểu đồ của đúng thiết bị này: mỗi thông số một biểu đồ, theo số đo đã lưu của ID phần cứng. */
 export function DeviceTelemetryChart({ device }: { device: Pick<Device, 'id' | 'device_uid' | 'sensor_type' | 'source'> }) {
   const type = sensorType(device.sensor_type);
-  const mqtt = device.source !== 'mock' && hasHardwareUid(device);
   // Thiết bị chưa phân loại: có mạch thì coi như đo nhiệt độ và độ ẩm, chưa có mạch thì dùng bảng số đo đã lưu.
-  const measures = type?.measures ?? (mqtt ? (['temperature', 'humidity'] as const) : []);
+  const measures = type?.measures ?? (device.source !== 'mock' && hasHardwareUid(device) ? (['temperature', 'humidity'] as const) : []);
   if (measures.length === 0) return <StoredTelemetry deviceId={device.id} />;
   return (
     <div className="stack" style={{ gap: 28 }}>
-      {measures.map((m) => (
-        <MeasureChart key={m} deviceId={device.id} kind={m}
-          deviceUid={mqtt && (m === 'temperature' || m === 'humidity') ? device.device_uid : undefined} />
-      ))}
+      {measures.map((m) => <MeasureChart key={m} kind={m} deviceUid={device.device_uid} />)}
     </div>
   );
 }

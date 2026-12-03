@@ -4,15 +4,15 @@ import { api } from '../../core/api/client';
 import { HourlyChart, type HourlySeries } from '../../shared/charts/HourlyChart';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/feedback/Feedback';
 import { RangeSwitch } from './RangeSwitch';
-import { METRICS, type HourlyResponse, type MetricKey } from './types';
+import { bucketFor, bucketLabel, METRICS, type HourlyResponse, type MetricKey } from './types';
 
 /**
- * MỘT biểu đồ số đo theo giờ gồm các thông số được chọn. `plotId`: ruộng (nhiệt độ, độ ẩm, pH đất, lượng mưa);
- * `deviceUid`: đúng một mạch (nhiệt độ, độ ẩm). Thông số chưa có thiết bị hay chưa có số đo không vẽ đường, chỉ ghi chú bên dưới.
+ * Biểu đồ số đo của một ruộng (`plotId`) hoặc một thiết bị (`deviceUid`): nhiệt độ và độ ẩm chung một biểu đồ,
+ * pH đất và lượng mưa mỗi thông số một biểu đồ riêng vì khác đơn vị. Thông số không có số đo chỉ ghi chú bên dưới.
  */
 export function HourlyCharts({ plotId, deviceUid, metrics }: { plotId?: string; deviceUid?: string; metrics: MetricKey[] }) {
   const [hours, setHours] = useState(24);
-  const bucket = hours <= 24 ? 5 : hours <= 72 ? 30 : 60; // phút mỗi điểm
+  const bucket = bucketFor(hours); // phút mỗi điểm
   const q = useQuery({
     queryKey: ['iot', 'hourly', plotId ?? '', deviceUid ?? '', hours],
     queryFn: ({ signal }) => api<HourlyResponse>('/iot/hourly', { params: { plot_id: plotId, device_uid: deviceUid, hours, bucket }, signal }),
@@ -24,16 +24,19 @@ export function HourlyCharts({ plotId, deviceUid, metrics }: { plotId?: string; 
     ? wanted.filter((m) => data.metrics[m.key].status === 'ok')
       .map((m) => ({ key: m.key, name: m.label, unit: data.metrics[m.key].unit, color: m.color, axis: m.key === 'humidity' ? 'right' : 'left', points: data.metrics[m.key].points }))
     : [];
-  const missing = data ? wanted.filter((m) => data.metrics[m.key].status !== 'ok') : [];
+  const groups = [series.filter((s) => s.key === 'temperature' || s.key === 'humidity'),
+    series.filter((s) => s.key === 'soil_ph'), series.filter((s) => s.key === 'rainfall')].filter((g) => g.length > 0);
+  const missing = data ?wanted.filter((m) => data.metrics[m.key].status !== 'ok') : [];
   return (
     <div className="stack" style={{ gap: 12 }}>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
         <RangeSwitch value={hours} onChange={setHours} />
-        <span className="small muted">Mỗi điểm là trung bình {bucket} phút (giờ Việt Nam); đường đứt là lúc không có số đo.</span>
+        <span className="small muted">Mỗi điểm là trung bình {bucketLabel(bucket)}, lượng mưa là tổng (giờ Việt Nam); đường đứt là lúc không có số đo.</span>
       </div>
       {q.isLoading && <LoadingState rows={3} />}
       {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
-      {data && (series.length > 0 ? <HourlyChart series={series} hours={hours} /> : <EmptyState>Chưa có số đo nào trong khoảng này.</EmptyState>)}
+      {data && series.length === 0 && <EmptyState>Chưa có số đo nào trong khoảng này.</EmptyState>}
+      {groups.map((g) => <HourlyChart key={g[0].key} series={g} hours={hours} />)}
       {missing.length > 0 && (
         <p className="small muted">
           {missing.map((m) => `${m.label}: ${data!.metrics[m.key].status === 'no_device' ? 'ruộng chưa có thiết bị đo' : 'chưa có số đo trong khoảng này'}`).join(' · ')}

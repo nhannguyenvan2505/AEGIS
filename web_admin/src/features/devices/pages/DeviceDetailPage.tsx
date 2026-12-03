@@ -43,7 +43,8 @@ export function DeviceDetailPage() {
         <KeyValue rows={[
           ['Kết nối', <ConnectionBadge value={d.connection_status} lifecycle={d.status} />], ['Loại cảm biến', <SensorTag value={d.sensor_type} />],
           ['ID phần cứng (device_uid)', hasHardwareUid(d) ? d.device_uid : '—'],
-          ['Tên', d.device_name], ['Giao thức', d.protocol], ['Firmware', d.firmware_version],
+          ...(d.source === 'synthetic' ? [['Loại thiết bị', 'Thiết bị ảo'] as [string, string]] : []),
+          ['Tên', d.device_name],['Giao thức', d.protocol], ['Firmware', d.firmware_version],
           ['Ruộng', d.plot_id ? <Link to={`/plots/${d.plot_id}`}>{d.plot_name}</Link> : 'Chưa gán ruộng'], ['Mùa vụ', d.season_id ? <Link to={`/seasons/${d.season_id}`}>{d.season_name}</Link> : null],
           ['Chủ sở hữu', d.owner_email],
           [d.sensor_type === 'rainfall' ? 'Lượng mưa 24 giờ qua' : 'Số đo gần nhất', <Reading device={d} />],['Nhận dữ liệu lúc', formatDateTime(d.last_reading_at)],

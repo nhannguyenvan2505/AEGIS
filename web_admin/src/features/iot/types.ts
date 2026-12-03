@@ -12,4 +12,8 @@ export const METRICS = [
 ] as const;
 export type MetricKey = typeof METRICS[number]['key'];
 
-export const RANGES = [{ hours: 6, label: '6 giờ' }, { hours: 24, label: '24 giờ' }, { hours: 72, label: '3 ngày' }, { hours: 168, label: '7 ngày' }];
+export const RANGES = [{ hours: 6, label: '6 giờ' }, { hours: 24, label: '24 giờ' }, { hours: 72, label: '3 ngày' }, { hours: 168, label: '7 ngày' }, { hours: 720, label: '30 ngày' }];
+
+/** Số phút mỗi điểm theo khoảng xem. */
+export const bucketFor = (hours: number) => (hours <= 24 ? 5 : hours <= 72 ? 30 : hours <= 168 ? 60 : 180);
+export const bucketLabel = (minutes: number) => (minutes < 60 ? `${minutes} phút` : `${minutes / 60} giờ`);

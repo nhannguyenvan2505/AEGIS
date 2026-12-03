@@ -1,4 +1,4 @@
-import { Area, CartesianGrid, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, Bar, CartesianGrid, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export interface HourlyPoint { hour: string; avg: number | null; min: number | null; max: number | null; n: number }
 export interface HourlySeries {
@@ -38,6 +38,8 @@ export function HourlyChart({ series, hours }: { series: HourlySeries[]; hours: 
   const dot = hourList.length <= 30 ? { r: 3, strokeWidth: 2, fill: '#fff' } : { r: 1 };
   // Trục cố định để dao động nhỏ không bị phóng đại: độ ẩm 0–100, nhiệt độ 0–50, pH 0–14.
   const leftMax = series.some((s) => s.key === 'temperature') ? 50 : series.some((s) => s.key === 'soil_ph') ? 14 : 100;
+  // Lượng mưa đứng riêng: vẽ cột, trục co theo giá trị lớn nhất.
+  const rain = series.every((s) => s.key === 'rainfall');
   return (
     <div role="img" aria-label={`Biểu đồ ${series.map((s) => s.name).join(', ')} theo giờ`} style={{ height: 340 }}>
       <ResponsiveContainer>
@@ -52,7 +54,7 @@ export function HourlyChart({ series, hours }: { series: HourlySeries[]; hours: 
           </defs>
           <CartesianGrid stroke={GRID} strokeDasharray="3 4" vertical={false} />
           <XAxis dataKey="label" fontSize={11} tick={{ fill: AXIS }} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={hours > 24 ? 48 : 24} tickMargin={8} />
-          <YAxis yAxisId="left" orientation="left" fontSize={12} tick={{ fill: AXIS }} tickLine={false} axisLine={false} domain={[0, leftMax]} width={40} />
+          <YAxis yAxisId="left" orientation="left" fontSize={12} tick={{ fill: AXIS }} tickLine={false} axisLine={false} domain={rain ? [0, (top: number) => Math.max(1, Math.ceil(top))] : [0, leftMax]} width={40} />
           {hasRight && <YAxis yAxisId="right" orientation="right" fontSize={12} tick={{ fill: AXIS }} tickLine={false} axisLine={false} domain={[0, 100]} unit="%" width={46} />}
           <Tooltip cursor={{ stroke: '#9fb0a8', strokeDasharray: '4 4' }} content={({ active, payload }) => {
             const row = active ? (payload?.[0]?.payload as Row | undefined) : undefined;
@@ -69,7 +71,7 @@ export function HourlyChart({ series, hours }: { series: HourlySeries[]; hours: 
                     <strong>{String(row[s.key])} {s.unit}</strong>
                   </div>
                 ))}
-                {present.length > 0 && (
+                {present.length > 0 && !rain && (
                   <div className="small muted" style={{ marginTop: 6 }}>
                     {present.map((s) => `${s.name}: ${String(row[`${s.key}__min`])}–${String(row[`${s.key}__max`])} (${String(row[`${s.key}__n`])} lần đo)`).join(' · ')}
                   </div>
@@ -78,11 +80,13 @@ export function HourlyChart({ series, hours }: { series: HourlySeries[]; hours: 
             );
           }} />
           <Legend verticalAlign="top" align="left" height={32} iconType="circle" iconSize={9} wrapperStyle={{ fontSize: 13 }} />
-          {series.map((s) => (
+          {series.map((s) => (rain ? (
+            <Bar key={s.key} yAxisId={s.axis} dataKey={s.key} name={`${s.name} (${s.unit})`} fill={s.color} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          ) : (
             <Area key={s.key} yAxisId={s.axis} dataKey={s.key} name={`${s.name} (${s.unit})`} type="monotone" stroke={s.color} strokeWidth={2.5}
               fill={`url(#hc-${s.key})`} dot={dot}
               activeDot={{ r: 6, strokeWidth: 2, fill: '#fff', stroke: s.color }} isAnimationActive={false} />
-          ))}
+          )))}
         </ComposedChart>
       </ResponsiveContainer>
     </div>
