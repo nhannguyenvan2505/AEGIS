@@ -124,6 +124,7 @@ services:
       AEGIS_AI_URL: http://ai:8000
       # Caddy is the only way in: this service publishes no port.
       AEGIS_TRUSTED_PROXY_HOPS: "1"
+      AEGIS_LOW_CONFIDENCE_THRESHOLD: ${AEGIS_LOW_CONFIDENCE_THRESHOLD:-0.50}
       # The mqtt-listener service subscribes; the web server only reports its status.
       AEGIS_MQTT_ENABLED: "0"
       AEGIS_MQTT_STATUS_FILE: /app/run/mqtt-status.json

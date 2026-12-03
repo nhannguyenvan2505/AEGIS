@@ -14,6 +14,8 @@ export type FarmPlot = {
   name: string;
   location_text: string;
   area_ha: number | null;
+  // 'inactive' plots keep their history but take no new season.
+  status?: 'active' | 'inactive';
 };
 // The season API has no variety; it comes from the cultivation profile. Demo seasons carry it inline.
 export type FarmSeason = {
@@ -88,6 +90,12 @@ export const farmClient = {
     request<{ item: Partial<FarmPlot> & Pick<FarmPlot, 'id' | 'name' | 'location_text'> }>(
       `/farm/plots/${id(plotId)}`,
       { method: 'PUT', body: JSON.stringify(values) },
+      token,
+    ),
+  setPlotActive: (token: string, plotId: string, active: boolean) =>
+    request<{ item: FarmPlot }>(
+      `/farm/plots/${id(plotId)}/${active ? 'activate' : 'deactivate'}`,
+      { method: 'POST', body: JSON.stringify({}) },
       token,
     ),
   removePlot: (token: string, plotId: string) =>
