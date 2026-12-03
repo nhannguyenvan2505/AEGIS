@@ -214,6 +214,11 @@ class SQLiteRepository:
     def detections(self, analysis_id):
         return self.db.execute('SELECT * FROM detections WHERE analysis_id=? ORDER BY rowid', (analysis_id,)).fetchall()
 
+    def analysis_summary(self, user_id, start, end):
+        return self.db.execute('''SELECT diagnosis_status,status,model_version,model_sha256,COUNT(*) analyses
+            FROM analyses WHERE user_id=? AND created_at>=? AND created_at<?
+            GROUP BY diagnosis_status,status,model_version,model_sha256''', (user_id,start,end)).fetchall()
+
     def analysis_page(self, user_id, size, offset):
         total = self.db.execute('SELECT COUNT(*) FROM analyses WHERE user_id=?', (user_id,)).fetchone()[0]
         rows = self.db.execute('''SELECT a.*,(SELECT COUNT(*) FROM detections d WHERE d.analysis_id=a.id) detection_count
