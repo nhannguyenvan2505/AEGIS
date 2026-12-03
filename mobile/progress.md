@@ -357,6 +357,27 @@
 - Kết quả kiểm tra: `BUILD SUCCESSFUL in 9m 31s`; cài `Success`; app mở được tới Trang chủ (chế độ chưa đăng nhập).
 - # Vấn đề còn tồn tại: Chưa đăng nhập để xem Thông báo trên bản release.
 
+## 2026-12-03 00:21 — Báo cáo ruộng lấy dữ liệu thật từ máy chủ (FAR-14)
+
+- Công việc: Thêm API chỉ đọc `GET /api/farm/plots/{id}/report` (không đổi database; Backend đã được đồng ý) và nối màn hình Báo cáo, bản xem trước, PDF vào API đó; bỏ dữ liệu minh họa, pH đất, lượng mưa. Ảnh chẩn đoán ghi rõ là tính cả tài khoản; độ ướt lá và dự báo nguy cơ ghi chưa có dữ liệu. Chưa đăng nhập thì hiện lời mời đăng nhập.
+- Các file đã chỉnh sửa: `../backend/app/{plot_report.py (mới),farm.py,repositories/mysql.py,repositories/sqlite.py}`, `../backend/checks/{test_plot_report.py (mới),test_mysql_core.py}`, `../backend/docs/{API.md,FARM_HIERARCHY.md}`, `../docs/API_REFERENCE.md` (sinh lại), `src/features/reports/`, `scripts/reports.test.mjs`.
+- Kết quả kiểm tra: `test_plot_report.py` 6/6 (SQLite); `MySQLCoreTests` 44/44 (MySQL tạm). Toàn bộ test Backend trên SQLite: 436 test, 2 lỗi `FM02_PYTHON` có sẵn, 1 test giới hạn truy cập (`test_deploy`) trượt một lần rồi đạt khi chạy riêng 3 lần. `reports.test.mjs` 9/9 với bản giả của `fflate`. `tsc` và `eslint` còn lỗi do máy thiếu gói (`fflate`, `expo-print`, `expo-sharing`, `expo-file-system`) và 1 lỗi có sẵn ở `_layout.tsx`.
+- # Vấn đề còn tồn tại: Chưa kiểm với `fflate`/`expo-print` thật, chưa chạy trên thiết bị, chưa tạo thử file PDF, chưa chạy bộ test hybrid trên nhánh này. Ảnh chẩn đoán chưa gắn với ruộng. Còn style `reportRisk*` không dùng. Prettier chưa cài nên chưa format tự động.
+
+## 2026-12-03 00:27 — Kiểm báo cáo ruộng với thư viện thật
+
+- Công việc: Chạy `npm ci` (806 gói theo `package-lock.json`); sửa test workbook đọc sai tiếng Việt khi dùng `fflate` thật; format 3 file báo cáo bằng Prettier; lấy báo cáo từ Backend SQLite tạm qua HTTP rồi in thử PDF bằng Edge.
+- Các file đã chỉnh sửa: `scripts/reports.test.mjs`, `src/features/reports/{ReportsScreen.tsx,reportDocument.ts,components/ReportDocumentPreview.tsx}`.
+- Kết quả kiểm tra: `reports.test.mjs` 9/9; `eslint` và `prettier --check` phần báo cáo đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `expo export --platform android` thành công; test client qua `backend/checks/mobile_http.py` 3/3; PDF in bằng Edge đúng 2 trang A4 (cả trường hợp 90 ngày, 50 cảnh báo); file xlsx mở được dạng zip, XML hợp lệ.
+- # Vấn đề còn tồn tại: Chưa chạy trên điện thoại/máy ảo, chưa tạo PDF bằng `expo-print` thật (bộ in Android có thể dàn trang khác Edge). Chưa chạy test hybrid trên nhánh này. Chưa chạy `followup-http.test.mjs` (cần bộ chạy riêng, không liên quan báo cáo).
+
+## 2026-12-03 00:39 — Màn chi tiết dự báo: cảnh báo hiện tại và dự báo của model (việc 3, TC-FC-03)
+
+- Công việc: Màn chi tiết vẫn hiện cảnh báo vi khí hậu ESP32 nhưng bỏ cách gọi "72 giờ tới" (chỉ suy từ số đo mới nhất) và lời khuyên về pH đất; thêm khối "Dự báo của model (dữ liệu mô phỏng)" có điểm chưa hiệu chuẩn, ghi chú hỗ trợ quyết định, nút cập nhật và lịch sử. Khối tự ẩn khi `/mobile/capabilities` báo Backend không có dịch vụ dự báo. Không đổi Backend.
+- Các file đã chỉnh sửa: `src/features/prediction/{PreviewForecastDetail,ForecastDetailContent}.tsx`, `src/features/prediction/modelForecast.ts` (mới), `src/features/prediction/components/{ModelForecastCard,ForecastHistoryList}.tsx` (mới), `scripts/forecast-model.test.mjs` (mới).
+- Kết quả kiểm tra: `forecast-model.test.mjs` đạt (trong 70 test, 67 đạt; 3 test HTTP cần bộ chạy riêng, `mobile_http.py` chạy 2 file trong số đó đạt 3/3); `eslint` phần dự báo đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `expo export --platform android` thành công. Chạy code app với Backend pilot và model FM-02 thật: Backend thường thì khối ẩn, pilot cho điểm sau khi cập nhật.
+- # Vấn đề còn tồn tại: CHƯA xem giao diện trên thiết bị. Dự báo chỉ chạy với Backend pilot và dữ liệu mô phỏng. Danh sách dự báo chưa hiện kết quả model; nút ở Trang chủ vẫn ghi "72 giờ tới"; khối mới chưa có đánh dấu đã đọc cảnh báo; màn dự báo theo API cũ và dữ liệu preview trong `iotPreview.ts` không còn dùng nhưng chưa xóa.
+
 ## 2026-12-03 01:30 — Tìm và lọc lịch sử quét (FAR-13)
 
 - Công việc: Màn Lịch sử quét có hàng nút lọc (Tất cả, Đạo ôn lá, Đốm nâu, Khô vằn, Chưa có kết luận) và nút lịch trên tiêu đề để lọc theo ngày (dùng lại lịch của trang Thông báo, thêm tham số `title`). Không có kết quả thì hiện "Không có lần quét phù hợp" và nút bỏ lọc. Backend (Nhân giao làm cả Backend và Mobile): `GET /api/disease/analyses` nhận `disease`, `result`, `from`, `to`; giá trị sai trả 400 `invalid_filter`.
