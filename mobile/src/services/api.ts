@@ -1,4 +1,4 @@
-import type { Session, Analysis, HistoryPage } from '../types/domain';
+import type { Session, Analysis, HistoryFilters, HistoryPage } from '../types/domain';
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -71,8 +71,11 @@ export const register = (email: string, password: string) =>
   });
 export const me = (token: string) => request<{ user: Session['user'] }>('/auth/me', {}, token);
 export const logout = (token: string) => request('/auth/logout', { method: 'POST' }, token);
-export const history = (token: string, page = 1) =>
-  request<HistoryPage>(`/disease/analyses?page=${page}&page_size=20`, {}, token);
+export const history = (token: string, page = 1, filters: HistoryFilters = {}) => {
+  const query = new URLSearchParams({ page: String(page), page_size: '20' });
+  for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
+  return request<HistoryPage>(`/disease/analyses?${query}`, {}, token);
+};
 export const detail = (token: string, id: string) =>
   request<Analysis>(`/disease/analyses/${encodeURIComponent(id)}`, {}, token);
 export const detect = (token: string, image: FormData) =>
