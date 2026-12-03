@@ -1203,6 +1203,25 @@ class MySQLCoreTests(unittest.TestCase):
             response=self.client.post('/api/auth/register',json=dict(email=prefix+suffix+'@example.invalid',password='test-password-123'))
             self.assertEqual(response.status_code,201,response.json)
 
+    def test_plot_can_be_deactivated_without_losing_history(self):
+        plot,season,_ = self.chain()
+        path = '/api/farm/plots/'+plot['id']
+        def act(action, owner=0):
+            return self.client.post(path+'/'+action,headers=self.headers[owner],json={})
+        self.assertEqual(act('deactivate').json['error']['code'],'season_still_open')
+        self.assertEqual(self.client.post('/api/farm/seasons/'+season['id']+'/end',headers=self.headers[0],
+                                          json={}).status_code,200)
+        self.assertEqual(act('deactivate',1).status_code,404)
+        self.assertEqual(act('deactivate').json['item']['status'],'inactive')
+        with repository(self.config) as repo:
+            self.assertEqual(repo.one('SELECT status FROM farm_fields WHERE external_id=%s',
+                                      (plot['id'],))['status'],'inactive')
+        self.assertEqual(self.client.get('/api/farm/plots',headers=self.headers[0]).json['items'][0]['status'],'inactive')
+        refused = self.post('/plots/'+plot['id']+'/seasons',dict(name='Vụ mới',start_date='2026-10-01'))
+        self.assertEqual(refused.json['error']['code'],'plot_inactive',refused.json)
+        self.assertEqual(self.client.get(path+'/seasons',headers=self.headers[0]).json['pagination']['total'],1)
+        self.assertEqual(act('activate').json['item']['status'],'active')
+
     def test_jwt_admin_roles_audit_and_last_admin(self):
         import jwt
         token = self.headers[0]['Authorization'].split()[1]

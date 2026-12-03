@@ -317,6 +317,22 @@ def plot_detail(identifier):
         return jsonify(success=True, deleted_id=str(identifier))
 
 
+@farm.route('/plots/<uuid:identifier>/deactivate', methods=['POST'], defaults={'status': 'inactive'})
+@farm.route('/plots/<uuid:identifier>/activate', methods=['POST'], defaults={'status': 'active'})
+@require_auth
+def plot_state(identifier, status):
+    """Take a plot out of use without losing its history, or bring it back."""
+    body(set())
+    with connect(current_app.config) as db:
+        db.begin(True)
+        plot = owned(db, 'plots', identifier)
+        if status == 'inactive' and db.has_open_season(plot['id'], g.user['id']):
+            raise FarmError('season_still_open',
+                            'Hãy kết thúc mùa vụ đang canh tác trước khi ngừng sử dụng ruộng.', 409)
+        db.set_plot_status(plot['id'], g.user['id'], status, now().isoformat())
+        return jsonify(success=True, item=db.plot_summary(owned(db, 'plots', identifier)))
+
+
 @farm.route('/plots/<uuid:identifier>/seasons', methods=['GET', 'POST'])
 @require_auth
 def seasons(identifier):
@@ -327,6 +343,8 @@ def seasons(identifier):
         if data is None:
             return paginate(db, 'farm_seasons', 'user_id=? AND plot_id=?', (g.user['id'], parent['id']))
         fields = season_fields(data)
+        if db.plot_status(parent['id'], g.user['id']) == 'inactive':
+            raise FarmError('plot_inactive', 'Ruộng đã ngừng sử dụng. Hãy dùng lại ruộng trước khi thêm mùa vụ.', 409)
         if db.has_open_season(parent['id'], g.user['id']):
             raise FarmError('season_still_open',
                             'Ruộng đang có mùa vụ chưa kết thúc. Hãy kết thúc mùa vụ đó trước khi thêm mùa mới.', 409)

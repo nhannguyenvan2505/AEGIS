@@ -234,6 +234,7 @@ export function FarmDetailScreen() {
                     <Text style={s.farmCardTitle}>{plot.name}</Text>
                     <Text style={s.farmCardAddress}>
                       {plot.area_ha === null ? 'Chưa nhập diện tích' : hectares(plot.area_ha)}
+                      {plot.status === 'inactive' ? ' · Ngừng sử dụng' : ''}
                     </Text>
                   </View>
                   <Icon name="chevron-right" color={farmColors.teal} size={21} />
@@ -390,7 +391,7 @@ export function PlotDetailScreen() {
       title="Chi tiết ruộng"
       backTo={`/farms/${farmId}`}
       headerRight={
-        data ? (
+        data && data.plot.status !== 'inactive' ? (
           <HeaderIconButton
             icon="plus"
             label="Thêm mùa vụ"
@@ -421,7 +422,12 @@ export function PlotDetailScreen() {
           <Text accessibilityRole="header" style={s.farmSectionTitle}>
             Mùa vụ của ruộng
           </Text>
-          {!data.seasons.length && (
+          {data.plot.status === 'inactive' && (
+            <Text style={s.farmFootnote}>
+              Ruộng đã ngừng sử dụng. Lịch sử mùa vụ vẫn được giữ; dùng lại ruộng ở màn Sửa ruộng.
+            </Text>
+          )}
+          {!data.seasons.length && data.plot.status !== 'inactive' && (
             <FarmEmpty
               icon="calendar"
               title="Chưa có mùa vụ"

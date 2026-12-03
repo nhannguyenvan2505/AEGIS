@@ -356,3 +356,10 @@
 - Các file đã chỉnh sửa: Không sửa code (chỉ build; thư mục `android/` không được git theo dõi).
 - Kết quả kiểm tra: `BUILD SUCCESSFUL in 9m 31s`; cài `Success`; app mở được tới Trang chủ (chế độ chưa đăng nhập).
 - # Vấn đề còn tồn tại: Chưa đăng nhập để xem Thông báo trên bản release.
+
+## 2026-12-03 01:20 — Ngừng sử dụng ruộng (TC-FARM-03)
+
+- Công việc: Màn Sửa ruộng có nút "Ngừng sử dụng ruộng" / "Dùng lại ruộng". Ruộng ngừng sử dụng ghi "Ngừng sử dụng" trong danh sách, ẩn nút thêm mùa vụ, vẫn giữ lịch sử mùa vụ. Backend (đã được Nhân giao làm cả Backend và Mobile): `POST /api/farm/plots/{id}/deactivate` và `/activate`, ruộng trả thêm `status`; còn mùa vụ chưa kết thúc thì không ngừng được (409 `season_still_open`); ruộng ngừng sử dụng không thêm được mùa vụ (409 `plot_inactive`).
+- Các file đã chỉnh sửa: `src/features/farms/{client.ts,FarmWorkspace.tsx,FarmForms.tsx,FarmScreens.tsx}`; backend: `app/farm.py`, `app/migrations.py`, `app/repositories/{mysql,sqlite}.py`, `checks/test_plot_state.py` (mới), `checks/test_mysql_core.py`, `checks/test_farm_hierarchy.py`, `checks/test_observability.py`, `docs/FARM_HIERARCHY.md`, `../docs/API_REFERENCE.md`.
+- Kết quả kiểm tra: Backend SQLite 432 test đạt (201 bỏ qua); `test_mysql_core` trên MySQL tạm 45/45 đạt. Mobile: `node --test scripts/*.test.mjs` 62/65 đạt, 3 test HTTP cần bộ chạy riêng; `mobile_http.py` 3/3 đạt. `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; ESLint và Prettier thư mục `farms` đạt; `expo export --platform android` thành công.
+- # Vấn đề còn tồn tại: Chưa xem trên điện thoại hay máy ảo. Thiết bị IoT đã gắn vào ruộng ngừng sử dụng vẫn gửi số đo và tạo cảnh báo. Màn chọn ruộng ở Trang chủ, Báo cáo, Dự báo vẫn liệt kê ruộng ngừng sử dụng.
