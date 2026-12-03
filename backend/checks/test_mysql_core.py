@@ -703,15 +703,18 @@ class MySQLCoreTests(unittest.TestCase):
             with repository(self.config) as repo:
                 repo.execute('''UPDATE esp32_telemetry_readings SET created_at=created_at-INTERVAL %s MINUTE
                     WHERE plot_id=%s''',(minutes,target))
+        # The first reading also lists device_online; only the outages matter here.
+        def outages(target):
+            return [r for r in self.alert_rows(target) if r['alert_type']=='device_offline']
         self.reading(uid,26.0,60.0)
         self.reading(old_uid,26.0,60.0)
         self.drain_push_queue()
         sweep_offline_alerts(self.config)  # both devices are still online
-        self.assertEqual(self.alert_rows(plot)+self.alert_rows(old_plot),[])
+        self.assertEqual(outages(plot)+outages(old_plot),[])
         silence(plot,30)
         silence(old_plot,25*60)  # silent for more than a day before anyone noticed
         created = sweep_offline_alerts(self.config)
-        rows,old_rows = self.alert_rows(plot),self.alert_rows(old_plot)
+        rows,old_rows = outages(plot),outages(old_plot)
         self.assertEqual([(r['alert_type'],r['severity']) for r in rows+old_rows],
                          [('device_offline','warning'),('device_offline','warning')])
         self.assertLessEqual({rows[0]['alert_id'],old_rows[0]['alert_id']},set(created))
@@ -723,10 +726,10 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertIn('không gửi số đo từ',pushed['message'])
         # The next pass, and the alert list, do not report the same outage again.
         again = sweep_offline_alerts(self.config)
-        self.assertFalse(set(again) & {r['alert_id'] for r in self.alert_rows(plot)+self.alert_rows(old_plot)})
-        self.assertEqual(len(self.alert_rows(plot)),1)
+        self.assertFalse(set(again) & {r['alert_id'] for r in outages(plot)+outages(old_plot)})
+        self.assertEqual(len(outages(plot)),1)
         self.alerts(0,'?plot_id='+plot)
-        self.assertEqual(len(self.alert_rows(plot)),1)
+        self.assertEqual(len(outages(plot)),1)
         self.assertEqual(len(self.push_rows()),1)
 
     def test_plot_report_reads_mysql_readings_alerts_and_diagnoses(self):
