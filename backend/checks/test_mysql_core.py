@@ -29,6 +29,7 @@ from app.storage import connect, save_analysis
 from app.idempotency import reserve
 from app.iot_mqtt import bind_device_to_plot, save_esp32_reading
 from app.limits import consume
+from app.risk_alerts import raise_risk_alerts, risk_level
 
 DATABASE = Path(__file__).resolve().parents[1] / 'database'
 
@@ -725,6 +726,54 @@ class MySQLCoreTests(unittest.TestCase):
         wide = threshold(metric='humidity',operator='gte',threshold_value=90,severity='high')
         self.reading(uid,24.0,92.0)
         self.assertEqual([r['source_key'] for r in self.alert_rows(plot)][2:],['esp32:rice_blast',f'threshold:{wide}'])
+
+    def test_forecast_scores_raise_admin_risk_thresholds(self):
+        plot = self.post('/plots',dict(name='Ruộng dự báo',location_text='x')).json['item']['id']
+        season = self.post('/plots/'+plot+'/seasons',dict(name='Vụ thử',start_date='2026-10-01')).json['item']['id']
+        admin = self.admin_session()
+        def threshold(**data):
+            response = self.client.post('/api/admin/thresholds',headers=admin,json=data)
+            self.assertEqual(response.status_code,201,response.json)
+            self.addCleanup(self.client.delete,'/api/admin/thresholds/'+str(response.json['id']),headers=admin)
+            return response.json['id']
+        with repository(self.config) as repo:
+            repo.execute('DELETE FROM alert_thresholds')
+        high = threshold(metric='risk_probability',operator='gte',threshold_value=.7,severity='high',plot_id=plot)
+        note = threshold(metric='risk_probability',operator='between',threshold_value=.4,threshold_value_2=.8,severity='info')
+        threshold(metric='risk_probability',operator='gte',threshold_value=.1,severity='high',plot_id=plot,is_active=False)
+        threshold(metric='humidity',operator='gte',threshold_value=0,severity='high',plot_id=plot)
+        def forecast(score, status='forecast_ready'):
+            with repository(self.config) as repo:
+                field = repo.one('SELECT field_id FROM farm_fields WHERE external_id=%s',(plot,))['field_id']
+                cycle = repo.pk('farm_seasons',season)
+                model = repo.one("SELECT model_version_id FROM model_versions WHERE artifact_sha256='risk-test'")
+                model = model['model_version_id'] if model else repo.execute('''INSERT INTO model_versions(model_type,version_name,
+                    algorithm,artifact_path,artifact_sha256) VALUES ('risk_prediction','risk-test','test','test','risk-test')''').lastrowid
+                return raise_risk_alerts(repo,field_id=field,crop_cycle_id=cycle,model_version_id=model,result=dict(
+                    status=status,score=score,disease='leaf_blast',issued_at='2026-12-03T07:00:00+07:00',
+                    target_window_end='2026-12-06T07:00:00+07:00'))
+        self.assertEqual(forecast(None,'insufficient_data'),(None,[]))
+        prediction,created = forecast(.3)
+        self.assertIsNotNone(prediction); self.assertEqual(created,[])
+        forecast(.75)
+        forecast(.9)  # inside the cooldown: the high threshold stays at one alert; the 0.4-0.8 band does not match
+        rows = self.alert_rows(plot)
+        self.assertEqual([(r['alert_type'],r['severity'],r['source_key']) for r in rows],
+            [('high_risk','high',f'risk_threshold:{high}'),('high_risk','info',f'risk_threshold:{note}')])
+        self.assertEqual([r['alert_id'] for r in self.push_rows()],[rows[0]['alert_id']])
+        with repository(self.config) as repo:
+            stored = repo.all('''SELECT p.probability,p.risk_level,p.window_start,d.disease_name FROM risk_predictions p
+                JOIN diseases d ON d.disease_id=p.disease_id JOIN farm_fields f ON f.field_id=p.field_id
+                WHERE f.external_id=%s ORDER BY p.prediction_id''',(plot,))
+            linked = repo.one('SELECT prediction_id FROM alerts WHERE alert_id=%s',(rows[0]['alert_id'],))['prediction_id']
+        self.assertEqual([(float(r['probability']),r['risk_level']) for r in stored],[(.3,'medium'),(.75,'critical'),(.9,'critical')])
+        self.assertEqual({r['disease_name'] for r in stored},{'rice_blast'})
+        self.assertEqual(stored[0]['window_start'],datetime(2026,12,3,0,0))
+        self.assertIsNotNone(linked)
+        self.assertEqual([risk_level(x) for x in (0,.25,.5,.75)],['low','medium','high','critical'])
+        detail = self.client.get('/api/alerts/'+str(rows[0]['alert_id']),headers=self.headers[0])
+        self.assertEqual(detail.status_code,200,detail.json)
+        self.assertIn('chưa hiệu chỉnh',detail.json['item']['message'])
 
     def test_concurrent_readings_raise_one_alert(self):
         plot,uid = self.new_device()
