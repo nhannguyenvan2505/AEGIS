@@ -8,7 +8,7 @@ import { useFarmWorkspace } from '../farms/FarmWorkspace';
 import type { FarmPlot } from '../farms/client';
 import { useFarmActionFocus, useFarmData } from '../farms/useFarmData';
 import { HomePlotPicker } from '../dashboard/components/HomePlotPicker';
-import { usePlotIot } from '../prediction/IotPreviewContext';
+import { ApiError } from '../../services/api';
 import {
   ProfileButton,
   ProfileNotice,
@@ -18,21 +18,25 @@ import {
 import { reportDataSource } from './reportData';
 import { createReportFile, shareReportFile, type ReportFormat } from './reportExport';
 import {
+  alertStatusLabel,
+  alertSummary,
   defaultReportRange,
+  DIAGNOSIS_SCOPE_NOTE,
+  FORECAST_NOTE,
   reportConclusion,
-  reportDate,
-  reportDay,
+  reportHasData,
   reportKey,
+  reportModelLines,
   reportNumber,
   reportRangeDays,
   reportRangeLabel,
   reportShortRange,
+  reportSourceLines,
   reportTimestamp,
-  reportTotals,
   type ReportData,
   type ReportInput,
 } from './reportModel';
-import { EnvironmentPanel, RiskChart } from './components/ReportCharts';
+import { EnvironmentPanel } from './components/ReportCharts';
 import { ReportFullPreview } from './components/ReportDocumentPreview';
 import { ReportPeriodPicker } from './components/ReportPeriodPicker';
 
@@ -59,7 +63,7 @@ function ReportCard({
 }
 
 function ReportSession() {
-  const { session } = useAuth();
+  const { session, expireSession } = useAuth();
   const workspace = useFarmWorkspace();
   const { loadPlots, selectedFarmId, selectFarm } = workspace;
   const farm = workspace.farms.find(item => item.id === selectedFarmId) ?? workspace.farms[0];
@@ -91,26 +95,27 @@ function ReportSession() {
       : selectedPlot?.farm_id === farmId
         ? selectedPlot
         : undefined;
-  const { readings } = usePlotIot(plot?.id);
-  const input: ReportInput | null = farm && plot ? { farm, plot, range, latest: readings } : null;
+  const input: ReportInput | null = farm && plot ? { farm, plot, range } : null;
   const request = input ? JSON.stringify(input) : '';
   const requestedKey = input ? reportKey(input) : '';
   const token = session?.access_token;
-  const loader = useCallback(
-    () =>
-      request
-        ? reportDataSource.load(JSON.parse(request) as ReportInput, token)
-        : Promise.resolve(null),
-    [request, token],
-  );
+  const loader = useCallback(async () => {
+    if (!request) return null;
+    try {
+      return await reportDataSource.load(JSON.parse(request) as ReportInput, token);
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401 && token)
+        void expireSession(token).catch(() => {});
+      throw reason;
+    }
+  }, [request, token, expireSession]);
   const resource = useFarmData(loader);
   const report = resource.data?.key === requestedKey ? resource.data : null;
   const problem = workspace.error || plotsResource.error || resource.error;
   const loading =
     !problem &&
     (workspace.loading || plotsResource.loading || resource.loading || (!!request && !report));
-  const totals = report ? reportTotals(report) : null;
-  const hasData = !!report?.points.length;
+  const hasData = !!report && reportHasData(report);
   function retry() {
     setExportError('');
     void workspace.load();
@@ -216,12 +221,13 @@ function ReportSession() {
           <Icon name="chevron-down" color="#4b5563" size={16} />
         </Pressable>
       </View>
-      {report?.asOf && !loading && (
+      {report && !loading && (
         <View style={s.reportAsOf}>
           <Icon name="check-circle" size={16} color="#0b7a54" />
           <Text style={s.reportMuted}>
-            Đến {reportTimestamp(report.asOf)}
-            {report.source === 'preview' ? ' · Dữ liệu minh họa' : ''}
+            {report.environment.latest_observed_at
+              ? `Số đo mới nhất ${reportTimestamp(report.environment.latest_observed_at)}`
+              : `Tổng hợp ${reportTimestamp(report.generated_at)}`}
           </Text>
         </View>
       )}
@@ -259,16 +265,15 @@ function ReportSession() {
         </View>
       )}
 
-      {!loading && !problem && hasData && report && totals && (
+      {!loading && !problem && hasData && report && (
         <>
           <ReportCard title="Quan trắc môi trường">
-            <EnvironmentPanel points={report.points} />
-            {report.source === 'preview' && (
-              <Text style={s.reportPreviewNote}>
-                Dữ liệu minh họa: giá trị các ngày trước được mô phỏng từ số đo mới nhất, không phải
-                số đo đã ghi nhận.
+            <EnvironmentPanel days={report.environment.days} />
+            {reportSourceLines(report).map(line => (
+              <Text key={line} style={s.reportFootnote}>
+                {line}
               </Text>
-            )}
+            ))}
           </ReportCard>
           <ReportCard
             title="Khám lúa bằng AI"
@@ -283,41 +288,36 @@ function ReportSession() {
               </Pressable>
             }
           >
-            <Text style={s.reportMuted}>{totals.scans} lần đánh giá ảnh trong kỳ</Text>
+            <Text style={s.reportMuted}>{report.diagnoses.total} ảnh được đánh giá trong kỳ</Text>
             <View style={s.reportStats}>
-              <View style={s.reportStat}>
-                <Text style={s.reportStatValue}>{totals.suspected}</Text>
-                <Text style={s.reportStatLabel}>Nghi ngờ đạo ôn lá</Text>
-              </View>
-              <View style={[s.reportStat, s.reportStatDivided]}>
-                <Text style={s.reportStatValue}>{totals.unclear}</Text>
-                <Text style={s.reportStatLabel}>Chưa thấy dấu hiệu rõ</Text>
-              </View>
+              {(
+                [
+                  ['Nghi có vùng bệnh', report.diagnoses.suspected],
+                  ['Chưa đủ tin cậy', report.diagnoses.uncertain],
+                  ['Chưa thấy dấu hiệu', report.diagnoses.no_sign],
+                ] as const
+              ).map(([label, value], index) => (
+                <View key={label} style={[s.reportStat, index > 0 && s.reportStatDivided]}>
+                  <Text style={s.reportStatValue}>{value}</Text>
+                  <Text style={s.reportStatLabel}>{label}</Text>
+                </View>
+              ))}
             </View>
-            <View style={s.reportSummaryRow}>
-              <Text style={s.reportMuted}>Bệnh được xác nhận</Text>
-              <Text style={s.reportSummaryValue}>Chưa có xác minh</Text>
-            </View>
-            <Text style={s.reportFootnote}>Số lần AI nghi ngờ không phải số ca nhiễm bệnh.</Text>
-          </ReportCard>
-          <ReportCard title="Xu hướng dự báo nguy cơ">
-            <Text style={s.reportMuted}>Số dự báo theo ngày · {reportRangeLabel(range)}</Text>
-            <RiskChart risks={report.risks} />
+            {reportModelLines(report).map(line => (
+              <Text key={line} style={s.reportFootnote}>
+                {line}
+              </Text>
+            ))}
             <Text style={s.reportFootnote}>
-              {totals.high} dự báo nguy cơ cao · {totals.low} dự báo nguy cơ thấp. Đây là dự báo từ
-              điều kiện môi trường, không phải tỷ lệ nhiễm bệnh.
+              {DIAGNOSIS_SCOPE_NOTE} Số lần AI nghi ngờ không phải số ca nhiễm bệnh.
             </Text>
           </ReportCard>
+          <ReportCard title="Dự báo nguy cơ">
+            <Text style={s.reportMuted}>{FORECAST_NOTE}</Text>
+          </ReportCard>
           <ReportCard title="Tổng hợp cảnh báo">
-            <View style={s.reportSummaryRow}>
-              <Text style={s.reportMuted}>Ưu tiên tại {plot?.name}</Text>
-              <Text style={s.reportSummaryValue}>{totals.alerts} cảnh báo</Text>
-            </View>
-            <View style={s.reportSummaryRow}>
-              <Text style={s.reportMuted}>Chưa đọc</Text>
-              <Text style={s.reportSummaryValue}>{totals.unread} thông báo</Text>
-            </View>
-            {report.alerts.length ? (
+            <Text style={s.reportMuted}>{alertSummary(report)}</Text>
+            {report.alerts?.items.length ? (
               <Pressable
                 testID="report-open-alerts"
                 accessibilityRole="button"
@@ -325,8 +325,8 @@ function ReportSession() {
                 style={s.reportAlertLink}
               >
                 <Text style={s.reportAlertLinkText}>
-                  {report.alerts.at(-1)!.title} ·{' '}
-                  {reportDate(reportDay(Date.parse(report.alerts.at(-1)!.at)), true)}
+                  {report.alerts.items[0].title} ·{' '}
+                  {reportTimestamp(report.alerts.items[0].generated_at)}
                 </Text>
                 <Icon name="chevron-right" size={20} color="#0b7a54" />
               </Pressable>
@@ -389,11 +389,11 @@ function ReportSession() {
       )}
       {sheet === 'alerts' && report && (
         <ProfileSheet title="Cảnh báo trong kỳ" onClose={() => setSheet(undefined)}>
-          {report.alerts.map(alert => (
+          {report.alerts?.items.map(alert => (
             <View key={alert.id} style={s.reportAlertDetail}>
               <Text style={s.reportPlotName}>{alert.title}</Text>
               <Text style={s.reportMuted}>
-                {reportTimestamp(alert.at)} · {alert.state === 'unread' ? 'Chưa đọc' : 'Đã đọc'}
+                {reportTimestamp(alert.generated_at)} · {alertStatusLabel(alert.status)}
               </Text>
             </View>
           ))}
@@ -408,6 +408,18 @@ function ReportSession() {
 }
 
 export function ReportsScreen() {
-  const { session } = useAuth();
-  return <ReportSession key={session?.user.id ?? 'report-demo'} />;
+  const { session, ready } = useAuth();
+  if (session) return <ReportSession key={session.user.id} />;
+  return (
+    <ProfilePage title="Báo cáo thống kê" backTo="/profile">
+      <View testID="report-sign-in" style={s.reportEmpty}>
+        <Icon name="bar-chart-2" size={38} color="#0b7a54" />
+        <Text style={s.reportEmptyTitle}>Báo cáo ruộng</Text>
+        <Text style={s.reportEmptyText}>
+          {ready ? 'Đăng nhập để xem báo cáo từ dữ liệu của bạn.' : 'Đang khôi phục phiên…'}
+        </Text>
+        {ready && <ProfileButton title="Đăng nhập" outline onPress={() => router.push('/login')} />}
+      </View>
+    </ProfilePage>
+  );
 }
