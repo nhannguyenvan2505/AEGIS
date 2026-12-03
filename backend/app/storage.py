@@ -1,7 +1,9 @@
 """Core persistence facade. One analysis owns zero or more detections."""
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
+from functools import lru_cache
 import json
 import sqlite3
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -84,6 +86,21 @@ def init_storage(config):
             BEGIN SELECT RAISE(ABORT, 'valid user required'); END;
         ''')
         apply_migrations(db)
+
+
+
+@lru_cache(maxsize=1)
+def core_schema_versions():
+    """Versions, in order, that a SQLite store written by this code records.
+
+    Derived by building a throw-away store, so a new migration needs no list to
+    update. Older stores hold a prefix of it.
+    """
+    with tempfile.TemporaryDirectory(prefix='aegis_schema_probe_') as directory:
+        path = Path(directory) / 'probe.db'
+        init_storage(dict(DATABASE_PATH=path))
+        with closing(sqlite3.connect(path)) as db:
+            return tuple(sorted(row[0] for row in db.execute('SELECT version FROM schema_migrations')))
 
 
 DIAGNOSIS_COLUMNS = ('diagnosis_status', 'rice_probability', 'gatekeeper_method',

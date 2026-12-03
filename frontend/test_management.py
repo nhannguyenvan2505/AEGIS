@@ -84,7 +84,8 @@ class ManagementTests(unittest.TestCase):
     def test_separate_database_and_unknown_file_refusal(self):
         self.create()
         with closing(sqlite3.connect(self.root/'demo.db')) as db:
-            self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},{1,2,3,4,5})
+            from app.storage import core_schema_versions
+            self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},set(core_schema_versions()))
             self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name='interventions'").fetchone())
         with closing(sqlite3.connect(self.root/'management.sqlite3')) as db:self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
         unknown=self.root/'unknown.db'
@@ -107,6 +108,7 @@ class ManagementTests(unittest.TestCase):
             root=Path(directory)
             for name in ['demo.db','journal.sqlite3']:shutil.copy2(self.root/name,root/name)
             before={name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in ['demo.db','journal.sqlite3']}
+            shutil.copy2(self.root/'jwt-signing.key',root/'jwt-signing.key')  # keeps the existing sessions valid
             c=build_app(root,'http://127.0.0.1:9',{'kind':'test'}).test_client()
             self.assertTrue((root/'management.sqlite3').is_file())
             for name,d in before.items():self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),d)
@@ -114,7 +116,7 @@ class ManagementTests(unittest.TestCase):
             created=c.post(self.url,json=p,headers=self.headers[0]);self.assertEqual(created.status_code,201)
             with tempfile.TemporaryDirectory(prefix='aegis_ui_management_restore_') as destination:
                 clone=Path(destination)
-                for name in ['demo.db','journal.sqlite3','management.sqlite3']:shutil.copy2(root/name,clone/name)
+                for name in ['demo.db','journal.sqlite3','management.sqlite3','jwt-signing.key']:shutil.copy2(root/name,clone/name)
                 restored=build_app(clone,'http://127.0.0.1:9',{'kind':'test'}).test_client()
                 id=created.json['item']['id']
                 self.assertEqual(restored.get('/api/farm/interventions/'+id,headers=self.headers[0]).json['item']['payload'],created.json['item']['payload'])

@@ -9,6 +9,11 @@ from pathlib import Path, PurePosixPath
 import shutil
 import sqlite3
 import stat
+import sys
+
+# The audit imports the backend package; run as a script, nothing else has put it on the path.
+BACKEND=str(Path(__file__).resolve().parents[1]/'backend')
+if BACKEND not in sys.path:sys.path.insert(0,BACKEND)
 
 from pilot_store import validate_storage, StoreLease, MARKER, KIND, PILOT_ROOT
 
@@ -105,7 +110,10 @@ def audit_data(root):
     with ExitStack() as stack:
         dbs={name:stack.enter_context(closing(readonly(root/name))) for name in DATABASES}
         core=dbs['demo.db']
-        if {r[0] for r in core.execute('SELECT version FROM schema_migrations')}!={1,2,3,4,5}:raise ValueError('Unsupported core migration set')
+        # A store holds the versions this code records, or an older prefix of them; 5 is the oldest seven-database layout.
+        from app.storage import core_schema_versions
+        known=core_schema_versions();versions={r[0] for r in core.execute('SELECT version FROM schema_migrations')}
+        if versions not in [set(known[:n]) for n in range(known.index(5)+1,len(known)+1)]:raise ValueError('Unsupported core migration set')
         users={r[0] for r in core.execute('SELECT id FROM users')}
         seasons={r['id']:r['user_id'] for r in core.execute('SELECT id,user_id FROM farm_seasons')}
         devices={r['id']:(r['user_id'],r['season_id']) for r in core.execute('SELECT id,user_id,season_id FROM farm_devices')}
@@ -143,7 +151,9 @@ def audit_data(root):
                     related=[mapping.get(r[key]) for key,mapping in references.items() if key in keys]
                     if 'user_id' in keys:related.append(r['user_id'])
                     if related and (None in related or len(set(related))!=1):raise ValueError('Cross-owner/orphan linked record in '+name)
-                    if 'actor_id' in keys and r['actor_id'] not in users:raise ValueError('Unknown ledger actor')
+                    # The bootstrap-admin command has no signed-in actor, so its role_audit row stores NULL.
+                    if 'actor_id' in keys and r['actor_id'] not in users and not (table=='role_audit' and r['actor_id'] is None):
+                        raise ValueError('Unknown ledger actor')
                     for prefix in ('payload','metadata','profile','snapshot','assessment','command','data'):
                         a,b=prefix+'_json',prefix+'_sha256'
                         if a in keys and b in keys:

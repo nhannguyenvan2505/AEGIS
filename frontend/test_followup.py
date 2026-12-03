@@ -80,11 +80,12 @@ class FollowupTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:self.assertEqual(sorted(pool.map(change,[1,2])),[201,409])
         restarted=build_app(self.root,'http://127.0.0.1:9',{'kind':'test'}).test_client()
         self.assertEqual(restarted.get('/api/farm/follow-ups/'+c['id'],headers=self.headers[0]).json['item']['version'],2)
-        with closing(sqlite3.connect(self.root/'demo.db')) as db:self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},{1,2,3,4,5})
+        from app.storage import core_schema_versions
+        with closing(sqlite3.connect(self.root/'demo.db')) as db:self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},set(core_schema_versions()))
         self.assertEqual(self.client.get('/api/farm/assessments/'+self.a['id'],headers=self.headers[0]).json['item'],self.a)
         with tempfile.TemporaryDirectory(prefix='aegis_ui_followup_restore_') as directory:
             root=Path(directory)
-            for name in ['demo.db','journal.sqlite3','management.sqlite3','telemetry.sqlite3','followup.sqlite3']:shutil.copy2(self.root/name,root/name)
+            for name in ['demo.db','journal.sqlite3','management.sqlite3','telemetry.sqlite3','followup.sqlite3','jwt-signing.key']:shutil.copy2(self.root/name,root/name)
             restored=build_app(root,'http://127.0.0.1:9',{'kind':'test'}).test_client()
             self.assertEqual(restored.get('/api/farm/follow-ups/'+c['id'],headers=self.headers[0]).json['item']['version'],2)
 
@@ -108,6 +109,7 @@ class FollowupTests(unittest.TestCase):
             p=dict(self.payload,client_visit_id=str(uuid.uuid4()),**changes)
             v=self.client.post('/api/farm/seasons/'+self.season['id']+'/observations',json=p,headers=self.headers[0]).json['item']
             self.assertEqual(self.command(c['id'],2,'check',observation_id=v['id'])[0].status_code,400)
+        self.assertEqual(self.client.post('/api/farm/seasons/'+self.season['id']+'/end',json={},headers=self.headers[0]).status_code,200)  # one open season per plot
         season=self.client.post('/api/farm/plots/'+self.plot['id']+'/seasons',json=dict(name='Another',start_date='2026-10-01',end_date='2026-12-31'),headers=self.headers[0]).json['item']
         v=self.client.post('/api/farm/seasons/'+season['id']+'/observations',json=dict(self.payload,client_visit_id=str(uuid.uuid4())),headers=self.headers[0]).json['item']
         self.assertEqual(self.command(c['id'],2,'check',observation_id=v['id'])[0].status_code,404)
