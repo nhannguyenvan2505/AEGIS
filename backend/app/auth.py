@@ -112,6 +112,9 @@ def login():
         expires_at = now + current_app.config['SESSION_TTL_SECONDS']
         token = issue_token(current_app.config, user['id'], now, expires_at)
         db.add_session(token_digest(token), user['id'], expires_at, now)
+        # Same transaction as the session. Never pass the password or the token.
+        db.record_sign_in(user['id'], user['role'], (request.remote_addr or '')[:45],
+                          (request.headers.get('User-Agent') or '')[:500])
     return jsonify(success=True, access_token=token, token_type='Bearer', expires_at=expires_at,
                    user={'id': user['id'], 'email': user['email'], 'role': user['role']})
 

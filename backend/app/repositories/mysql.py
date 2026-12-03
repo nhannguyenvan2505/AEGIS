@@ -190,6 +190,11 @@ class MySQLRepository:
         self.execute('INSERT INTO sessions VALUES (%s,%s,%s)', (token_hash,self.uid(user_id),expires_at))
         self.execute('UPDATE users SET last_login_at=UTC_TIMESTAMP() WHERE external_id=%s', (user_id,))
 
+    def record_sign_in(self, user_id, role, ip_address, user_agent):
+        self.execute('''INSERT INTO audit_logs(user_id,action,entity_type,entity_id,ip_address,user_agent,details_json)
+            VALUES (%s,'auth.login','user',%s,%s,%s,%s)''',
+                     (self.uid(user_id), user_id, ip_address, user_agent, json.dumps(dict(role=role))))
+
     def delete_session(self, token_hash):
         self.execute('DELETE FROM sessions WHERE token_hash=%s', (token_hash,))
 

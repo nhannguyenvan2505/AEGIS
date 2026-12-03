@@ -48,6 +48,11 @@ Email được trim và lowercase; mật khẩu từ 12 đến 128 ký tự. `ex
 timestamp UTC, mặc định token tồn tại 24 giờ. Logout thu hồi phiên hiện tại.
 Chưa có refresh token, quên mật khẩu hay xác minh email.
 
+Với MySQL, mỗi lần `POST /api/auth/login` thành công được ghi vào `audit_logs`
+(`action` = `auth.login`, kèm vai trò, địa chỉ IP và User-Agent; không ghi mật khẩu
+hay token). Quản trị viên xem qua `GET /api/admin/audit-logs`. Đăng nhập sai không
+được ghi. Kho SQLite dùng cho test không có nhật ký này.
+
 Hồ sơ cá nhân: `full_name` và `phone` là `null` cho tới lần lưu đầu. PUT chỉ nhận hai
 trường đó (email đăng nhập không đổi qua API này): họ tên được gộp khoảng trắng, dài
 1–120 ký tự; số điện thoại bỏ dấu cách, chấm, gạch, ngoặc rồi phải có 10 chữ số bắt

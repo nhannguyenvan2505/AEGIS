@@ -52,6 +52,9 @@ class SQLiteRepository:
         self.db.execute('DELETE FROM sessions WHERE expires_at<=?', (now,))
         self.db.execute('INSERT INTO sessions VALUES (?,?,?)', (token_hash,user_id,expires_at))
 
+    def record_sign_in(self, user_id, role, ip_address, user_agent):
+        """The audit log exists only in MySQL; the SQLite test store keeps none."""
+
     def delete_session(self, token_hash):
         self.db.execute('DELETE FROM sessions WHERE token_hash=?', (token_hash,))
 

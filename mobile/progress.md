@@ -378,6 +378,13 @@
 - Kết quả kiểm tra: `forecast-model.test.mjs` đạt (trong 70 test, 67 đạt; 3 test HTTP cần bộ chạy riêng, `mobile_http.py` chạy 2 file trong số đó đạt 3/3); `eslint` phần dự báo đạt; `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; `expo export --platform android` thành công. Chạy code app với Backend pilot và model FM-02 thật: Backend thường thì khối ẩn, pilot cho điểm sau khi cập nhật.
 - # Vấn đề còn tồn tại: CHƯA xem giao diện trên thiết bị. Dự báo chỉ chạy với Backend pilot và dữ liệu mô phỏng. Danh sách dự báo chưa hiện kết quả model; nút ở Trang chủ vẫn ghi "72 giờ tới"; khối mới chưa có đánh dấu đã đọc cảnh báo; màn dự báo theo API cũ và dữ liệu preview trong `iotPreview.ts` không còn dùng nhưng chưa xóa.
 
+## 2026-12-03 01:00 — Nhãn độ tin cậy thấp trên kết quả chẩn đoán (TC-DET-04)
+
+- Công việc: Thẻ kết quả hiện nhãn `confidence_label` do backend trả khi `confidence_level` là `low`, kèm một dòng tiếng Việt nhắc ra ruộng kiểm tra; trình đọc màn hình cũng đọc nhãn. Nhãn đi theo vùng có độ tin cậy cao nhất của mỗi bệnh. App không tự so ngưỡng.
+- Các file đã chỉnh sửa: `src/features/diagnosis/{AnalysisResult.tsx,scanHelpers.ts}`, `src/types/domain.ts`, `scripts/scan.test.mjs`.
+- Kết quả kiểm tra: `node --test scripts/*.test.mjs` 63/66 đạt, 3 test HTTP cần bộ chạy riêng; `backend/checks/mobile_http.py` đạt 3/3 (gồm 2 trong 3 test đó). `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`. ESLint còn 1 lỗi có sẵn (`Buffer` ở `scan.test.mjs`). `expo export --platform android` thành công.
+- # Vấn đề còn tồn tại: Chưa xem trên điện thoại hay máy ảo, nên TC-DET-04 chưa ghi là đạt. Chưa chạy test HTTP của follow-up.
+
 ## 2026-12-03 — Lưu hồ sơ nông dân trên máy chủ
 
 - Công việc: (Backend + Mobile, việc 10 trong bảng 17 việc) Thêm `GET`/`PUT /api/auth/profile` lưu họ tên và số điện thoại vào `users.full_name`/`users.phone` (MySQL có sẵn cột; SQLite thêm ở migration 12). Mobile đọc/lưu hồ sơ qua API khi đã đăng nhập, giữ bản sao trên máy để xem khi mất mạng; hồ sơ cũ chỉ có trên máy được gửi lên máy chủ một lần. Ảnh đại diện vẫn chỉ lưu trên điện thoại. Token bị từ chối thì đăng xuất như các màn khác.
