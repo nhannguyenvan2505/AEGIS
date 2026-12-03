@@ -17,18 +17,25 @@ import {
   ForecastDetailPage,
   detailColors,
 } from './components/ForecastDetailUI';
+import { ModelForecastCard } from './components/ModelForecastCard';
 
-// Local presentation scenario, deliberately separate from saved API forecasts/alerts.
+// Sensor microclimate warning for the plot, then the model's saved forecast when the backend has one.
 export function PreviewForecastDetail({
+  token,
   farm,
   plot,
   seasons,
 }: {
+  token: string;
   farm: Farm;
   plot: FarmPlot;
   seasons: FarmSeason[];
 }) {
   const { readings, forecast, refresh, liveIot } = usePlotIot(plot.id);
+  const season = currentSeason(seasons);
+  const model = (
+    <ModelForecastCard key={season?.id ?? plot.id} token={token} plot={plot} season={season} />
+  );
   if (!forecast)
     return (
       <ForecastDetailPage onRefresh={refresh}>
@@ -36,14 +43,15 @@ export function PreviewForecastDetail({
           status={{ label: 'Chưa có số đo', tone: 'pending' }}
           farm={farm}
           plot={plot}
-          season={currentSeason(seasons)}
+          season={season}
           readState="Đang chờ"
           title="Chờ số đo từ cảm biến"
-          time="Chưa phát hành dự báo"
-          note="Dự báo sẽ hiển thị khi ruộng nhận được số đo từ thiết bị ESP32."
+          time="Chưa có số đo"
+          note="Cảnh báo vi khí hậu sẽ hiển thị khi ruộng nhận được số đo từ thiết bị ESP32."
         />
         <DetailReadingsHeader onRefresh={refresh} />
         <DetailReadings readings={readings} />
+        {model}
       </ForecastDetailPage>
     );
   const { status } = forecast;
@@ -56,7 +64,7 @@ export function PreviewForecastDetail({
         status={status}
         farm={farm}
         plot={plot}
-        season={currentSeason(seasons)}
+        season={season}
         readState="Đang theo dõi"
         title={forecast.title}
         time={detailDate(forecast.issuedAt, false, true)}
@@ -96,7 +104,7 @@ export function PreviewForecastDetail({
             color={detailColors[status.tone]}
           />
           <Text style={[s.forecastDetailOutlookEyebrow, { color: detailColors[status.tone] }]}>
-            {status.label.toLocaleUpperCase('vi-VN')} · {forecast.horizonHours} GIỜ TỚI
+            {status.label.toLocaleUpperCase('vi-VN')} · THEO SỐ ĐO MỚI NHẤT
           </Text>
         </View>
         <Text style={s.forecastDetailOutlookTitle}>
@@ -104,9 +112,11 @@ export function PreviewForecastDetail({
         </Text>
         <Text style={s.forecastDetailBody}>{forecast.outlook}</Text>
         <Text style={s.forecastDetailFootnote}>
-          Dự báo đến {detailDate(forecast.targetWindowEnd, false, true)}.
+          Cảnh báo vi khí hậu tại thời điểm đo, không phải dự báo cho những ngày tới.
         </Text>
       </View>
+
+      {model}
 
       <Text accessibilityRole="header" style={s.forecastDetailSectionTitle}>
         Khuyến nghị hành động
@@ -124,11 +134,11 @@ export function PreviewForecastDetail({
           {
             title: high ? 'Theo dõi độ ẩm sau mưa' : 'Theo dõi điều kiện ruộng',
             body: high
-              ? 'Kiểm tra lại số đo sau mưa hoặc khi lá còn ướt; theo dõi pH đất riêng để đánh giá điều kiện đất.'
+              ? 'Kiểm tra lại số đo sau mưa hoặc khi lá còn ướt.'
               : 'Cập nhật số đo khi có mưa, độ ẩm tăng hoặc điều kiện ruộng thay đổi.',
           },
           {
-            title: 'Không phun thuốc chỉ dựa vào dự báo',
+            title: 'Không phun thuốc chỉ dựa vào cảnh báo',
             body: 'Nếu thấy triệu chứng, nhờ cán bộ kỹ thuật xác minh trước khi xử lý.',
           },
         ]}
