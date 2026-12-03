@@ -16,12 +16,7 @@ export default function Layout() {
           <ProfileProvider>
             <IotPreviewProvider>
               <FarmWorkspaceProvider>
-                <StatusBar
-                  style="dark"
-                  hidden={false}
-                  translucent={false}
-                  backgroundColor="#f6f7f5"
-                />
+                <StatusBar style="dark" hidden={false} />
                 <Stack
                   screenOptions={{
                     headerShown: false,

@@ -449,3 +449,10 @@
 - Các file đã chỉnh sửa: `../backend/app/iot_alerts.py`, `../docs/IOT_DEVICES_ALERTS_PUSH.md`, `progress.md`.
 - Kết quả kiểm tra: chỉ kiểm tra cú pháp `iot_alerts.py`; chưa chạy test, lint, typecheck.
 - # Vấn đề còn tồn tại: chưa thử push cho cảnh báo rời ruộng.
+
+## 2026-12-04 — Sửa lỗi TypeScript ở `_layout.tsx` (A5)
+
+- Công việc: bỏ hai prop `translucent` và `backgroundColor` của `StatusBar`, vì `StatusBarProps` của `expo-status-bar` 57 không còn khai báo chúng. Nhánh `nvn/sua-loi-typescript-layout`.
+- Các file đã chỉnh sửa: `src/app/_layout.tsx`, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` toàn bộ mobile không còn lỗi; `eslint src/app/_layout.tsx` đạt; test mobile 81/81 đạt (78 chạy trực tiếp, 2 qua `backend/checks/mobile_http.py`, 1 qua bộ chạy tạm ngoài repo cho `followup-http.test.mjs`).
+- # Vấn đề còn tồn tại: chưa mở app để kiểm tra điều hướng và vùng thanh trạng thái.
