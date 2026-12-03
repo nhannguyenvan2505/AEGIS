@@ -21,14 +21,24 @@ export function scanDate(value: string, timeOnly = false) {
     ? date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     : `${date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, ${date.toLocaleDateString('vi-VN')}`;
 }
+type DetectionGroup = { name: string; confidence: number; count: number; lowLabel?: string };
+
 export function summarizeDetections(result: Analysis) {
-  const grouped = new Map<string, { name: string; confidence: number; count: number }>();
+  const grouped = new Map<string, DetectionGroup>();
   for (const detection of result.detections) {
     const previous = grouped.get(detection.disease);
+    // The label belongs to the box whose confidence the card shows: the strongest one.
+    const strongest = !previous || detection.confidence > previous.confidence;
+    const lowLabel = !strongest
+      ? previous.lowLabel
+      : detection.confidence_level === 'low'
+        ? detection.confidence_label
+        : undefined;
     grouped.set(detection.disease, {
       name: diseaseName(detection.disease),
       confidence: Math.max(previous?.confidence ?? 0, detection.confidence),
       count: (previous?.count ?? 0) + 1,
+      ...(lowLabel ? { lowLabel } : {}),
     });
   }
   return [...grouped.values()].sort((a, b) => b.confidence - a.confidence);

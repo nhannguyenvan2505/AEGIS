@@ -56,7 +56,7 @@ export function AnalysisResult({ result }: { result: Analysis }) {
             style={s.scanDetection}
             key={group.name}
             accessible
-            accessibilityLabel={`${group.name}, ${group.count} vùng, độ tin cậy nhận diện ${percent}%`}
+            accessibilityLabel={`${group.name}, ${group.count} vùng, độ tin cậy nhận diện ${percent}%${group.lowLabel ? `, ${group.lowLabel}` : ''}`}
           >
             <View style={s.scanDetectionHeading}>
               <Text style={s.scanDetectionName}>{group.name}</Text>
@@ -71,6 +71,17 @@ export function AnalysisResult({ result }: { result: Analysis }) {
               />
             </View>
             <Text style={s.scanSaved}>{group.count} vùng · Độ tin cậy nhận diện</Text>
+            {group.lowLabel ? (
+              <View style={s.scanWarning}>
+                <View style={s.scanWarningHeading}>
+                  <Icon name="alert-triangle" size={17} color="#92400e" />
+                  <Text style={s.scanWarningTitle}>{group.lowLabel}</Text>
+                </View>
+                <Text style={s.scanWarningText}>
+                  Độ tin cậy thấp, cần ra ruộng kiểm tra trước khi xử lý.
+                </Text>
+              </View>
+            ) : null}
           </View>
         );
       })}
