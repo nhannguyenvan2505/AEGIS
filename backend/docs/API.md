@@ -46,6 +46,12 @@ Email được trim và lowercase; mật khẩu từ 12 đến 128 ký tự. `ex
 timestamp UTC, mặc định token tồn tại 24 giờ. Logout thu hồi phiên hiện tại.
 Chưa có refresh token, quên mật khẩu hay xác minh email.
 
+Lịch sử `GET /api/disease/analyses` nhận thêm bộ lọc tùy chọn, mỗi tham số một lần:
+`disease` (`rice_blast`, `brown_spot`, `sheath_blight`: có ít nhất một vùng của bệnh đó),
+`result` (`detected`: có vùng bệnh; `none`: không có vùng nào), `from` (gồm) và `to`
+(không gồm) là thời điểm ISO 8601 có múi giờ. Giá trị sai trả 400 `invalid_filter`;
+`pagination.total` là số bản ghi khớp bộ lọc.
+
 H5-T01: [Ranh giới hết hạn, thu hồi phiên và dữ liệu riêng](SESSION_LIFECYCLE.md)
 ghi rõ Backend acceptance và phần native client còn cần nhóm mobile kiểm riêng.
 

@@ -214,8 +214,22 @@ class SQLiteRepository:
     def detections(self, analysis_id):
         return self.db.execute('SELECT * FROM detections WHERE analysis_id=? ORDER BY rowid', (analysis_id,)).fetchall()
 
-    def analysis_page(self, user_id, size, offset):
-        total = self.db.execute('SELECT COUNT(*) FROM analyses WHERE user_id=?', (user_id,)).fetchone()[0]
-        rows = self.db.execute('''SELECT a.*,(SELECT COUNT(*) FROM detections d WHERE d.analysis_id=a.id) detection_count
-            FROM analyses a WHERE a.user_id=? ORDER BY a.created_at DESC,a.id DESC LIMIT ? OFFSET ?''', (user_id,size,offset)).fetchall()
+    def analysis_page(self, user_id, size, offset, filters=None):
+        where, params = ['a.user_id=?'], [user_id]
+        filters = filters or {}
+        if 'disease' in filters:
+            where.append('EXISTS (SELECT 1 FROM detections d WHERE d.analysis_id=a.id AND d.disease=?)')
+            params.append(filters['disease'])
+        if 'result' in filters:
+            found = 'EXISTS (SELECT 1 FROM detections d WHERE d.analysis_id=a.id)'
+            where.append(found if filters['result'] == 'detected' else 'NOT ' + found)
+        for name, operator in (('from', '>='), ('to', '<')):
+            if name in filters:
+                where.append(f'a.created_at{operator}?')
+                params.append(filters[name])
+        condition = ' AND '.join(where)
+        total = self.db.execute(f'SELECT COUNT(*) FROM analyses a WHERE {condition}', params).fetchone()[0]
+        rows = self.db.execute(f'''SELECT a.*,(SELECT COUNT(*) FROM detections d WHERE d.analysis_id=a.id) detection_count
+            FROM analyses a WHERE {condition} ORDER BY a.created_at DESC,a.id DESC LIMIT ? OFFSET ?''',
+            (*params,size,offset)).fetchall()
         return total,rows

@@ -1,5 +1,6 @@
 import sqlite3
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Blueprint, current_app, g, jsonify, request, send_file
@@ -119,7 +120,42 @@ def analysis_history():
         if not 1 <= value <= maximum:
             return jsonify(success=False, error={'code': 'invalid_pagination', 'message': 'page tối đa 1000000; page_size từ 1 đến 100.'}), 400
         values.append(value)
-    return jsonify(list_analyses(current_app.config, g.user['id'], *values))
+    try:
+        filters = history_filters(request.args)
+    except ValueError:
+        return jsonify(success=False, error={'code': 'invalid_filter', 'message': (
+            'disease là rice_blast, brown_spot hoặc sheath_blight; result là detected hoặc none; '
+            'from và to là thời điểm ISO 8601 có múi giờ, from trước to.')}), 400
+    return jsonify(list_analyses(current_app.config, g.user['id'], *values, filters=filters))
+
+
+HISTORY_DISEASES = ('rice_blast', 'brown_spot', 'sheath_blight')
+
+
+def history_filters(args):
+    """Optional history filters; `from` is inclusive and `to` exclusive, both instants with an offset."""
+    filters = {}
+    for name in ('disease', 'result', 'from', 'to'):
+        values = args.getlist(name)
+        if not values:
+            continue
+        if len(values) > 1:
+            raise ValueError(name)
+        filters[name] = values[0]
+    if filters.get('disease', HISTORY_DISEASES[0]) not in HISTORY_DISEASES:
+        raise ValueError('disease')
+    if filters.get('result', 'none') not in ('detected', 'none'):
+        raise ValueError('result')
+    for name in ('from', 'to'):
+        if name in filters:
+            parsed = datetime.fromisoformat(filters[name].replace('Z', '+00:00'))
+            if parsed.tzinfo is None or not 2000 <= parsed.year <= 9998:
+                raise ValueError(name)
+            # Stored created_at values are UTC isoformat strings, so they compare as text.
+            filters[name] = parsed.astimezone(timezone.utc).isoformat()
+    if 'from' in filters and 'to' in filters and filters['from'] >= filters['to']:
+        raise ValueError('range')
+    return filters
 
 
 @api.get('/api/disease/analyses/<uuid:analysis_id>/image')

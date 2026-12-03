@@ -356,3 +356,10 @@
 - Các file đã chỉnh sửa: Không sửa code (chỉ build; thư mục `android/` không được git theo dõi).
 - Kết quả kiểm tra: `BUILD SUCCESSFUL in 9m 31s`; cài `Success`; app mở được tới Trang chủ (chế độ chưa đăng nhập).
 - # Vấn đề còn tồn tại: Chưa đăng nhập để xem Thông báo trên bản release.
+
+## 2026-12-03 01:30 — Tìm và lọc lịch sử quét (FAR-13)
+
+- Công việc: Màn Lịch sử quét có hàng nút lọc (Tất cả, Đạo ôn lá, Đốm nâu, Khô vằn, Chưa có kết luận) và nút lịch trên tiêu đề để lọc theo ngày (dùng lại lịch của trang Thông báo, thêm tham số `title`). Không có kết quả thì hiện "Không có lần quét phù hợp" và nút bỏ lọc. Backend (Nhân giao làm cả Backend và Mobile): `GET /api/disease/analyses` nhận `disease`, `result`, `from`, `to`; giá trị sai trả 400 `invalid_filter`.
+- Các file đã chỉnh sửa: `src/features/diagnosis/HistoryScreen.tsx`, `src/features/forecast-notifications/DateFilterSheet.tsx`, `src/services/api.ts`, `src/types/domain.ts`, `src/styles/_scanHistory.scss` và `generated/scanHistory.ts`; backend: `app/routes.py`, `app/storage.py`, `app/repositories/{mysql,sqlite}.py`, `checks/test_history_filters.py` (mới), `checks/test_mysql_core.py`, `docs/API.md`.
+- Kết quả kiểm tra: `test_history_filters` 2/2 và `test_mysql_core` trên MySQL tạm 45/45 đạt. Mobile: `node --test scripts/*.test.mjs` 62/65 đạt, 3 test HTTP cần bộ chạy riêng; `mobile_http.py` 3/3 đạt. `tsc --noEmit` còn 1 lỗi có sẵn ở `_layout.tsx`; ESLint và Prettier các file đã sửa đạt; `expo export --platform android` thành công.
+- # Vấn đề còn tồn tại: Chưa xem trên điện thoại hay máy ảo. Không có ô tìm kiếm chữ tự do: bản ghi chỉ có tên bệnh và ngày, nên tìm theo hai thứ đó. Lọc theo một ngày, chưa lọc theo khoảng nhiều ngày.
