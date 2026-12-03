@@ -1,35 +1,64 @@
 import type { Farm, FarmPlot } from '../farms/client';
-import type { IotReadings } from '../prediction/iotPreview';
 
 const DAY = 86400000;
 const ZONE = 7 * 3600000;
 export type ReportRange = { start: string; end: string };
-export type ReportInput = { farm: Farm; plot: FarmPlot; range: ReportRange; latest: IotReadings };
-export type ReportPoint = IotReadings & { day: string; observedAt: string };
-export type ReportScan = { id: string; at: string; result: 'suspected' | 'unclear' };
-export type ReportRisk = { day: string; high: number; low: number };
-export type ReportAlert = { id: string; at: string; state: 'unread' | 'read'; title: string };
-export type ReportData = {
-  key: string;
-  farm: Farm;
-  plot: FarmPlot;
-  range: ReportRange;
-  generatedAt: string;
-  asOf: string | null;
-  source: 'preview' | 'api';
-  points: ReportPoint[];
-  scans: ReportScan[];
-  risks: ReportRisk[];
-  alerts: ReportAlert[];
+export type ReportInput = { farm: Farm; plot: FarmPlot; range: ReportRange };
+
+// Shape of GET /farm/plots/{id}/report. `null` means the server does not record it.
+export type ReportStat = { average: number; minimum: number; maximum: number };
+export type ReportDay = {
+  day: string;
+  readings: number;
+  temperature: ReportStat;
+  humidity: ReportStat;
 };
+export type ReportAlert = {
+  id: number;
+  alert_type: string;
+  severity: 'info' | 'warning' | 'high' | 'critical';
+  title: string;
+  status: 'open' | 'acknowledged' | 'resolved';
+  generated_at: string;
+};
+export type ReportModelVersion = { model_version: string; model_sha256: string; analyses: number };
+export type ServerReport = {
+  farm: { id: string; name: string };
+  plot: { id: string; name: string; area_ha: number | null };
+  period: { from: string; to: string; utc_offset: string };
+  generated_at: string;
+  environment: {
+    days: ReportDay[];
+    total_readings: number;
+    sources: { source: string; readings: number }[];
+    devices: string[];
+    latest_observed_at: string | null;
+    leaf_wetness: null;
+  };
+  alerts: { total: number; unread: number; items: ReportAlert[] } | null;
+  diagnoses: {
+    scope: 'account';
+    total: number;
+    suspected: number;
+    uncertain: number;
+    no_sign: number;
+    models: ReportModelVersion[];
+  };
+  forecast: null;
+};
+export type ReportData = ServerReport & { key: string; range: ReportRange };
 
 export const reportMetrics = [
   { key: 'temperature', label: 'Nhiệt độ', unit: '°C', color: '#17a59c' },
   { key: 'humidity', label: 'Độ ẩm không khí', unit: '%', color: '#6688bd' },
-  { key: 'soilPh', label: 'pH đất', unit: 'pH', color: '#8874af' },
-  { key: 'rainfall', label: 'Lượng mưa', unit: 'mm', color: '#4a96b7' },
 ] as const;
 export type ReportMetric = (typeof reportMetrics)[number];
+
+export const REPORT_PROVENANCE = 'Dữ liệu từ máy chủ AEGIS';
+export const LEAF_WETNESS_NOTE = 'Chưa có dữ liệu độ ướt lá: thiết bị ESP32 không đo chỉ số này.';
+export const FORECAST_NOTE = 'Chưa có dữ liệu: hệ thống chưa lưu dự báo nguy cơ.';
+export const DIAGNOSIS_SCOPE_NOTE =
+  'Số ảnh chẩn đoán tính cho cả tài khoản, chưa gắn với ruộng này.';
 
 export const reportDay = (time = Date.now()) => new Date(time + ZONE).toISOString().slice(0, 10);
 export const shiftReportDay = (day: string, offset: number) =>
@@ -67,7 +96,31 @@ export function validateReportRange(range: ReportRange, now = Date.now()) {
   return '';
 }
 export const reportKey = (input: ReportInput) =>
-  JSON.stringify([input.farm.id, input.plot.id, input.plot.name, input.range, input.latest]);
+  JSON.stringify([input.farm.id, input.plot.id, input.plot.name, input.range]);
+
+/** Accept the server answer only when it is for the plot and period that were asked for. */
+export function toReportData(report: ServerReport, input: ReportInput): ReportData {
+  if (
+    !Array.isArray(report?.environment?.days) ||
+    !Array.isArray(report.environment.sources) ||
+    !Array.isArray(report.diagnoses?.models) ||
+    (report.alerts !== null && !Array.isArray(report.alerts?.items))
+  )
+    throw new Error('Dữ liệu báo cáo không hợp lệ.');
+  if (
+    report.plot?.id !== input.plot.id ||
+    report.period?.from !== input.range.start ||
+    report.period?.to !== input.range.end
+  )
+    throw new Error('Dữ liệu báo cáo không khớp ruộng hoặc kỳ đã chọn.');
+  return { ...report, key: reportKey(input), range: { ...input.range } };
+}
+
+export const reportHasData = (report: ReportData) =>
+  report.environment.total_readings > 0 ||
+  (report.alerts?.total ?? 0) > 0 ||
+  report.diagnoses.total > 0;
+
 export function sampleReportPoints<T>(points: T[], limit = 7): T[] {
   if (limit < 2) return limit === 1 && points.length ? [points[points.length - 1]] : [];
   if (points.length <= limit) return points;
@@ -76,16 +129,15 @@ export function sampleReportPoints<T>(points: T[], limit = 7): T[] {
     (_, index) => points[Math.round((index * (points.length - 1)) / (limit - 1))],
   );
 }
-export function reportStats(points: ReportPoint[], key: ReportMetric['key']) {
-  const values = points
-    .map(point => point[key])
-    .filter((value): value is number => value !== null && Number.isFinite(value));
-  if (!values.length) return null;
+/** Whole-period figures: the average weighs each day by its readings. */
+export function reportStats(days: ReportDay[], key: ReportMetric['key']) {
+  const readings = days.reduce((sum, day) => sum + day.readings, 0);
+  if (!readings) return null;
   return {
-    average: values.reduce((sum, value) => sum + value, 0) / values.length,
-    maximum: Math.max(...values),
-    minimum: Math.min(...values),
-    days: values.length,
+    average: days.reduce((sum, day) => sum + day[key].average * day.readings, 0) / readings,
+    maximum: Math.max(...days.map(day => day[key].maximum)),
+    minimum: Math.min(...days.map(day => day[key].minimum)),
+    days: days.length,
   };
 }
 export function reportShortRange(range: ReportRange) {
@@ -96,134 +148,34 @@ export function reportShortRange(range: ReportRange) {
 }
 export const reportRangeDays = (range: ReportRange) =>
   Math.round((Date.parse(range.end) - Date.parse(range.start)) / DAY) + 1;
-export function reportTotals(report: ReportData) {
-  return {
-    scans: report.scans.length,
-    suspected: report.scans.filter(scan => scan.result === 'suspected').length,
-    unclear: report.scans.filter(scan => scan.result === 'unclear').length,
-    forecasts: report.risks.reduce((sum, day) => sum + day.high + day.low, 0),
-    high: report.risks.reduce((sum, day) => sum + day.high, 0),
-    low: report.risks.reduce((sum, day) => sum + day.low, 0),
-    alerts: report.alerts.length,
-    unread: report.alerts.filter(alert => alert.state === 'unread').length,
-  };
-}
-export function reportConclusion(report: ReportData) {
-  const totals = reportTotals(report);
-  return totals.high
-    ? 'Ưu tiên kiểm tra lá trong 24 giờ và tiếp tục theo dõi độ ẩm sau mưa. Dự báo thể hiện nguy cơ, chưa xác nhận lúa nhiễm bệnh.'
-    : 'Tiếp tục theo dõi điều kiện ruộng và quan sát lá định kỳ. Chưa có dự báo nguy cơ cao trong kỳ được chọn.';
-}
 
-// Local-only report source. Replace the data source in reportData.ts when the API is available.
-// It never creates saved diagnoses, model forecasts or backend alerts.
-export function buildPreviewReport(input: ReportInput, now = Date.now()): ReportData {
-  const invalid = validateReportRange(input.range, now);
-  if (invalid) throw new Error(invalid);
-  if (input.plot.farm_id !== input.farm.id) throw new Error('Ruộng không thuộc nông trại đã chọn.');
-  const report: ReportData = {
-    key: reportKey(input),
-    farm: input.farm,
-    plot: input.plot,
-    range: { ...input.range },
-    generatedAt: new Date(now).toISOString(),
-    source: 'preview',
-    asOf: null,
-    points: [],
-    scans: [],
-    risks: [],
-    alerts: [],
-  };
-  const latestTime = Date.parse(input.latest.observedAt ?? '');
-  const finite = (value: unknown) =>
-    typeof value === 'number' && Number.isFinite(value) ? value : null;
-  const snapshot = {
-    temperature: finite(input.latest.temperature),
-    humidity: finite(input.latest.humidity),
-    soilPh: finite(input.latest.soilPh),
-    rainfall: finite(input.latest.rainfall),
-  };
-  if (
-    !Number.isFinite(latestTime) ||
-    latestTime > now ||
-    reportMetrics.every(metric => snapshot[metric.key] === null)
-  )
-    return report;
-  const latestDay = reportDay(latestTime);
-  const coverageStart = shiftReportDay(reportDay(now), -29);
-  const firstDay = input.range.start > coverageStart ? input.range.start : coverageStart;
-  const lastDay = input.range.end < latestDay ? input.range.end : latestDay;
-  const round = (value: number) => Math.round(value * 10) / 10;
-  for (let day = firstDay; day <= lastDay; day = shiftReportDay(day, 1)) {
-    const offset = (Date.parse(latestDay) - Date.parse(day)) / DAY;
-    const drift = Math.min(offset, 6);
-    const observedAt = day === latestDay ? input.latest.observedAt! : `${day}T07:30:00+07:00`;
-    report.points.push({
-      day,
-      observedAt,
-      temperature:
-        snapshot.temperature === null
-          ? null
-          : offset === 0
-            ? snapshot.temperature
-            : round(snapshot.temperature + drift * 0.3),
-      humidity:
-        snapshot.humidity === null
-          ? null
-          : offset === 0
-            ? snapshot.humidity
-            : round(Math.max(0, snapshot.humidity - drift * 5)),
-      soilPh:
-        snapshot.soilPh === null
-          ? null
-          : offset === 0
-            ? snapshot.soilPh
-            : round(snapshot.soilPh + drift * 0.05),
-      rainfall:
-        snapshot.rainfall === null
-          ? null
-          : offset === 0
-            ? snapshot.rainfall
-            : round(Math.max(0, snapshot.rainfall - drift * 4)),
-    });
-  }
-  const latest = report.points.at(-1);
-  if (!latest) return report;
-  report.asOf = latest.observedAt;
-  const endTime = Date.parse(report.asOf);
-  for (const [index, hours] of [1, 8].entries()) {
-    const time = endTime - hours * 3600000;
-    const day = reportDay(time);
-    if (day >= firstDay && day <= lastDay)
-      report.scans.push({
-        id: `${input.plot.id}:scan:${time}`,
-        at: new Date(time).toISOString(),
-        result: index === 0 ? 'suspected' : 'unclear',
-      });
-  }
-  report.risks = report.points.map((point, index) => {
-    const issued =
-      index >= report.points.length - 2 &&
-      point.humidity !== null &&
-      point.temperature !== null &&
-      point.rainfall !== null;
-    const high =
-      issued &&
-      point.humidity !== null &&
-      point.temperature !== null &&
-      point.rainfall !== null &&
-      point.humidity >= 90 &&
-      point.temperature >= 24 &&
-      point.temperature <= 30 &&
-      point.rainfall > 0;
-    if (high)
-      report.alerts.push({
-        id: `${input.plot.id}:alert:${point.day}`,
-        at: point.observedAt,
-        state: 'unread',
-        title: 'Nguy cơ đạo ôn lá cao',
-      });
-    return { day: point.day, high: high ? 1 : 0, low: issued && !high ? 1 : 0 };
-  });
-  return report;
+const SOURCE_LABELS: Record<string, string> = {
+  esp32_mqtt: 'Thiết bị gửi qua MQTT',
+  esp32_http: 'Gửi qua API (HTTP)',
+};
+export const reportSourceLines = (report: ReportData) =>
+  report.environment.sources.length
+    ? report.environment.sources.map(
+        item => `${SOURCE_LABELS[item.source] ?? item.source}: ${item.readings} số đo`,
+      )
+    : ['Chưa có số đo môi trường của ruộng trong kỳ.'];
+export const reportModelLines = (report: ReportData) =>
+  report.diagnoses.models.length
+    ? report.diagnoses.models.map(
+        item =>
+          `${item.model_version}${item.model_sha256 ? ` (SHA-256 ${item.model_sha256.slice(0, 12)})` : ''}: ${item.analyses} ảnh`,
+      )
+    : ['Chưa có ảnh được chẩn đoán trong kỳ nên không có phiên bản model.'];
+export const alertStatusLabel = (status: ReportAlert['status']) =>
+  status === 'open' ? 'Chưa đọc' : status === 'resolved' ? 'Đã xử lý' : 'Đã đọc';
+export const alertSummary = (report: ReportData) =>
+  report.alerts
+    ? `${report.alerts.total} cảnh báo · ${report.alerts.unread} chưa đọc`
+    : 'Chưa có dữ liệu cảnh báo.';
+export function reportConclusion(report: ReportData) {
+  if (report.alerts?.unread)
+    return `Còn ${report.alerts.unread} cảnh báo chưa đọc của ruộng trong kỳ. Hãy mở thông báo và kiểm tra ruộng.`;
+  if (!report.environment.total_readings)
+    return 'Chưa có số đo của ruộng trong kỳ nên chưa thể nhận xét điều kiện môi trường.';
+  return 'Tiếp tục theo dõi điều kiện ruộng và quan sát lá định kỳ.';
 }
