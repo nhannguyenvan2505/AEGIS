@@ -1,7 +1,9 @@
 """Core persistence facade. One analysis owns zero or more detections."""
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
+from functools import lru_cache
 import json
 import sqlite3
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -86,6 +88,21 @@ def init_storage(config):
         apply_migrations(db)
 
 
+
+@lru_cache(maxsize=1)
+def core_schema_versions():
+    """Versions, in order, that a SQLite store written by this code records.
+
+    Derived by building a throw-away store, so a new migration needs no list to
+    update. Older stores hold a prefix of it.
+    """
+    with tempfile.TemporaryDirectory(prefix='aegis_schema_probe_') as directory:
+        path = Path(directory) / 'probe.db'
+        init_storage(dict(DATABASE_PATH=path, UPLOAD_DIR=Path(directory) / 'uploads'))
+        with closing(sqlite3.connect(path)) as db:
+            return tuple(sorted(row[0] for row in db.execute('SELECT version FROM schema_migrations')))
+
+
 DIAGNOSIS_COLUMNS = ('diagnosis_status', 'rice_probability', 'gatekeeper_method',
                      'gatekeeper_version', 'gatekeeper_sha256', 'uncertain_regions')
 
@@ -101,13 +118,13 @@ def diagnosis_columns(diagnosis):
 
 # FR09, decision D-07: every returned box says how far to trust it. Derived from the stored
 # confidence when answering, so older analyses are labelled too and nothing new is persisted.
-CONFIDENCE_LIKELY_FROM = 0.50
+# The boundary is the LOW_CONFIDENCE_THRESHOLD setting; changing it relabels stored results.
 CONFIDENCE_LABELS = {'low': 'Low Confidence – Field Verification Required',
                      'likely': 'Khả năng cao – vẫn khuyến nghị kiểm tra ruộng'}
 
 
-def with_confidence_level(detection):
-    level = 'likely' if detection['confidence'] >= CONFIDENCE_LIKELY_FROM else 'low'
+def with_confidence_level(detection, likely_from):
+    level = 'likely' if detection['confidence'] >= likely_from else 'low'
     return dict(detection, confidence_level=level, confidence_label=CONFIDENCE_LABELS[level])
 
 
@@ -157,7 +174,7 @@ def save_analysis(payload, result, config, user_id, key_hash=None, diagnosis=Non
         raise
     return dict(result, analysis_id=analysis_id, user_id=user_id, created_at=created_at,
                 image_path=filename, image_url=f'/api/disease/analyses/{analysis_id}/image',
-                detections=[with_confidence_level(d) for d in result['detections']])
+                detections=[with_confidence_level(d, config['LOW_CONFIDENCE_THRESHOLD']) for d in result['detections']])
 
 
 def get_analysis(analysis_id, config, user_id):
@@ -175,14 +192,15 @@ def get_analysis(analysis_id, config, user_id):
                 image=dict(width=analysis['image_width'], height=analysis['image_height'], orientation=analysis['orientation']),
                 detections=[with_confidence_level(dict(
                     detection_id=r['id'], class_id=r['class_id'], disease=r['disease'], confidence=r['confidence'],
-                    bbox=dict(x1=r['x1'], y1=r['y1'], x2=r['x2'], y2=r['y2']))) for r in rows])
+                    bbox=dict(x1=r['x1'], y1=r['y1'], x2=r['x2'], y2=r['y2'])), config['LOW_CONFIDENCE_THRESHOLD'])
+                    for r in rows])
     return with_saved_diagnosis(response, analysis)
 
 
-def list_analyses(config, user_id, page, page_size):
+def list_analyses(config, user_id, page, page_size, filters=None):
     with repository(config) as db:
         db.begin()
-        total, rows = db.analysis_page(user_id,page_size,(page-1)*page_size)
+        total, rows = db.analysis_page(user_id,page_size,(page-1)*page_size,filters or {})
     pages = (total + page_size - 1) // page_size
     return dict(success=True, items=[with_saved_diagnosis(dict(analysis_id=r['id'], created_at=r['created_at'],
                 model_version=r['model_version'], status=r['status'], detection_count=r['detection_count'],

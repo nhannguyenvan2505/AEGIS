@@ -1,10 +1,13 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { HeaderIconButton } from '../../components/AppHeader';
 import { Icon } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError, history } from '../../services/api';
-import type { HistoryPage } from '../../types/domain';
+import type { HistoryFilters, HistoryPage } from '../../types/domain';
+import { DateFilterSheet } from '../forecast-notifications/DateFilterSheet';
+import { dayLabel, dayRange } from '../forecast-notifications/dateFilter';
 import { ScanButton, ScanEmpty, ScanNotice, ScanPage } from './components/ScanUI';
 import { analysisImageSource, scanColors, scanDate } from './scanHelpers';
 import { s } from '../../styles/generated/styles';
@@ -45,17 +48,36 @@ export function ScanThumbnail({
     </View>
   );
 }
+type Kind = 'all' | NonNullable<HistoryFilters['disease']> | 'none';
+const KINDS: { kind: Kind; label: string }[] = [
+  { kind: 'all', label: 'Tất cả' },
+  { kind: 'rice_blast', label: 'Đạo ôn lá' },
+  { kind: 'brown_spot', label: 'Đốm nâu' },
+  { kind: 'sheath_blight', label: 'Khô vằn' },
+  { kind: 'none', label: 'Chưa có kết luận' },
+];
+/** What the server is asked for; the day covers 00:00 to 24:00 in the phone's time zone. */
+export function historyFilters(kind: Kind, day: Date | null): HistoryFilters {
+  return {
+    ...(kind === 'none' ? { result: 'none' } : kind === 'all' ? {} : { disease: kind }),
+    ...(day ? dayRange(day) : {}),
+  };
+}
 function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
   const { expireSession } = useAuth();
   const [data, setData] = useState<HistoryPage>();
   const [query, setQuery] = useState({ page: 1, revision: 0 });
+  const [kind, setKind] = useState<Kind>('all');
+  const [day, setDay] = useState<Date | null>(null);
+  const [pickingDay, setPickingDay] = useState(false);
+  const filtered = kind !== 'all' || !!day;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   useFocusEffect(
     useCallback(() => {
       if (!token) return;
       let active = true;
-      void history(token, query.page)
+      void history(token, query.page, historyFilters(kind, day))
         .then(value => {
           if (active) {
             setData(value);
@@ -76,15 +98,34 @@ function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
       return () => {
         active = false;
       };
-    }, [token, query, expireSession]),
+    }, [token, query, kind, day, expireSession]),
   );
   function load(page: number) {
     setLoading(true);
     setError('');
     setQuery(current => ({ page, revision: current.revision + 1 }));
   }
+  function filter(nextKind: Kind, nextDay: Date | null) {
+    setPickingDay(false);
+    if (nextKind === kind && nextDay?.getTime() === day?.getTime()) return;
+    setKind(nextKind);
+    setDay(nextDay);
+    load(1);
+  }
   return (
-    <ScanPage title="Lịch sử quét">
+    <ScanPage
+      title="Lịch sử quét"
+      action={
+        token ? (
+          <HeaderIconButton
+            icon="calendar"
+            label="Lọc lịch sử theo ngày"
+            badge={!!day}
+            onPress={() => setPickingDay(true)}
+          />
+        ) : undefined
+      }
+    >
       <Text style={s.scanHistoryIntro}>
         Xem lại ảnh và những gợi ý AI trong các lần kiểm tra trước.
       </Text>
@@ -108,6 +149,38 @@ function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
             disabled={loading}
             onPress={() => load(1)}
           />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.historyFilterChips}
+          >
+            {KINDS.map(option => (
+              <Pressable
+                key={option.kind}
+                accessibilityRole="button"
+                accessibilityState={{ selected: kind === option.kind }}
+                onPress={() => filter(option.kind, day)}
+                style={[s.historyFilterChip, kind === option.kind && s.noticeTabSelected]}
+              >
+                <Text style={[s.noticeTabText, kind === option.kind && s.noticeTabTextSelected]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {!!day && (
+            <View style={s.noticeFilterRow}>
+              <Icon name="calendar" color={scanColors.green} size={16} />
+              <Text style={s.noticeFilterText}>Ngày {dayLabel(day)}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => filter(kind, null)}
+                style={s.noticeFilterClear}
+              >
+                <Text style={s.noticeMarkAll}>✕ Bỏ lọc ngày</Text>
+              </Pressable>
+            </View>
+          )}
           {!!error && <ScanNotice message={error} />}
           {loading ? (
             <View style={s.scanLoading}>
@@ -117,7 +190,21 @@ function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
           ) : (
             !error &&
             data &&
-            (data.items.length === 0 ? (
+            (data.items.length === 0 && filtered ? (
+              <View style={s.scanResult}>
+                <ScanEmpty
+                  title="Không có lần quét phù hợp"
+                  description="Thử chọn loại khác hoặc bỏ lọc ngày."
+                  icon="search"
+                />
+                <ScanButton
+                  title="Bỏ tất cả bộ lọc"
+                  secondary
+                  icon="x"
+                  onPress={() => filter('all', null)}
+                />
+              </View>
+            ) : data.items.length === 0 ? (
               <View style={s.scanResult}>
                 <ScanEmpty
                   title="Chưa có lần quét nào"
@@ -178,6 +265,15 @@ function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
             ))
           )}
         </>
+      )}
+      {pickingDay && (
+        <DateFilterSheet
+          title="Lọc lịch sử theo ngày"
+          value={day}
+          onApply={next => filter(kind, next)}
+          onClear={() => filter(kind, null)}
+          onClose={() => setPickingDay(false)}
+        />
       )}
     </ScanPage>
   );

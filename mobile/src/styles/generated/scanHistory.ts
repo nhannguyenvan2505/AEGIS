@@ -187,4 +187,30 @@ export const scanHistory = StyleSheet.create({
     "paddingBottom": 8,
     "paddingLeft": 8
   },
+  historyFilterChips: {
+    "flexDirection": "row",
+    "gap": 7,
+    "paddingTop": 2,
+    "paddingBottom": 2
+  },
+  historyFilterChip: {
+    "minHeight": 38,
+    "paddingLeft": 14,
+    "paddingRight": 14,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "borderTopLeftRadius": 24,
+    "borderTopRightRadius": 24,
+    "borderBottomRightRadius": 24,
+    "borderBottomLeftRadius": 24,
+    "backgroundColor": "#ffffff",
+    "alignItems": "center",
+    "justifyContent": "center"
+  },
 });

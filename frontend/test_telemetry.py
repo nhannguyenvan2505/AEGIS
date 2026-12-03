@@ -108,7 +108,8 @@ class TelemetryTests(unittest.TestCase):
         with StoreLease(self.root),self.assertRaises(RuntimeError):export(self.root,owner,self.stream)
         c=build_app(self.root,'http://127.0.0.1:9',{'kind':'test'}).test_client()
         self.assertEqual(c.get(self.url,headers=self.headers[0]).json['pagination']['total'],1)
-        with closing(sqlite3.connect(self.root/'demo.db')) as db:self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},{1,2,3,4,5})
+        from app.storage import core_schema_versions
+        with closing(sqlite3.connect(self.root/'demo.db')) as db:self.assertEqual({r[0] for r in db.execute('SELECT version FROM schema_migrations')},set(core_schema_versions()))
 
     def test_legacy_store_new_file_and_restore_unknown_file_refusal(self):
         self.send()
@@ -126,7 +127,7 @@ class TelemetryTests(unittest.TestCase):
         self.assertEqual(unknown.read_bytes(),before)
         with tempfile.TemporaryDirectory(prefix='aegis_ui_telemetry_restore_') as directory:
             root=Path(directory)
-            for n in ['demo.db','journal.sqlite3','management.sqlite3','telemetry.sqlite3']:shutil.copy2(self.root/n,root/n)
+            for n in ['demo.db','journal.sqlite3','management.sqlite3','telemetry.sqlite3','jwt-signing.key']:shutil.copy2(self.root/n,root/n)
             c=build_app(root,'http://127.0.0.1:9',{'kind':'test'}).test_client()
             self.assertEqual(c.get(self.url,headers=self.headers[0]).json['items'][0]['id'],self.sample['client_sample_id'])
 

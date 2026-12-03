@@ -69,8 +69,25 @@ Dòng `alert_thresholds` đang bật với `metric` là `temperature` hoặc `hu
   thửa. Các dòng khớp đều được áp dụng, không dòng nào ghi đè dòng khác.
 - `severity` lấy từ dòng ngưỡng. `info` chỉ ghi cảnh báo, **không gửi push**.
 - Thời gian chờ 6 giờ tính theo từng thửa và từng ngưỡng.
-- `soil_moisture`, `soil_ph`, `risk_probability`, `confidence` chưa được IoT dùng. Tối đa 50 ngưỡng cho một số đo.
+- `soil_moisture`, `soil_ph`, `confidence` chưa được dùng; `risk_probability` dùng cho dự báo (mục dưới). Tối đa
+  50 ngưỡng cho một số đo.
 - Ngưỡng toàn hệ thống đặt quá rộng sẽ tạo cảnh báo và push cho mọi thửa có thiết bị.
+
+### Ngưỡng nguy cơ dự báo (`risk_probability`)
+
+Chỉ chạy khi backend dùng MySQL (pilot hybrid). Mỗi dự báo pilot được chuyển sang MySQL (`app/mongo_delivery.py`,
+`forecast_event`) có `status = forecast_ready` thì `app/risk_alerts.py`:
+
+- ghi một dòng `risk_predictions` (bệnh `rice_blast`, `probability` = điểm mô hình, khung 72 giờ của dự báo,
+  `risk_level`: dưới 0,25 `low`, dưới 0,5 `medium`, dưới 0,75 `high`, còn lại `critical`);
+- so điểm với các dòng `alert_thresholds` đang bật có `metric = risk_probability`, cùng quy tắc phạm vi, `severity`,
+  `info` không push và chờ 6 giờ như ngưỡng IoT ở trên; mỗi dòng khớp tạo cảnh báo `alert_type = high_risk`
+  (`source_key = risk_threshold:<id>`, có `prediction_id`).
+
+Dự báo thiếu dữ liệu (`insufficient_data`) không được ghi. Nội dung cảnh báo luôn nói đây là điểm mô hình thử nghiệm,
+chưa hiệu chỉnh ngoài đồng, không phải chẩn đoán. Policy cảnh báo trong app của pilot
+(`frontend/forecast_alert_policy.json`, ngưỡng cố định 0,5) giữ nguyên và chạy song song; hai nguồn có thể cùng báo
+cho một dự báo.
 
 ## API cảnh báo cho người dùng
 

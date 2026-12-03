@@ -151,5 +151,35 @@ class BackupTests(unittest.TestCase):
             with self.assertRaises(ValueError):validate_storage(target)
         self.assertEqual(inventory(self.bundle/'files'),before)
 
+    def core_versions(self):
+        with closing(sqlite3.connect(self.source/'demo.db')) as db:
+            return {r[0] for r in db.execute('SELECT version FROM schema_migrations')}
+
+    def test_store_with_bootstrapped_admin_is_accepted(self):
+        user=self.fixture.client.get('/api/auth/me',headers=self.fixture.headers[0]).json['user']['id']
+        result=self.fixture.app.test_cli_runner().invoke(args=['bootstrap-admin',user,'--reason','Software fixture'])
+        self.assertEqual(result.exit_code,0,result.output)
+        m=backup(self.source,self.bundle);self.assertEqual(verify(self.bundle),m)
+        self.assertEqual(m['database_checks']['demo.db']['table_counts']['role_audit'],1)
+
+    def test_core_migrations_must_be_a_known_contiguous_set(self):
+        from app.storage import core_schema_versions  # importable once build_app has run
+        known=core_schema_versions()
+        # A store written by today's application holds every version the audit trusts.
+        self.assertEqual(self.core_versions(),set(known))
+        def alter(statement):
+            with closing(sqlite3.connect(self.source/'demo.db')) as db:db.execute(statement);db.commit()
+        for statement,undo in [
+            (f"INSERT INTO schema_migrations VALUES ({known[-1]+1},'future','x')",
+             f'DELETE FROM schema_migrations WHERE version={known[-1]+1}'),
+            ("UPDATE schema_migrations SET version=-3 WHERE version=3",
+             'UPDATE schema_migrations SET version=3 WHERE version=-3')]:
+            alter(statement)
+            with self.assertRaisesRegex(ValueError,'core migration set'):backup(self.source,self.bundle)
+            alter(undo)
+        # Stores last opened before roles were added stop at version 5.
+        alter('DELETE FROM schema_migrations WHERE version>5')
+        backup(self.source,self.bundle);verify(self.bundle)
+
 
 if __name__=='__main__':unittest.main()

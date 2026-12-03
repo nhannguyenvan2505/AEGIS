@@ -6,6 +6,11 @@ import sqlite3
 VISIBLE_SEASON = 'id NOT IN (SELECT season_id FROM farm_season_deletions)'
 
 
+def _plot_status(column):
+    return f"""CASE WHEN {column} IN (SELECT plot_id FROM farm_plot_deactivations)
+        THEN 'inactive' ELSE 'active' END"""
+
+
 class SQLiteRepository:
     def __init__(self, db):
         self.db = db
@@ -23,6 +28,12 @@ class SQLiteRepository:
     def session_user(self, token_hash, now):
         return self.db.execute('''SELECT users.id,users.email,users.role FROM sessions JOIN users ON users.id=sessions.user_id
             WHERE token_hash=? AND expires_at>? AND users.status='active' ''', (token_hash,now)).fetchone()
+
+    def user_profile(self, identifier):
+        return self.db.execute('SELECT id,email,full_name,phone FROM users WHERE id=?', (identifier,)).fetchone()
+
+    def set_user_profile(self, identifier, full_name, phone):
+        self.db.execute('UPDATE users SET full_name=?,phone=? WHERE id=?', (full_name, phone, identifier))
 
     def admin_users(self, size, offset):
         total = self.db.execute('SELECT COUNT(*) FROM users').fetchone()[0]
@@ -98,7 +109,8 @@ class SQLiteRepository:
         if table == 'farm_seasons':
             where = f'{where} AND {VISIBLE_SEASON}'
         total = self.db.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}', params).fetchone()[0]
-        rows = self.db.execute(f'SELECT * FROM {table} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?', (*params,size,offset)).fetchall()
+        columns = f"*, {_plot_status('id')} AS status" if table == 'farm_plots' else '*'
+        rows = self.db.execute(f'SELECT {columns} FROM {table} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?', (*params,size,offset)).fetchall()
         return total,rows
 
     def holding_summary(self, row):
@@ -121,7 +133,8 @@ class SQLiteRepository:
         condition = 'p.user_id=? AND m.farm_id=? AND m.user_id=p.user_id'
         source = 'farm_plots p JOIN farm_plot_memberships m ON m.plot_id=p.id'
         total = self.db.execute(f'SELECT COUNT(*) FROM {source} WHERE {condition}', (user_id, farm_id)).fetchone()[0]
-        rows = self.db.execute(f'''SELECT p.*,m.farm_id,m.area_ha FROM {source} WHERE {condition}
+        rows = self.db.execute(f'''SELECT p.*,m.farm_id,m.area_ha,{_plot_status('p.id')} status
+            FROM {source} WHERE {condition}
             ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?''', (user_id, farm_id, size, offset)).fetchall()
         return total, rows
 
@@ -131,12 +144,23 @@ class SQLiteRepository:
         self.db.execute('INSERT INTO farm_plots VALUES (:id,:user_id,:name,:location_text,:created_at)', item)
         self.db.execute('INSERT INTO farm_plot_memberships (plot_id,user_id,farm_id,area_ha) VALUES (?,?,?,?)',
                         (item['id'], item['user_id'], farm_id, area_ha))
-        return dict(item, farm_id=farm_id, area_ha=area_ha)
+        return dict(item, farm_id=farm_id, area_ha=area_ha, status='active')
 
     def plot_summary(self, row):
         membership = self.db.execute('SELECT farm_id,area_ha FROM farm_plot_memberships WHERE plot_id=? AND user_id=?',
                                       (row['id'],row['user_id'])).fetchone()
-        return dict(row, farm_id=membership['farm_id'], area_ha=membership['area_ha'])
+        return dict(row, farm_id=membership['farm_id'], area_ha=membership['area_ha'],
+                    status=self.plot_status(row['id'], row['user_id']))
+
+    def plot_status(self, identifier, user_id):
+        return self.db.execute(f"SELECT {_plot_status('id')} FROM farm_plots WHERE id=? AND user_id=?",
+                               (identifier,user_id)).fetchone()[0]
+
+    def set_plot_status(self, identifier, user_id, status, changed_at):
+        if status == 'active':
+            self.db.execute('DELETE FROM farm_plot_deactivations WHERE plot_id=?', (identifier,))
+        else:
+            self.db.execute('INSERT OR IGNORE INTO farm_plot_deactivations VALUES (?,?)', (identifier,changed_at))
 
     def update_plot(self, fields):
         self.db.execute('UPDATE farm_plots SET name=?,location_text=? WHERE id=? AND user_id=?',
@@ -149,6 +173,7 @@ class SQLiteRepository:
                                  (identifier,user_id)).fetchone()
         if season:
             return False
+        self.db.execute('DELETE FROM farm_plot_deactivations WHERE plot_id=?', (identifier,))
         self.db.execute('DELETE FROM farm_plot_memberships WHERE plot_id=? AND user_id=?', (identifier,user_id))
         self.db.execute('DELETE FROM farm_plots WHERE id=? AND user_id=?', (identifier,user_id))
         return True
@@ -222,8 +247,22 @@ class SQLiteRepository:
             FROM analyses WHERE user_id=? AND created_at>=? AND created_at<?
             GROUP BY diagnosis_status,status,model_version,model_sha256''', (user_id,start,end)).fetchall()
 
-    def analysis_page(self, user_id, size, offset):
-        total = self.db.execute('SELECT COUNT(*) FROM analyses WHERE user_id=?', (user_id,)).fetchone()[0]
-        rows = self.db.execute('''SELECT a.*,(SELECT COUNT(*) FROM detections d WHERE d.analysis_id=a.id) detection_count
-            FROM analyses a WHERE a.user_id=? ORDER BY a.created_at DESC,a.id DESC LIMIT ? OFFSET ?''', (user_id,size,offset)).fetchall()
+    def analysis_page(self, user_id, size, offset, filters=None):
+        where, params = ['a.user_id=?'], [user_id]
+        filters = filters or {}
+        if 'disease' in filters:
+            where.append('EXISTS (SELECT 1 FROM detections d WHERE d.analysis_id=a.id AND d.disease=?)')
+            params.append(filters['disease'])
+        if 'result' in filters:
+            found = 'EXISTS (SELECT 1 FROM detections d WHERE d.analysis_id=a.id)'
+            where.append(found if filters['result'] == 'detected' else 'NOT ' + found)
+        for name, operator in (('from', '>='), ('to', '<')):
+            if name in filters:
+                where.append(f'a.created_at{operator}?')
+                params.append(filters[name])
+        condition = ' AND '.join(where)
+        total = self.db.execute(f'SELECT COUNT(*) FROM analyses a WHERE {condition}', params).fetchone()[0]
+        rows = self.db.execute(f'''SELECT a.*,(SELECT COUNT(*) FROM detections d WHERE d.analysis_id=a.id) detection_count
+            FROM analyses a WHERE {condition} ORDER BY a.created_at DESC,a.id DESC LIMIT ? OFFSET ?''',
+            (*params,size,offset)).fetchall()
         return total,rows

@@ -173,11 +173,15 @@ def forecast_event(connection,identifier):
         VALUES ('risk_prediction',%s,'forecast-worker',%s,%s)''',(pin,'sha256:'+pin,pin)).lastrowid
     season=repo.pk('farm_seasons',row['season_id'],row['user_id'])
     field=repo.one('SELECT field_id FROM crop_cycles WHERE crop_cycle_id=%s',(season,))['field_id']
-    enqueue(repo,'ai_inference_logs','forecast:'+connection.key+':'+identifier,dict(
+    key='forecast:'+connection.key+':'+identifier;result=json.loads(row['result_json'])
+    enqueue(repo,'ai_inference_logs',key,dict(
         inference_type='risk_prediction',model_version_id=model_id,user_id=repo.uid(row['user_id']),
         field_id=field,crop_cycle_id=season,source='synthetic',request_payload=json.loads(inputs['input_json']),
-        result_payload=json.loads(row['result_json']),created_at=datetime.fromisoformat(row['created_at']),
+        result_payload=result,created_at=datetime.fromisoformat(row['created_at']),
         provenance=dict(score_semantics='uncalibrated_model_score',field_validated=False,training_approved=False)))
+    from .risk_alerts import raise_risk_alerts
+    raise_risk_alerts(repo,field_id=field,crop_cycle_id=season,model_version_id=model_id,result=result,
+                      inference_log_id=sha256(key.encode()).hexdigest()[:24])
 
 
 def telemetry_event(connection,identifier):
