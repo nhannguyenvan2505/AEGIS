@@ -1,7 +1,8 @@
 """Send queued Expo push notifications and check their receipts.
 
 Opt-in: this sends alert titles, messages and device tokens to Expo, so it refuses
-to run unless AEGIS_PUSH_ENABLED=1. Set EXPO_ACCESS_TOKEN if the Expo project
+to run unless AEGIS_PUSH_ENABLED=1. Each pass first lists, and queues a push for,
+IoT devices that went silent. Set EXPO_ACCESS_TOKEN if the Expo project
 enforces push security. Run it as its own process, next to the backend.
 
     python database/deliver_push.py            # one pass
@@ -16,11 +17,13 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.database_config import settings  # noqa: E402
+from app.iot_alerts import sweep_offline_alerts  # noqa: E402
 from app.push import PushTransportError, check_receipts, deliver, transport_from_environment  # noqa: E402
 
 
 def run_once(config, transport):
-    result = dict(send=deliver(config, transport))
+    result = dict(offline_alerts=len(sweep_offline_alerts(config)))
+    result['send'] = deliver(config, transport)
     try:
         result['receipts'] = check_receipts(config, transport)
     except PushTransportError as exc:
