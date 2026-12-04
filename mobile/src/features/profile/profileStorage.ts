@@ -20,7 +20,7 @@ type ProfileResponse = { profile: ServerProfile };
 export function profileApi(token: string, expire: (token: string) => Promise<void>): ProfileRemote {
   async function call(options?: RequestInit) {
     try {
-      const result = await request<ProfileResponse>('/api/auth/profile', options, token);
+      const result = await request<ProfileResponse>('/auth/profile', options, token);
       return result.profile;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) void expire(token).catch(() => {});
