@@ -175,6 +175,30 @@ def logout():
     return jsonify(success=True)
 
 
+@auth.post('/change-password')
+@require_auth
+def change_password():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) - {'current_password', 'new_password'}:
+        return error('invalid_payload', 'Chỉ chấp nhận current_password và new_password.', 400)
+    current_password = data.get('current_password')
+    new_password = data.get('new_password')
+    if not isinstance(current_password, str) or not isinstance(new_password, str) or not current_password.strip():
+        return error('invalid_password', 'Cần nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.', 400)
+    if not 12 <= len(new_password) <= 128:
+        return error('invalid_password', 'Mật khẩu mới cần từ 12 đến 128 ký tự.', 400)
+
+    with connect(current_app.config) as db:
+        stored_hash = db.user_password_hash(g.user['id'])
+        if stored_hash is None or not check_password_hash(stored_hash, current_password):
+            return error('wrong_current_password', 'Mật khẩu hiện tại không đúng.', 400)
+        if check_password_hash(stored_hash, new_password):
+            return error('same_password', 'Mật khẩu mới phải khác mật khẩu hiện tại.', 400)
+        db.set_user_password(g.user['id'], generate_password_hash(new_password), g.token_hash)
+
+    return jsonify(success=True)
+
+
 @auth.after_request
 def no_cache(response):
     response.headers['Cache-Control'] = 'no-store'

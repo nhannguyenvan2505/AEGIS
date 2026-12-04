@@ -174,6 +174,15 @@ class MySQLRepository:
     def set_user_profile(self, identifier, full_name, phone):
         self.execute('UPDATE users SET full_name=%s,phone=%s WHERE external_id=%s', (full_name, phone, identifier))
 
+    def user_password_hash(self, identifier):
+        row = self.one("SELECT password_hash FROM users WHERE external_id=%s AND status='active'", (identifier,))
+        return None if row is None else row['password_hash']
+
+    def set_user_password(self, identifier, password_hash, keep_token_hash):
+        numeric = self.uid(identifier)
+        self.execute('UPDATE users SET password_hash=%s WHERE user_id=%s', (password_hash, numeric))
+        self.execute('DELETE FROM sessions WHERE user_id=%s AND token_hash<>%s', (numeric, keep_token_hash))
+
     def admin_users(self, size, offset):
         total = self.one('SELECT COUNT(*) n FROM users')['n']
         rows = self.all('''SELECT u.external_id id,u.email,r.role_name role,u.status FROM users u

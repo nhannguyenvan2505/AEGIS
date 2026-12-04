@@ -1,9 +1,11 @@
 import { useRef } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { Alert, Text, TextInput, View } from 'react-native';
 import { Icon } from '../../components/Design';
+import { ApiError, changePassword } from '../../services/api';
+import { useAuth } from '../../state/AuthContext';
 import { ProfileButton, ProfilePage } from '../profile/components/ProfileUI';
 import { s } from '../../styles/generated/styles';
-import { handleChangePassword } from './authActions';
 import { AuthField } from './components/AuthField';
 import { useAuthForm } from './useAuthForm';
 import { validateChangePassword, type ChangePasswordValues } from './validation';
@@ -41,10 +43,31 @@ function Rule({ ok, text }: { ok: boolean; text: string }) {
 export function ChangePasswordScreen() {
   const newPasswordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
-  const { values, errors, setField, submit } = useAuthForm(
+  const { session, expireSession } = useAuth();
+  const { values, errors, setField, submit, busy, error } = useAuthForm(
     initialValues,
     validateChangePassword,
-    handleChangePassword,
+    async formValues => {
+      if (!session?.access_token) {
+        throw new Error('Vui lòng đăng nhập trước khi đổi mật khẩu.');
+      }
+      try {
+        await changePassword(
+          session.access_token,
+          formValues.currentPassword,
+          formValues.newPassword,
+        );
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401 && err.code === 'unauthorized') {
+          await expireSession(session.access_token);
+          router.replace('/login');
+          return;
+        }
+        throw err;
+      }
+      Alert.alert('Đổi mật khẩu', 'Mật khẩu đã được cập nhật.');
+      router.replace('/profile');
+    },
   );
   const level = passwordStrength(values.newPassword);
   const lengthOk = values.newPassword.length >= 12 && values.newPassword.length <= 128;
@@ -131,13 +154,16 @@ export function ChangePasswordScreen() {
         </View>
       </View>
 
-      <ProfileButton title="Lưu thay đổi" onPress={submit} />
-      <View style={s.pwNote}>
-        <Icon name="info" size={15} color="#4b5563" />
-        <Text style={s.pwNoteText}>
-          Máy chủ chưa hỗ trợ đổi mật khẩu; biểu mẫu hiện chỉ kiểm tra dữ liệu, không lưu thay đổi.
+      {!!error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {error}
         </Text>
-      </View>
+      )}
+      <ProfileButton
+        title={busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+        busy={busy}
+        onPress={() => void submit()}
+      />
     </ProfilePage>
   );
 }
