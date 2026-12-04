@@ -463,6 +463,27 @@ def _in_clause(values):
     return ','.join(['%s'] * len(values))
 
 
+_READING_COLUMNS = ('r.reading_id, r.device_uid, r.plot_id, r.temperature, r.humidity, r.alert_level, '
+                    'r.alert_disease, r.alert_message, r.topic, r.source, r.observed_at, r.created_at')
+_PER_PLOT_LIMIT = 20
+
+
+def _latest_readings_sql(plot_ids, scope, where, values, limit):
+    """(sql, values) for the newest readings the caller may see.
+
+    Asking for several plots at once makes MySQL walk the time index over everyone's
+    readings. Taking the newest `limit` of each plot from (plot_id, observed_at) and
+    merging them returns the same rows.
+    """
+    select = f'SELECT {_READING_COLUMNS} FROM esp32_telemetry_readings r WHERE '
+    newest = ' ORDER BY r.observed_at DESC, r.reading_id DESC LIMIT %s'
+    if scope != 'user' or plot_ids is None or not 1 < len(plot_ids) <= _PER_PLOT_LIMIT:
+        return select + where + newest, (*values, limit)
+    parts = [f'SELECT * FROM ({select}r.plot_id=%s{newest}) AS p{index}' for index in range(len(plot_ids))]
+    sql = ' UNION ALL '.join(parts) + ' ORDER BY observed_at DESC, reading_id DESC LIMIT %s'
+    return sql, (*[value for plot in plot_ids for value in (plot, limit)], limit)
+
+
 def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, limit=24):
     """Return the latest ESP32 readings visible to the caller.
 
@@ -491,19 +512,9 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
         scope, filters = 'plot', ' AND r.plot_id=%s'
         params.append(plot_id)
     with _db_cursor(config) as (cur, is_mysql):
-        cur.execute(
-            _param(
-                f'''SELECT r.reading_id, r.device_uid, r.plot_id, r.temperature, r.humidity,
-                          r.alert_level, r.alert_disease, r.alert_message, r.topic, r.source,
-                          r.observed_at, r.created_at
-                   FROM esp32_telemetry_readings r
-                   WHERE {visible}{filters}
-                   ORDER BY r.observed_at DESC, r.reading_id DESC
-                   LIMIT %s''',
-                is_mysql,
-            ),
-            (*scope_params, *params, safe_limit),
-        )
+        sql, values = _latest_readings_sql(plot_ids, scope, visible + filters,
+                                           (*scope_params, *params), safe_limit)
+        cur.execute(_param(sql, is_mysql), values)
         rows = cur.fetchall()
 
         cur.execute(
