@@ -13,7 +13,7 @@ import hashlib
 
 from .push import enqueue
 
-OFFLINE_AFTER_SECONDS = 5 * 60  # same window the mobile home screen calls online
+OFFLINE_AFTER_SECONDS = 30  # same window the mobile home screen and Web Admin call online
 _LOCAL_TZ = timezone(timedelta(hours=7))
 # The devices on one owner's plots. A binding wins over the admin registry, as at ingest.
 _PLOT_DEVICES = '''SELECT b.device_uid, b.device_name, f.field_id, f.field_name, f.external_id plot_id, f.user_id owner

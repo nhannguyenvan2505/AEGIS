@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../../core/api/client';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/feedback/Feedback';
+import { Icon } from '../../../shared/ui/Icon';
 import { RangeSwitch } from '../../iot/RangeSwitch';
 import { bucketFor, bucketLabel, type HourlyPoint, type HourlyResponse } from '../../iot/types';
 import { formatValue, MEASURE_META, type Measure } from '../sensorMeta';
@@ -14,6 +15,7 @@ const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 /** Biểu đồ một thông số: đường trên trục cố định; riêng lượng mưa là cột (mm cộng dồn trong mỗi khung). */
 export function MeasureChart({ kind, deviceUid }: { kind: Measure; deviceUid: string }) {
   const [hours, setHours] = useState(24);
+  const [autoRefresh, setAutoRefresh] = useState(true);
   const bucket = bucketFor(hours);
   const q = useQuery({
     queryKey: ['devices', 'series', deviceUid, kind, hours],
@@ -21,7 +23,7 @@ export function MeasureChart({ kind, deviceUid }: { kind: Measure; deviceUid: st
       const res = await api<HourlyResponse>('/iot/hourly', { params: { device_uid: deviceUid, hours, bucket }, signal });
       return { points: res.metrics[kind].points };
     },
-    refetchInterval: 60_000,
+    refetchInterval: autoRefresh ? 5_000 : false,
   });
   const { label, color, min, max } = MEASURE_META[kind];
   const rain = kind === 'rainfall';
@@ -37,6 +39,15 @@ export function MeasureChart({ kind, deviceUid }: { kind: Measure; deviceUid: st
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
         <RangeSwitch value={hours} onChange={setHours} />
         <span className="small muted"><strong>{label}</strong> · {rain ? `mỗi cột là lượng mưa trong ${bucketLabel(bucket)}` : `mỗi điểm là trung bình ${bucketLabel(bucket)}`}</span>
+        <div className="row" style={{ marginLeft: 'auto', gap: 8 }}>
+          <label className="small muted row" style={{ gap: 5, cursor: 'pointer' }}>
+            <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
+            Tự cập nhật (5s)
+          </label>
+          <button type="button" className="btn secondary small" onClick={() => void q.refetch()} disabled={q.isFetching}>
+            <Icon name="refresh" /> {q.isFetching ? 'Đang tải…' : 'Làm mới'}
+          </button>
+        </div>
       </div>
       {q.isLoading && <LoadingState rows={3} />}
       {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}

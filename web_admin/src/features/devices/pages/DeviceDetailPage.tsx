@@ -1,5 +1,5 @@
 import * as Tabs from '@radix-ui/react-tabs';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../../core/api/client';
@@ -10,6 +10,7 @@ import { PageHeader } from '../../../shared/layout/PageHeader';
 import { ConnectionBadge, SENSOR_OPTIONS, SensorTag } from '../../../shared/status/Badges';
 import { Card, KeyValue } from '../../../shared/ui/Card';
 import { ConfirmDialog, FormDialog, type FormValues } from '../../../shared/ui/Dialogs';
+import { Icon } from '../../../shared/ui/Icon';
 import { useAction } from '../../../shared/hooks/useAction';
 import { DeviceTelemetryChart } from '../components/DeviceTelemetryChart';
 import { Reading } from '../components/Reading';
@@ -23,7 +24,9 @@ const STATUS = [['online', 'Online'], ['offline', 'Offline'], ['maintenance', 'B
 export function DeviceDetailPage() {
   const { id = '' } = useParams();
   const { can } = useAuth();
-  const dev = useQuery({ queryKey: ['devices', 'detail', id], queryFn: ({ signal }) => api<{ device: Device }>(`/devices/${id}`, { signal }) });
+  const qc = useQueryClient();
+  const dev = useQuery({ queryKey: ['devices', 'detail', id], queryFn: ({ signal }) => api<{ device: Device }>(`/devices/${id}`, { signal }), refetchInterval: 5_000 });
+  const refreshAll = () => void qc.invalidateQueries({ queryKey: ['devices'] });
   const [dialog, setDialog] = useState<'edit' | 'transfer' | 'release' | null>(null);
   const release = useAction(() => api(`/devices/${id}/release`, { method: 'POST' }),
     { invalidate: ['devices', 'stats', 'farms'], success: 'Đã gỡ đăng ký phần cứng ESP32.' });
@@ -38,7 +41,7 @@ export function DeviceDetailPage() {
   return (
     <>
       <PageHeader title={d.device_code} crumbs={[{ label: 'Thiết bị', to: '/devices' }, { label: d.device_code }]}
-        actions={can('admin') && <>{hasHardwareUid(d) && <button className="btn danger" onClick={() => setDialog('release')}>Gỡ đăng ký phần cứng</button>}<button className="btn secondary" onClick={() => setDialog('transfer')}>Chuyển ruộng</button><button className="btn secondary" onClick={() => setDialog('edit')}>Sửa / đổi trạng thái</button></>} />
+        actions={<><button type="button" className="btn secondary" onClick={refreshAll} disabled={dev.isFetching}><Icon name="refresh" /> {dev.isFetching ? 'Đang làm mới…' : 'Làm mới'}</button>{can('admin') && <>{hasHardwareUid(d) && <button className="btn danger" onClick={() => setDialog('release')}>Gỡ đăng ký phần cứng</button>}<button className="btn secondary" onClick={() => setDialog('transfer')}>Chuyển ruộng</button><button className="btn secondary" onClick={() => setDialog('edit')}>Sửa / đổi trạng thái</button></>}</>} />
       <Card title="Thông tin">
         <KeyValue rows={[
           ['Kết nối', <ConnectionBadge value={d.connection_status} lifecycle={d.status} />], ['Loại cảm biến', <SensorTag value={d.sensor_type} />],
@@ -67,7 +70,7 @@ export function DeviceDetailPage() {
       {dialog === 'edit' && (
         <FormDialog open title="Sửa thiết bị" onClose={() => setDialog(null)} onSubmit={update}
           initial={{ device_name: d.device_name ?? '', firmware_version: d.firmware_version ?? '', status: d.status, sensor_type: d.sensor_type ?? '' }}
-          fields={[{ name: 'device_name', label: 'Tên' }, { name: 'firmware_version', label: 'Firmware' }, { name: 'status', label: 'Trạng thái', type: 'select', required: true, options: STATUS },
+          fields={[{ name: 'device_name', label: 'Tên' }, { name: 'firmware_version', label: 'Firmware' }, { name: 'status', label: 'Trạng thái', type: 'select', required: true, options: STATUS, help: 'Bảo trì/Ngừng không bị MQTT ghi đè (Ngừng sẽ dừng lưu số đo mới). Online/Offline phản ánh tín hiệu thực tế.' },
             { name: 'sensor_type', label: 'Loại cảm biến', type: 'select', options: SENSOR_OPTIONS }]} />
       )}
     </>

@@ -8,6 +8,7 @@ import { useAction } from '../../../shared/hooks/useAction';
 import { useUrlFilters } from '../../../shared/hooks/useUrlFilters';
 import { PageHeader } from '../../../shared/layout/PageHeader';
 import { Card } from '../../../shared/ui/Card';
+import { Icon } from '../../../shared/ui/Icon';
 import { DeviceSummary } from '../components/DeviceSummary';
 import { DeviceTable } from '../components/DeviceTable';
 import { RegisterDeviceDialog, type RegisterPrefill } from '../components/RegisterDeviceDialog';
@@ -75,7 +76,7 @@ export function DeviceListPage() {
   return (
     <>
       <PageHeader title="Thiết bị IoT" subtitle="Theo dõi kết nối và số đo mới nhất của toàn bộ cảm biến"
-        actions={can('admin') && <button className="btn" onClick={() => setCreating({})}>Đăng ký thiết bị</button>} />
+        actions={<><button type="button" className="btn secondary" onClick={() => { void devices.refetch(); void esp32.refetch(); }} disabled={devices.isFetching || esp32.isFetching}><Icon name="refresh" /> {devices.isFetching ? 'Đang làm mới…' : 'Làm mới'}</button>{can('admin') && <button className="btn" onClick={() => setCreating({})}>Đăng ký thiết bị</button>}</>} />
       <UnregisteredHardwareCard onRegister={(d) => setCreating({ prefill: { farmId: d.farm_id, plotId: d.plot_id, seasonId: d.season_id, deviceUid: d.device_uid, deviceName: d.device_name } })} />
       {devices.isLoading && <LoadingState rows={4} />}
       {devices.isError && <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />}

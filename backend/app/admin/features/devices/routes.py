@@ -145,7 +145,10 @@ def update_device(identifier):
             raise ApiError('invalid_sensor_type', 'sensor_type không hợp lệ.', 422)
         if repo.sensor_taken(device['field_id'], data['sensor_type'], device['device_id']):
             raise ApiError('sensor_exists', 'Ruộng này đã có thiết bị loại ' + data['sensor_type'] + '.', 409)
-    repo.update(device['device_id'], data)
+    update_fields = dict(data)
+    if data.get('status') == 'offline':
+        update_fields['last_seen_at'] = None
+    repo.update(device['device_id'], update_fields)
     audit('device.update', 'device', identifier,
           {'before': {'status': device['status'], 'sensor_type': device['sensor_type']}, 'after': data})
     return ok()
