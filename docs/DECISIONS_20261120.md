@@ -28,6 +28,7 @@ cũ mâu thuẫn với file này thì theo file này.
 | D-12 | **Gói deploy gồm dịch vụ forecast**, Backend chạy chế độ pilot (thay phạm vi 25–26/11) | Server có thêm bảng pilot trong MySQL; API follow-up mở cho người đã đăng nhập |
 | D-13 | **Dự báo giữ dữ liệu mô phỏng.** Thiết bị thật chỉ đo nhiệt độ, độ ẩm và dùng cho cảnh báo ngưỡng | Hai luồng trình bày tách biệt; ghi giới hạn trong Test Report và slide |
 | D-14 | **pH và lượng mưa là mở rộng ngoài phạm vi** dù đã có mã (PR #68) | Số từ thiết bị ảo phải ghi là mô phỏng; không làm thêm hiển thị trên mobile |
+| D-15 | **Cảnh báo vi khí hậu chờ 24 giờ** giữa hai lần cho cùng bệnh, cùng thửa (trước đó 6 giờ). Ngưỡng bệnh giữ nguyên; ngưỡng admin và nguy cơ dự báo vẫn 6 giờ | Giảm số cảnh báo trong app và push; không làm tăng độ chính xác. Căn cứ là mô phỏng trên NASA POWER 2016–2025 cho Đà Nẵng, Quảng Nam, giả định mỗi giờ một số đo |
 
 ## Căn cứ số liệu
 

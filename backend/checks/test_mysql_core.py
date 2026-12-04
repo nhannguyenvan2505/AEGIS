@@ -782,9 +782,14 @@ class MySQLCoreTests(unittest.TestCase):
             [('high','esp32:rice_blast','environment_anomaly'),
              ('warning','esp32:sheath_blight','environment_anomaly')])
         self.assertEqual([r['alert_id'] for r in self.push_rows()],[r['alert_id'] for r in rows])
-        with repository(self.config) as repo:
-            repo.execute('UPDATE alerts SET generated_at=generated_at-INTERVAL 361 MINUTE WHERE alert_id=%s',
-                         (rows[0]['alert_id'],))
+        def age(minutes):
+            with repository(self.config) as repo:
+                repo.execute('UPDATE alerts SET generated_at=generated_at-INTERVAL %s MINUTE WHERE alert_id=%s',
+                             (minutes,rows[0]['alert_id']))
+        age(23*60)    # still inside the 24 hour microclimate cooldown
+        self.reading(uid,23.5,93.0)
+        self.assertEqual(len(self.alert_rows(plot)),4)
+        age(61)       # past 24 hours
         self.reading(uid,23.0,92.0)
         self.assertEqual(len(self.alert_rows(plot)),5)
 
@@ -818,6 +823,12 @@ class MySQLCoreTests(unittest.TestCase):
         wide = threshold(metric='humidity',operator='gte',threshold_value=90,severity='high')
         self.reading(uid,24.0,92.0)
         self.assertEqual([r['source_key'] for r in self.alert_rows(plot)][2:],['esp32:rice_blast',f'threshold:{wide}'])
+        # Admin thresholds keep the 6 hour cooldown; the built-in rule waits 24 hours.
+        with repository(self.config) as repo:
+            repo.execute('''UPDATE alerts a JOIN farm_fields f ON f.field_id=a.field_id
+                SET a.generated_at=a.generated_at-INTERVAL 361 MINUTE WHERE f.external_id=%s''',(plot,))
+        self.reading(uid,24.0,93.0)
+        self.assertEqual([r['source_key'] for r in self.alert_rows(plot)][4:],[f'threshold:{wide}'])
 
     def test_forecast_scores_raise_admin_risk_thresholds(self):
         plot = self.post('/plots',dict(name='Ruộng dự báo',location_text='x')).json['item']['id']
