@@ -52,3 +52,18 @@ WSGI production. Với 180 ngày lưu và 50 thiết bị gửi mỗi 10 phút, 
 ```
 
 File env cần `AEGIS_MYSQL_PORT`, `AEGIS_MYSQL_PASSWORD` và `AEGIS_MYSQL_DATABASE=aegis_bench`.
+
+## TC-PERF-01: 20 người dùng, 5 phút
+
+Kịch bản chốt ngày 04/12/2026, script `backend/checks/load_perf01.py`:
+
+- 20 người đồng thời, không giới hạn tốc độ (gửi tiếp ngay khi có trả lời), 5 phút.
+- Xoay vòng 15 thao tác: 13 thao tác của NFR01 (12 đọc, 1 tạo ruộng), 1 sửa ruộng, 1 xoá ruộng do chính lượt đo tạo.
+- Đạt khi **cả 3 lượt**, mỗi lượt trên database trống, có p95 dưới 500 ms và lỗi dưới 1%.
+- `--rate 85` gửi cố định 85 request/giây để đối chiếu, không dùng để kết luận.
+
+```powershell
+& backend\.venv\Scripts\python.exe backend/checks/load_perf01.py --env-file <file env của database bench> --out perf01-run1.json
+```
+
+Script đo với server Werkzeug trên cùng máy. Số đo trên Docker Linux/gunicorn chưa có.
