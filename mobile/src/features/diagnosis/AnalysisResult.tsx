@@ -4,7 +4,7 @@ import { s } from '../../styles/generated/styles';
 import type { Analysis } from '../../types/domain';
 import { resultSummary, scanColors, scanDate } from './scanHelpers';
 const rejectionTitles: Record<string, string> = {
-  rejected_non_rice: 'Đây không phải ảnh cây lúa',
+  rejected_non_rice: 'Chưa nhận ra cây lúa trong ảnh',
   rejected_poor_quality: 'Ảnh chưa đủ chất lượng để phân tích',
   rejected_uncertain_scope: 'Chưa chắc đây là cây lúa',
 };
