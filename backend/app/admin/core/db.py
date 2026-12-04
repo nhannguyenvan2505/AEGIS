@@ -1,13 +1,15 @@
 """Kết nối MySQL theo từng request: commit nếu thành công (status < 400), rollback nếu lỗi."""
 from flask import current_app, g, request
 
+from ... import mysql_pool
+
 
 def _connect(config):
     import pymysql
     options = dict(config['MYSQL'])  # config có thể là app.config hoặc database_config.settings()
-    return pymysql.connect(**options, charset='utf8mb4', cursorclass=pymysql.cursors.DictCursor,
-                           autocommit=False, connect_timeout=5, read_timeout=15, write_timeout=15,
-                           init_command="SET time_zone='+00:00'")
+    return mysql_pool.connect(**options, charset='utf8mb4', cursorclass=pymysql.cursors.DictCursor,
+                              autocommit=False, connect_timeout=5, read_timeout=15, write_timeout=15,
+                              init_command="SET time_zone='+00:00'")
 
 
 def get_db():
