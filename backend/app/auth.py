@@ -12,6 +12,14 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from .repositories import repository as connect
 from .limits import limit_auth, check_limit
 from .jwt_tokens import issue_token, validate_token
+from .password_otp import (
+    ensure_otp_schema,
+    issue_password_otp,
+    mask_email,
+    rollback_issued_otp,
+    send_otp_email,
+    verify_and_consume_otp,
+)
 from jwt import InvalidTokenError
 
 auth = Blueprint('auth', __name__, url_prefix='/api/auth')
@@ -196,6 +204,85 @@ def change_password():
             return error('same_password', 'Mật khẩu mới phải khác mật khẩu hiện tại.', 400)
         db.set_user_password(g.user['id'], generate_password_hash(new_password), g.token_hash)
 
+    return jsonify(success=True)
+
+
+@auth.post('/change-password/otp/request')
+@require_auth
+def request_change_password_otp():
+    raw = request.get_data(cache=True)
+    if raw:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or data:
+            return error('invalid_payload', 'Yêu cầu gửi OTP không nhận tham số dư thừa.', 400)
+    limited = check_limit('otp_send_user', g.user['id'], 'OTP_SEND_LIMIT')
+    if limited is not None:
+        return limited
+    ensure_otp_schema(current_app.config)
+    now = int(current_app.config.get('CLOCK', time.time)())
+    with connect(current_app.config) as db:
+        issued = issue_password_otp(db, current_app.config, g.user['id'], now)
+    if issued['status'] == 'cooldown':
+        retry = max(1, int(issued['retry_after']))
+        resp = error('otp_cooldown', f'Vui lòng đợi {retry} giây trước khi gửi lại mã OTP.', 429)
+        resp[0].headers['Retry-After'] = str(retry)
+        return resp
+    try:
+        delivery_mode = send_otp_email(current_app.config, g.user['email'], issued['otp'])
+    except Exception:
+        current_app.logger.exception('Cannot send password-change OTP request_id=%s', getattr(g, 'request_id', '-'))
+        with connect(current_app.config) as db:
+            rollback_issued_otp(db, current_app.config, issued['token_id'], now)
+        return error('email_delivery_failed', 'Không gửi được mã OTP lúc này. Vui lòng thử lại sau.', 503)
+    return jsonify(
+        success=True,
+        masked_email=mask_email(g.user['email']),
+        expires_in=current_app.config['OTP_TTL_SECONDS'],
+        resend_after=current_app.config['OTP_RESEND_COOLDOWN_SECONDS'],
+        delivery_mode=delivery_mode,
+    )
+
+
+@auth.post('/change-password/otp/confirm')
+@require_auth
+def confirm_change_password_otp():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) - {'otp', 'new_password'}:
+        return error('invalid_payload', 'Chỉ chấp nhận otp và new_password.', 400)
+    raw_otp = data.get('otp')
+    new_password = data.get('new_password')
+    if not isinstance(raw_otp, str) or not re.fullmatch(r'\d{6}', raw_otp.strip()):
+        return error('invalid_otp', 'Mã OTP phải gồm đúng 6 chữ số.', 400)
+    if not isinstance(new_password, str) or not 12 <= len(new_password) <= 128:
+        return error('invalid_password', 'Mật khẩu mới cần từ 12 đến 128 ký tự.', 400)
+    limited = check_limit('otp_verify_user', g.user['id'], 'OTP_VERIFY_LIMIT')
+    if limited is not None:
+        return limited
+    ensure_otp_schema(current_app.config)
+    now = int(current_app.config.get('CLOCK', time.time)())
+    new_hash = generate_password_hash(new_password)
+    with connect(current_app.config) as db:
+        result = verify_and_consume_otp(
+            db,
+            current_app.config,
+            g.user['id'],
+            raw_otp.strip(),
+            new_hash,
+            lambda old_hash: check_password_hash(old_hash, new_password),
+            g.token_hash,
+            now,
+        )
+    status_map = {
+        'not_found': ('otp_not_found', 'Chưa có mã OTP hợp lệ. Vui lòng gửi mã OTP mới.', 400),
+        'expired': ('otp_expired', 'Mã OTP đã hết hạn. Vui lòng gửi lại mã mới.', 400),
+        'attempts_exceeded': ('otp_attempts_exceeded', 'Bạn đã nhập sai mã OTP quá số lần cho phép. Vui lòng gửi lại mã mới.', 429),
+        'same_password': ('same_password', 'Mật khẩu mới phải khác mật khẩu hiện tại.', 400),
+    }
+    state = result['status']
+    if state == 'invalid':
+        return error('invalid_otp', f'Mã OTP không đúng. Còn {result["remaining_attempts"]} lần thử.', 400)
+    if state in status_map:
+        return error(*status_map[state])
     return jsonify(success=True)
 
 

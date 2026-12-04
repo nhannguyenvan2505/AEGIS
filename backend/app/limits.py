@@ -69,7 +69,8 @@ def limit_detection(view):
 
 def init_limits(app):
     for key in ['RATE_WINDOW_SECONDS','LOGIN_IP_LIMIT','LOGIN_ACCOUNT_LIMIT','REGISTER_IP_LIMIT',
-                'DETECT_USER_LIMIT','BACKEND_MAX_INFLIGHT','RATE_MAX_BUCKETS','FARM_WRITE_LIMIT']:
+                'DETECT_USER_LIMIT','BACKEND_MAX_INFLIGHT','RATE_MAX_BUCKETS','FARM_WRITE_LIMIT',
+                'OTP_SEND_LIMIT','OTP_VERIFY_LIMIT']:
         if type(app.config[key]) is not int or app.config[key] < 1:
             raise ValueError(f'{key} must be a positive integer')
     # A shorter lifetime would expire a reservation while its AI call is still running.

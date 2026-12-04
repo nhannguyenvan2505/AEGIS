@@ -27,7 +27,7 @@ import { HomePlotPicker } from './components/HomePlotPicker';
 
 const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất', 'Lượng mưa'];
 // The API has no device presence flag, so a recent reading is what counts as online.
-const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+const ONLINE_WINDOW_MS = 30 * 1000;
 
 function DashboardHome() {
   const { ready, session } = useAuth();
@@ -59,7 +59,7 @@ function DashboardHome() {
   // (nếu chỉ tính khi vẽ lại màn hình thì nhãn sẽ đứng yên ở "Trực tuyến").
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 15000);
+    const timer = setInterval(() => setNowMs(Date.now()), 5000);
     return () => clearInterval(timer);
   }, []);
   const date = new Date(nowMs);

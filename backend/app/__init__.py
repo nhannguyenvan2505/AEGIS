@@ -46,6 +46,11 @@ def create_app(config=None):
         BACKEND_MAX_INFLIGHT=2,
         RATE_MAX_BUCKETS=10000,
         FARM_WRITE_LIMIT=60,
+        OTP_TTL_SECONDS=int(os.environ.get('AEGIS_OTP_TTL_SECONDS', '300')),
+        OTP_RESEND_COOLDOWN_SECONDS=int(os.environ.get('AEGIS_OTP_RESEND_COOLDOWN_SECONDS', '60')),
+        OTP_MAX_ATTEMPTS=int(os.environ.get('AEGIS_OTP_MAX_ATTEMPTS', '5')),
+        OTP_SEND_LIMIT=int(os.environ.get('AEGIS_OTP_SEND_LIMIT', '5')),
+        OTP_VERIFY_LIMIT=int(os.environ.get('AEGIS_OTP_VERIFY_LIMIT', '10')),
         # A reservation still 'running' after this is reported 'uncertain'; AI is never re-run for it.
         IDEMPOTENCY_RUNNING_TTL_SECONDS=int(os.environ.get('AEGIS_IDEMPOTENCY_RUNNING_TTL', '300')),
         # Reverse proxies in front of this server whose X-Forwarded-For/-Proto may be believed.
@@ -77,6 +82,8 @@ def create_app(config=None):
     init_limits(app)
     app.register_blueprint(api)
     app.register_blueprint(auth)
+    from .password_reset import password_reset
+    app.register_blueprint(password_reset)
     from .rbac_admin import admin, register_admin_cli
     app.register_blueprint(admin)
     register_admin_cli(app)

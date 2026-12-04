@@ -266,7 +266,7 @@ def _registry_device(cur, device_uid):
     bindings; an exact match wins, and only then is the column scanned."""
     if _is_reserved_uid(device_uid):
         return None
-    query = '''SELECT d.device_id, f.external_id plot_id FROM iot_devices d
+    query = '''SELECT d.device_id, d.status, f.external_id plot_id FROM iot_devices d
                LEFT JOIN farm_fields f ON f.field_id=d.field_id WHERE {} ORDER BY d.device_id LIMIT 1'''
     cur.execute(query.format('d.device_uid=%s'), (device_uid,))
     row = cur.fetchone()
@@ -302,6 +302,16 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
     created_at = _utc_now()
 
     with _db_cursor(config) as (cur, is_mysql):
+        device = _registry_device(cur, normalized['device_uid']) if is_mysql else None
+        if device is not None and device['status'] == 'inactive':
+            if source == 'esp32_mqtt':
+                return {
+                    'ignored': True,
+                    'reason': 'device_inactive',
+                    'device_uid': normalized['device_uid'],
+                    'observed_at': normalized['observed_at'],
+                }
+            raise ValueError('Thiết bị đang ở trạng thái Ngừng hoạt động.')
         plot_id = ((normalized['plot_id'] if trust_plot_id else None)
                    or _resolve_plot_for_device(cur, is_mysql, normalized['device_uid']))
         token = _dedup_token(normalized, plot_id)
@@ -339,16 +349,19 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
             stored = cur.fetchone()
             reading_id, created_at = stored['reading_id'], _iso(stored['created_at'])
         if is_mysql:
-            device = _registry_device(cur, normalized['device_uid'])
             device_id = device['device_id'] if device else None
-            # Listed before the reading's own warnings, so those stay on top.
-            raise_reconnect_alerts(cur, plot_id=plot_id, device_id=device_id,
-                                   device_uid=normalized['device_uid'], reading_id=reading_id,
-                                   received_at=created_at)
-            raise_reading_alerts(cur, plot_id=plot_id, device_id=device_id, alert=alert, reading=normalized)
+            if device is None or device['status'] != 'maintenance':
+                # Listed before the reading's own warnings, so those stay on top.
+                raise_reconnect_alerts(cur, plot_id=plot_id, device_id=device_id,
+                                       device_uid=normalized['device_uid'], reading_id=reading_id,
+                                       received_at=created_at)
+                raise_reading_alerts(cur, plot_id=plot_id, device_id=device_id, alert=alert, reading=normalized)
             if device_id is not None:
                 cur.execute(
-                    "UPDATE iot_devices SET status='online', last_seen_at=UTC_TIMESTAMP() WHERE device_id=%s",
+                    """UPDATE iot_devices
+                       SET status = CASE WHEN status IN ('online', 'offline') THEN 'online' ELSE status END,
+                           last_seen_at = UTC_TIMESTAMP()
+                       WHERE device_id=%s""",
                     (device_id,),
                 )
 
@@ -648,8 +661,9 @@ class MqttTelemetryService:
             save = save_sensor_reading if is_sensor_payload(payload) else save_esp32_reading
             saved = save(self.config, payload, topic=msg.topic, source='esp32_mqtt')
             with self._lock:
-                self._received_count += 1
-                self._last_message_at = saved['observed_at']
+                if not saved.get('ignored'):
+                    self._received_count += 1
+                    self._last_message_at = saved['observed_at']
                 self._last_error = None
         except Exception as exc:
             with self._lock:

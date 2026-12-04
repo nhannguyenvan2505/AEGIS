@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from app.admin.core import db
-from app.admin.core.iot_status import threshold_minutes
+from app.admin.core.iot_status import threshold_seconds
 
 VN = timezone(timedelta(hours=7))
 RISK_LEVELS = ('low', 'medium', 'high', 'critical')
@@ -23,14 +23,15 @@ NOW_VN = "CONVERT_TZ(UTC_TIMESTAMP(),'+00:00','+07:00')"
 
 def device_counts():
     """online = đã gắn ruộng và có tín hiệu trong ngưỡng; unassigned = chưa gắn ruộng; còn lại offline."""
-    minutes = threshold_minutes()
+    seconds = threshold_seconds()
     row = db.one('''SELECT COUNT(*) total,
                     COALESCE(SUM(field_id IS NULL),0) unassigned,
-                    COALESCE(SUM(field_id IS NOT NULL AND last_seen_at>=UTC_TIMESTAMP()-INTERVAL %s MINUTE),0) online
-                    FROM iot_devices''', (minutes,))
+                    COALESCE(SUM(field_id IS NOT NULL AND status NOT IN ('inactive','maintenance')
+                                 AND last_seen_at>=UTC_TIMESTAMP()-INTERVAL %s SECOND),0) online
+                    FROM iot_devices''', (seconds,))
     total, unassigned, online = int(row['total']), int(row['unassigned']), int(row['online'])
     return {'total': total, 'online': online, 'unassigned': unassigned,
-            'offline': total - online - unassigned, 'online_threshold_minutes': minutes}
+            'offline': total - online - unassigned, 'online_threshold_minutes': round(seconds / 60, 2)}
 
 
 def overview():

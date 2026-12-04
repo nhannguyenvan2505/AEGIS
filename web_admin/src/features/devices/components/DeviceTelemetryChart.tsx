@@ -3,6 +3,7 @@ import { api } from '../../../core/api/client';
 import { formatDateTime } from '../../../core/utils/format';
 import { MultiLine } from '../../../shared/charts/Charts';
 import { ErrorState, LoadingState } from '../../../shared/feedback/Feedback';
+import { Icon } from '../../../shared/ui/Icon';
 import { hasHardwareUid } from '../hardware';
 import { sensorType } from '../sensorMeta';
 import type { Device, TelemetryResponse } from '../types';
@@ -12,11 +13,20 @@ const LINES = [{ key: 'temp', name: 'Nhiệt độ (°C)', color: '#d98b1b' }, {
 
 /** Số đo theo giờ lấy từ API telemetry cho thiết bị chưa có ID phần cứng. */
 function StoredTelemetry({ deviceId }: { deviceId: string }) {
-  const q = useQuery({ queryKey: ['devices', 'telemetry', deviceId], queryFn: ({ signal }) => api<TelemetryResponse>(`/devices/${deviceId}/telemetry`, { signal }) });
+  const q = useQuery({ queryKey: ['devices', 'telemetry', deviceId], queryFn: ({ signal }) => api<TelemetryResponse>(`/devices/${deviceId}/telemetry`, { signal }), refetchInterval: 5_000 });
   if (q.isLoading) return <LoadingState rows={2} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const series = [...q.data!.items].reverse().map((p) => ({ time: formatDateTime(p.start_at).slice(0, 17), temp: p.air_temperature_c, humidity: p.relative_humidity_pct }));
-  return <MultiLine data={series} x="time" label="Nhiệt độ và độ ẩm" lines={LINES} />;
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button type="button" className="btn secondary small" onClick={() => void q.refetch()} disabled={q.isFetching}>
+          <Icon name="refresh" /> {q.isFetching ? 'Đang tải…' : 'Làm mới'}
+        </button>
+      </div>
+      <MultiLine data={series} x="time" label="Nhiệt độ và độ ẩm" lines={LINES} />
+    </div>
+  );
 }
 
 /** Biểu đồ của đúng thiết bị này: mỗi thông số một biểu đồ, theo số đo đã lưu của ID phần cứng. */

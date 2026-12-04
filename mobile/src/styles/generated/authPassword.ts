@@ -238,4 +238,49 @@ export const authPassword = StyleSheet.create({
     "fontSize": 11,
     "lineHeight": 16
   },
+  pwForgotRow: {
+    "flexDirection": "row",
+    "justifyContent": "flex-end",
+    "marginTop": -6,
+    "marginBottom": 12
+  },
+  pwForgotLink: {
+    "minHeight": 36,
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": 6,
+    "paddingTop": 4,
+    "paddingRight": 6,
+    "paddingBottom": 4,
+    "paddingLeft": 6
+  },
+  pwForgotLinkText: {
+    "color": "#15803d",
+    "fontSize": 13,
+    "lineHeight": 18,
+    "fontWeight": "700"
+  },
+  pwOtpCardTitle: {
+    "color": "#162b22",
+    "fontSize": 16,
+    "lineHeight": 22,
+    "fontWeight": "800",
+    "marginBottom": 6
+  },
+  pwOtpCardDesc: {
+    "color": "#4b5563",
+    "fontSize": 13,
+    "lineHeight": 19,
+    "marginBottom": 14
+  },
+  pwOtpResendDisabled: {
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "backgroundColor": "#f6f7f5"
+  },
+  pwOtpResendTextDisabled: {
+    "color": "#4b5563"
+  },
 });

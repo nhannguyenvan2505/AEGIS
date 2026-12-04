@@ -17,7 +17,15 @@ def is_sensor_payload(payload):
 def save_sensor_reading(config, payload, *, topic='', source='esp32_mqtt'):
     """Kiểm tra và lưu một bản tin; bản gửi lại cùng thời điểm không tạo dòng mới."""
     # Import tại chỗ: iot_mqtt cũng import module này.
-    from .iot_mqtt import _db_cursor, _finite_number, _is_mysql, _is_plain_uid, _is_reserved_uid, _resolve_plot_for_device
+    from .iot_mqtt import (
+        _db_cursor,
+        _finite_number,
+        _is_mysql,
+        _is_plain_uid,
+        _is_reserved_uid,
+        _registry_device,
+        _resolve_plot_for_device,
+    )
 
     if not _is_mysql(config):
         raise ValueError('Soil pH and rainfall readings need MySQL')
@@ -40,6 +48,12 @@ def save_sensor_reading(config, payload, *, topic='', source='esp32_mqtt'):
             raise ValueError('observed_at year is out of range')
 
     with _db_cursor(config) as (cur, is_mysql):
+        device = _registry_device(cur, uid) if is_mysql else None
+        if device is not None and device['status'] == 'inactive':
+            if source == 'esp32_mqtt':
+                return {'ignored': True, 'reason': 'device_inactive', 'device_uid': uid,
+                        'observed_at': observed.isoformat(timespec='seconds')}
+            raise ValueError('Thiết bị đang ở trạng thái Ngừng hoạt động.')
         plot_id = _resolve_plot_for_device(cur, is_mysql, uid)
         for metric, value in values.items():
             cur.execute('''INSERT INTO iot_sensor_readings

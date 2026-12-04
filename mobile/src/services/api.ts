@@ -87,7 +87,46 @@ export const changePassword = (
     },
     token,
   );
-export const history = (token: string, page = 1, filters: HistoryFilters = {}) => {
+export type ChangePasswordOtpRequestResult = {
+  success: boolean;
+  masked_email: string;
+  expires_in: number;
+  resend_after: number;
+  delivery_mode: 'smtp' | 'dev_log' | 'test';
+};
+export const requestChangePasswordOtp = (token: string) =>
+  request<ChangePasswordOtpRequestResult>(
+    '/auth/change-password/otp/request',
+    { method: 'POST', body: JSON.stringify({}) },
+    token,
+  );
+export const confirmChangePasswordOtp = (
+  token: string,
+  otp: string,
+  newPassword: string,
+) =>
+  request<{ success: boolean }>(
+    '/auth/change-password/otp/confirm',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        otp: otp.trim(),
+        new_password: newPassword,
+      }),
+    },
+    token,
+  );
+export const requestPasswordReset = (email: string) =>
+  request<{ success: boolean; expires_in: number; resend_after: number }>(
+    '/auth/forgot-password/request',
+    { method: 'POST', body: JSON.stringify({ email: email.trim() }) },
+  );
+export const confirmPasswordReset = (email: string, otp: string, newPassword: string) =>
+  request<{ success: boolean }>('/auth/forgot-password/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim(), otp: otp.trim(), new_password: newPassword }),
+  });
+export const history =(token: string, page = 1, filters: HistoryFilters = {}) => {
   const query = new URLSearchParams({ page: String(page), page_size: '20' });
   for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
   return request<HistoryPage>(`/disease/analyses?${query}`, {}, token);
