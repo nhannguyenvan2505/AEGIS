@@ -117,8 +117,8 @@ def _db_cursor(config):
     """Open an isolated DB connection/cursor for MQTT background writes and queries."""
     ensure_iot_schema(config)
     if _is_mysql(config):
-        from .repositories.mysql import open_connection
-        conn = open_connection(config)
+        from .repositories.mysql import pooled_connection
+        conn = pooled_connection(config)
         try:
             with conn.cursor() as cur:
                 yield cur, True
