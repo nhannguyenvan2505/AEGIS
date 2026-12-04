@@ -1,7 +1,7 @@
 # Thiết bị IoT, cảnh báo và push
 
 Quyết định ngày 25/11/2026: admin đăng ký thiết bị trước; cảnh báo mức `high`, `medium`, mỗi thửa và mỗi bệnh tối
-đa một lần trong 6 giờ; push qua Expo cho chủ thửa; idempotency `running` hết hạn sau 5 phút. Cần MySQL.
+đa một lần trong 6 giờ (đổi ngày 04/12/2026: 24 giờ, xem "Cảnh báo"); push qua Expo cho chủ thửa; idempotency `running` hết hạn sau 5 phút. Cần MySQL.
 
 ## Cấp phát thiết bị
 
@@ -40,7 +40,8 @@ Quyết định ngày 25/11/2026: admin đăng ký thiết bị trước; cảnh
 | `safe` | | Không |
 
 Đổi ngày 02/12/2026: mọi mức mà Trang chủ mobile cảnh báo đều có trong danh sách cảnh báo (quyết định ngày
-25/11/2026 trước đó bỏ qua mức `warning`). Cùng một bệnh trên cùng thửa chỉ ghi lại sau 6 giờ.
+25/11/2026 trước đó bỏ qua mức `warning`). Cùng một bệnh trên cùng thửa chỉ ghi lại sau **24 giờ** (đổi ngày 04/12/2026, trước đó 6 giờ; D-15). Mức
+độ ẩm cao không có bệnh cũng theo thời gian chờ này. Ngưỡng admin và ngưỡng nguy cơ dự báo vẫn chờ 6 giờ.
 
 ### Trạng thái kết nối thiết bị
 

@@ -43,6 +43,8 @@ _FORMER_PLOT_DEVICES = f'''SELECT r.device_uid, f.field_id, f.field_name, f.exte
     WHERE u.external_id=%s AND r.created_at>=UTC_TIMESTAMP()-INTERVAL {FORMER_WINDOW_HOURS} HOUR
     GROUP BY r.device_uid, f.field_id, f.field_name, f.external_id, f.user_id'''
 COOLDOWN_SECONDS = 6 * 3600
+# The built-in microclimate rules match on most days, so they repeat once a day at most (decided 04/12/2026).
+MICROCLIMATE_COOLDOWN_SECONDS = 24 * 3600
 # An outage older than this when first noticed is listed but not pushed: it is history, not news.
 OFFLINE_PUSH_WITHIN_SECONDS = 24 * 3600
 # Owners with at least one device that can report readings, as in _PLOT_DEVICES, or with a plot heard from
@@ -195,7 +197,8 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
         # A locking read sees alerts committed while this transaction waited for the lock.
         cur.execute('''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
                        AND generated_at > UTC_TIMESTAMP() - INTERVAL %s SECOND LIMIT 1 FOR UPDATE''',
-                    (field['field_id'], item['source_key'], COOLDOWN_SECONDS))
+                    (field['field_id'], item['source_key'],
+                     MICROCLIMATE_COOLDOWN_SECONDS if item['source_key'].startswith('esp32:') else COOLDOWN_SECONDS))
         if cur.fetchone():
             continue
         cur.execute('''INSERT INTO alerts(field_id,device_id,alert_type,severity,title,message,generated_at,source_key)
