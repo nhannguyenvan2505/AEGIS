@@ -317,6 +317,24 @@ class MySQLCoreTests(unittest.TestCase):
         for variant in (uid,'ESP32-NOT-REGISTERED','Unknown'):
             self.assertEqual(self.ingest(1,variant,30.0).status_code,404,variant)
 
+    def test_unregistered_hardware_shows_the_newest_reading_of_each_board(self):
+        plot,season = self.farmer_with_season(0)
+        admin = self.admin_session()
+        seen,silent,known = ('ESP32-'+uuid.uuid4().hex[:20] for _ in range(3))
+        self.assertEqual(self.register_device(admin,season,known,'HW-KNOWN').status_code,201)
+        for uid in (seen,silent):
+            bind_device_to_plot(self.config,uid,plot)
+        self.reading(seen,21.0,60.0)
+        self.reading(known,30.0,60.0)
+        self.reading(seen.lower(),22.0,61.0)
+        response = self.client.get('/api/admin/devices/unregistered',headers=admin)
+        self.assertEqual(response.status_code,200,response.json)
+        items = {item['device_uid']:item for item in response.json['items']}
+        self.assertNotIn(known,items)
+        self.assertEqual((items[seen]['last_temperature'],items[seen]['connection_status']),(22.0,'online'))
+        self.assertEqual((items[silent]['last_temperature'],items[silent]['last_reading_at'],
+                          items[silent]['connection_status']),(None,None,'offline'))
+
     def test_admin_releases_a_device_so_another_farmer_can_have_it(self):
         plot_a,season_a = self.farmer_with_season(0)
         plot_b,season_b = self.farmer_with_season(1)

@@ -39,6 +39,8 @@ def unregistered():
     Danh sách thiết bị đọc iot_devices nên không thấy các mạch này. Kết nối suy ra từ số đo gần nhất,
     cùng ngưỡng phút với thiết bị đã đăng ký. season_id là mùa vụ đang hoạt động của ruộng (có thể trống).
     """
+    # Số đo mới nhất gộp một lần cho mọi mạch (skip scan trên idx_esp32_device_latest); truy vấn con
+    # tương quan đọc lại toàn bộ lịch sử của từng mạch nhiều lần.
     minutes = int(threshold_minutes())
     return db.query(f'''SELECT b.device_uid, b.device_name, b.updated_at bound_at,
             p.external_id plot_id, p.field_name plot_name, f.external_id farm_id, f.farm_name,
@@ -50,8 +52,9 @@ def unregistered():
             FROM esp32_device_bindings b
             JOIN farm_fields p ON p.external_id=CONVERT(b.plot_id USING utf8mb4)
             JOIN farms f ON f.farm_id=p.farm_id JOIN users u ON u.user_id=p.user_id
-            LEFT JOIN esp32_telemetry_readings lr ON lr.reading_id=(SELECT MAX(r.reading_id)
-                 FROM esp32_telemetry_readings r WHERE r.device_uid=b.device_uid)
+            LEFT JOIN (SELECT device_uid, MAX(reading_id) reading_id FROM esp32_telemetry_readings
+                 GROUP BY device_uid) newest ON newest.device_uid=b.device_uid
+            LEFT JOIN esp32_telemetry_readings lr ON lr.reading_id=newest.reading_id
             WHERE b.plot_id IS NOT NULL
               AND NOT EXISTS (SELECT 1 FROM iot_devices d WHERE UPPER(d.device_uid)=UPPER(CONVERT(b.device_uid USING utf8mb4)))
             ORDER BY b.updated_at DESC, b.device_uid''')
