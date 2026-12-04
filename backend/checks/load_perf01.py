@@ -122,7 +122,8 @@ def main():
             probe.bind(('127.0.0.1', 0))
             port = probe.getsockname()[1]
         base = f'http://127.0.0.1:{port}'
-        with open(Path(work) / 'server.log', 'wb') as log:
+        # Kept next to the report: a failed run is explained by its server log.
+        with open(args.out.with_suffix('.server.log'), 'wb') as log:
             # The server the NFR01 benchmark uses: a separate process, threaded Werkzeug.
             server = subprocess.Popen([sys.executable, '-B', bench.__file__, '--env-file', str(args.env_file),
                                        '--serve', str(port), '--work', work], stdout=log, stderr=subprocess.STDOUT,
