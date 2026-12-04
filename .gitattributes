@@ -1,2 +1,7 @@
 # Shell scripts run on Linux and break with CRLF line endings.
 *.sh text eol=lf
+
+# Forecast artifacts are pinned by SHA-256 of these exact bytes (backend/checks/test_forecast_pins.py).
+forecast_demo/bundle/*.json text eol=crlf
+forecast_demo/weather_bundle/*.json text eol=crlf
+forecast_demo/runtime/*.py text eol=lf
