@@ -60,9 +60,11 @@ class TrustedProxyTests(Environment):
     """Behind a proxy every request comes from the proxy address unless it is trusted."""
 
     def failed_logins(self, client, forwarded):
-        return [client.post('/api/auth/login', headers={'X-Forwarded-For': address},
-                            json=dict(email=f'nobody{index}@example.test', password='wrong-password-123')).status_code
-                for index, address in enumerate(forwarded)]
+        # The limit counts per clock minute; a fixed time keeps one test inside one window.
+        with patch('app.limits.time.time', return_value=1_800_000_000.0):
+            return [client.post('/api/auth/login', headers={'X-Forwarded-For': address},
+                                json=dict(email=f'nobody{index}@example.test', password='wrong-password-123')).status_code
+                    for index, address in enumerate(forwarded)]
 
     def test_forwarded_header_is_ignored_by_default(self):
         client = self.make_app(LOGIN_IP_LIMIT=2).test_client()
