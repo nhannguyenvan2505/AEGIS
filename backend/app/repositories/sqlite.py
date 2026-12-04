@@ -35,6 +35,14 @@ class SQLiteRepository:
     def set_user_profile(self, identifier, full_name, phone):
         self.db.execute('UPDATE users SET full_name=?,phone=? WHERE id=?', (full_name, phone, identifier))
 
+    def user_password_hash(self, identifier):
+        row = self.db.execute("SELECT password_hash FROM users WHERE id=? AND status='active'", (identifier,)).fetchone()
+        return None if row is None else row['password_hash']
+
+    def set_user_password(self, identifier, password_hash, keep_token_hash):
+        self.db.execute('UPDATE users SET password_hash=? WHERE id=?', (password_hash, identifier))
+        self.db.execute('DELETE FROM sessions WHERE user_id=? AND token_hash<>?', (identifier, keep_token_hash))
+
     def admin_users(self, size, offset):
         total = self.db.execute('SELECT COUNT(*) FROM users').fetchone()[0]
         rows = self.db.execute('SELECT id,email,role,status FROM users ORDER BY id LIMIT ? OFFSET ?',

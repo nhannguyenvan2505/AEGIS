@@ -71,6 +71,22 @@ export const register = (email: string, password: string) =>
   });
 export const me = (token: string) => request<{ user: Session['user'] }>('/auth/me', {}, token);
 export const logout = (token: string) => request('/auth/logout', { method: 'POST' }, token);
+export const changePassword = (
+  token: string,
+  currentPassword: string,
+  newPassword: string,
+) =>
+  request<{ success: boolean }>(
+    '/auth/change-password',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    },
+    token,
+  );
 export const history = (token: string, page = 1, filters: HistoryFilters = {}) => {
   const query = new URLSearchParams({ page: String(page), page_size: '20' });
   for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
