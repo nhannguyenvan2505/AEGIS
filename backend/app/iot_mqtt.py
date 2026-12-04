@@ -13,7 +13,7 @@ import uuid
 from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import require_auth
-from .farm import FarmError, body, owned
+from .farm import FarmError, LimitResponse, body, limit_response, owned
 from .iot_alerts import raise_reading_alerts, raise_reconnect_alerts
 from .iot_sensor_readings import is_sensor_payload, save_sensor_reading
 from .mqtt_settings import identify_device, load_mqtt_settings, secure_client
@@ -476,6 +476,27 @@ def _in_clause(values):
     return ','.join(['%s'] * len(values))
 
 
+_READING_COLUMNS = ('r.reading_id, r.device_uid, r.plot_id, r.temperature, r.humidity, r.alert_level, '
+                    'r.alert_disease, r.alert_message, r.topic, r.source, r.observed_at, r.created_at')
+_PER_PLOT_LIMIT = 20
+
+
+def _latest_readings_sql(plot_ids, scope, where, values, limit):
+    """(sql, values) for the newest readings the caller may see.
+
+    Asking for several plots at once makes MySQL walk the time index over everyone's
+    readings. Taking the newest `limit` of each plot from (plot_id, observed_at) and
+    merging them returns the same rows.
+    """
+    select = f'SELECT {_READING_COLUMNS} FROM esp32_telemetry_readings r WHERE '
+    newest = ' ORDER BY r.observed_at DESC, r.reading_id DESC LIMIT %s'
+    if scope != 'user' or plot_ids is None or not 1 < len(plot_ids) <= _PER_PLOT_LIMIT:
+        return select + where + newest, (*values, limit)
+    parts = [f'SELECT * FROM ({select}r.plot_id=%s{newest}) AS p{index}' for index in range(len(plot_ids))]
+    sql = ' UNION ALL '.join(parts) + ' ORDER BY observed_at DESC, reading_id DESC LIMIT %s'
+    return sql, (*[value for plot in plot_ids for value in (plot, limit)], limit)
+
+
 def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, limit=24):
     """Return the latest ESP32 readings visible to the caller.
 
@@ -504,19 +525,9 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
         scope, filters = 'plot', ' AND r.plot_id=%s'
         params.append(plot_id)
     with _db_cursor(config) as (cur, is_mysql):
-        cur.execute(
-            _param(
-                f'''SELECT r.reading_id, r.device_uid, r.plot_id, r.temperature, r.humidity,
-                          r.alert_level, r.alert_disease, r.alert_message, r.topic, r.source,
-                          r.observed_at, r.created_at
-                   FROM esp32_telemetry_readings r
-                   WHERE {visible}{filters}
-                   ORDER BY r.observed_at DESC, r.reading_id DESC
-                   LIMIT %s''',
-                is_mysql,
-            ),
-            (*scope_params, *params, safe_limit),
-        )
+        sql, values = _latest_readings_sql(plot_ids, scope, visible + filters,
+                                           (*scope_params, *params), safe_limit)
+        cur.execute(_param(sql, is_mysql), values)
         rows = cur.fetchall()
 
         cur.execute(
@@ -742,6 +753,9 @@ def enable_iot_mqtt(app):
     @bp.errorhandler(FarmError)
     def handle_farm_error(error):
         return jsonify(success=False, error={'code': error.code, 'message': error.message}), error.status
+
+    # body() enforces the write limit; without this its 429 surfaced as a 500.
+    bp.register_error_handler(LimitResponse, limit_response)
 
     @bp.get('/latest')
     @require_auth

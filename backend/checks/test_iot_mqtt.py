@@ -112,6 +112,36 @@ class IotMqttTests(unittest.TestCase):
         farm = self.client.post('/api/farm/farms', headers=headers, json={'name': 'Farm ' + name, 'address': 'Cần Thơ'}).get_json()['item']
         return self.client.post(f"/api/farm/farms/{farm['id']}/plots", headers=headers, json={'name': name}).get_json()['item']
 
+    def test_write_limit_answers_429_on_iot_routes(self):
+        headers = self._auth_header()
+        plot = self._plot(headers, 'Limited plot')
+        self.app.config['FARM_WRITE_LIMIT'] = 1
+        reading = {'plot_id': plot['id'], 'temperature': 25.0, 'humidity': 80.0}
+        self.client.post('/api/iot/ingest', headers=headers, json=reading)
+        for method, path, body in (('post', '/api/iot/ingest', reading),
+                                   ('put', '/api/iot/bindings', {'device_uid': 'ESP32-X', 'plot_id': plot['id']})):
+            response = getattr(self.client, method)(path, headers=headers, json=body)
+            self.assertEqual(response.status_code, 429, path)
+            self.assertIn('Retry-After', response.headers)
+
+    def test_newest_readings_merge_all_own_plots_only(self):
+        headers, other = self._auth_header(), self._auth_header('other@example.test')
+        plots = [self._plot(headers, f'Plot {n}')['id'] for n in range(3)]
+        foreign = self._plot(other, 'Foreign')['id']
+        saved = []
+        # Interleaved over the plots; minutes 0 and 1 repeat to leave ties for reading_id.
+        for number, minute in enumerate((0, 1, 0, 1, 2, 3, 4, 5, 6)):
+            reading = save_esp32_reading(self.app.config, {
+                'device_uid': f'N{number}', 'plot_id': (plots + [foreign])[number % 4],
+                'temperature': 25.0, 'humidity': 70.0,
+                'observed_at': f'2026-12-01T00:0{minute}:00+00:00'}, trust_plot_id=True)
+            if number % 4 != 3:
+                saved.append((minute, reading['id']))
+        expected = [identifier for _, identifier in sorted(saved, reverse=True)]
+        for limit in (3, 200):
+            items = self.client.get(f'/api/iot/readings?limit={limit}', headers=headers).get_json()['items']
+            self.assertEqual([row['id'] for row in items], expected[:limit])
+
     def test_users_cannot_read_or_use_each_others_devices(self):
         owner, other = self._auth_header('owner@example.test'), self._auth_header('other@example.test')
         plot = self._plot(owner, 'Owner plot')
