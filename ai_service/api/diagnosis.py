@@ -35,7 +35,7 @@ DEFAULTS = {
 
 MESSAGES = {
     "rejected_poor_quality": "Ảnh chưa đủ chất lượng để phân tích ({issues}). Vui lòng chụp lại rõ nét, đủ sáng.",
-    "rejected_non_rice": "Ảnh không phải cây lúa. Vui lòng chụp lại ảnh cây lúa để chẩn đoán bệnh.",
+    "rejected_non_rice": "Hệ thống chưa nhận ra cây lúa trong ảnh nên không chẩn đoán. Vui lòng chụp cận lá hoặc khóm lúa, đủ sáng, nền đơn giản.",
     "rejected_uncertain_scope": "Không đủ chắc chắn đây là cây lúa nên hệ thống từ chối chẩn đoán. Vui lòng chụp cận lá/khóm lúa, nền đơn giản hơn.",
     "healthy": "Không phát hiện vùng bệnh trên cây lúa ở ngưỡng hiện tại. Đây chưa phải xác nhận cây khỏe; hãy tiếp tục theo dõi.",
     "uncertain_lesion": "Có dấu hiệu bất thường nhưng độ tin cậy chưa đạt ngưỡng kết luận bệnh. Cần kiểm tra thực địa hoặc chụp lại cận cảnh.",
