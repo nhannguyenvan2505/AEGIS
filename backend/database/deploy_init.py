@@ -3,13 +3,15 @@
 An empty database is provisioned completely. An existing database is never migrated:
 pending migrations are reported and the command fails, so that someone backs up and
 runs database/migrate.py on purpose. The backend's row-only account is created when
-it is missing and is otherwise left alone.
+it is missing and is otherwise left alone. With AEGIS_PILOT_DIR set, the pilot tables
+(forecast, follow-up) are created too, because the backend account cannot create them.
 
 Environment (besides the AEGIS_MYSQL_* connection settings):
   AEGIS_MYSQL_MIGRATION_USER / _PASSWORD   owns the schema
   AEGIS_MYSQL_ADMIN_USER / _PASSWORD       may create accounts (default user: root)
   AEGIS_MYSQL_RUNTIME_USER / _PASSWORD     the account the backend will use
   AEGIS_MYSQL_RUNTIME_HOST                 its client host pattern (default: %)
+  AEGIS_PILOT_DIR                          pilot store directory; unset: no pilot APIs
 """
 import os
 from pathlib import Path
@@ -70,6 +72,14 @@ def initialize(admin, migration, runtime_user, runtime_password, runtime_host='%
     return dict(state=state, pending=pending, account=account)
 
 
+def provision_pilot(migration, directory):
+    """Create the pilot tables once; later runs only rewrite the store marker."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'frontend'))
+    from pilot_store import prepare_pilot
+    from app.hybrid_pilot import provision
+    provision(dict(STORAGE_BACKEND='mysql', MYSQL=migration), prepare_pilot(directory))
+
+
 def main():
     migration = migration_settings()
     env = os.environ
@@ -82,6 +92,9 @@ def main():
     try:
         result = initialize(admin, migration, env['AEGIS_MYSQL_RUNTIME_USER'],
                             env['AEGIS_MYSQL_RUNTIME_PASSWORD'], env.get('AEGIS_MYSQL_RUNTIME_HOST', '%'))
+        if result['state'] != 'pending' and env.get('AEGIS_PILOT_DIR'):
+            provision_pilot(migration, env['AEGIS_PILOT_DIR'])
+            print('Pilot store ready.')
     except (ValueError, RuntimeError, pymysql.Error) as exc:
         sys.exit(f'Database preparation failed: {exc}')
     if result['state'] == 'pending':

@@ -1,14 +1,15 @@
 # Triển khai AEGIS trên một máy Linux
 
-Phạm vi đã chốt (25–26/11/2026): một máy Linux chạy Docker Compose, gồm HTTPS, Backend, AI, MySQL,
-MongoDB, MQTT và push. **Không gồm** dịch vụ forecast và bản build web admin. Không phụ thuộc
-nhà cung cấp.
+Phạm vi: một máy Linux chạy Docker Compose, gồm HTTPS, Backend, AI, MySQL, MongoDB, MQTT, push
+(chốt 25–26/11/2026) và dịch vụ forecast mô phỏng (thêm ngày 04/12/2026, D-12). **Không gồm** bản
+build web admin. Không phụ thuộc nhà cung cấp.
 
 | Service | Việc làm | Cổng mở ra ngoài |
 |---|---|---|
 | `caddy` | HTTPS, tự xin và gia hạn chứng chỉ | 80, 443 |
 | `backend` | API (gunicorn, 1 worker, 16 thread) | không |
 | `ai` | Nhận diện ảnh; không có xác thực, chỉ Backend gọi được | không |
+| `forecast` | Model dự báo trên **dữ liệu mô phỏng**; chung mạng với Backend, chỉ Backend gọi được | không |
 | `mysql` | Dữ liệu chính | không |
 | `mongo` | MongoDB 7.0 (log suy luận, telemetry) | không |
 | `mongo-outbox` | Đẩy sự kiện đang chờ trong MySQL sang MongoDB | không |
@@ -49,7 +50,8 @@ docker compose ps
 curl -fsS https://api.example.com/health
 ```
 
-`db-init` tạo schema MySQL khi database **còn trống** và tạo tài khoản `aegis_runtime` nếu chưa có.
+`db-init` tạo schema MySQL khi database **còn trống**, tạo tài khoản `aegis_runtime` nếu chưa có
+và tạo các bảng pilot (forecast, follow-up) trong lần chạy đầu.
 MongoDB tự tạo collection, validator, index và tài khoản `aegis_app` khi volume còn trống; đổi mật
 khẩu MongoDB trong `.env` sau đó **không** đổi tài khoản đã tạo.
 
@@ -66,6 +68,18 @@ docker compose run --rm tools python3.11 database/register_models.py
 ```
 
 Xem lại ngưỡng cảnh báo trong web admin trước khi nối thiết bị thật.
+
+### Dữ liệu dự báo cho demo
+
+Dự báo chỉ chạy trên nguồn **mô phỏng**; số đo ESP32 không được đưa vào model. Tạo tài khoản demo
+với hai ruộng mô phỏng, mỗi ruộng một dự báo (hỏi mật khẩu):
+
+```bash
+docker compose exec backend python database/seed_forecast_demo.py --email demo@example.com
+```
+
+Backend chạy ở chế độ pilot nên các API follow-up, nhật ký và rà soát cũng mở (đều cần đăng
+nhập). Tự động hoá và ghi thí nghiệm kiểm soát vẫn tắt.
 
 ## 3. Thiết bị MQTT
 
@@ -134,7 +148,7 @@ dữ liệu chưa được viết thành quy trình; xem [database README](../ba
 
 1. Sao lưu và `verify` (mục 5).
 2. Giữ image cũ: `docker tag aegis-backend:local aegis-backend:previous`.
-3. Lấy code mới rồi `docker compose build backend tools ai`.
+3. Lấy code mới rồi `docker compose build backend forecast tools ai`.
 4. Dừng các tiến trình ghi: `docker compose stop backend mqtt-listener push mongo-outbox`.
 5. Xem và áp migration:
 
@@ -194,7 +208,7 @@ model AI thật (service AI có workflow riêng), tên miền và chứng chỉ 
   dump sẽ được giao lại sau khi khôi phục; bản đã có giống hệt thì chỉ được đánh dấu là đã giao.
 - Khi giữ MongoDB lâu dài: `retention.py` chỉ xoá dòng đã giao trong MySQL; dữ liệu trong MongoDB
   chưa có thời hạn lưu.
-- Dịch vụ forecast không có trong gói; trang sức khoẻ hệ thống sẽ báo không kết nối được.
+- Dự báo chỉ dùng dữ liệu mô phỏng, điểm model chưa hiệu chuẩn; chưa đánh giá trên số đo thật.
 - Web admin phải được phục vụ riêng; thêm origin của nó vào `AEGIS_ADMIN_ALLOWED_ORIGINS`.
 - Model phân phối theo giấy phép ghi trong Release; đọc trước khi cung cấp dịch vụ cho người ngoài
   nhóm.

@@ -21,6 +21,14 @@ cũ mâu thuẫn với file này thì theo file này.
 | D-10 | **Xuất báo cáo chỉ cần PDF**; Excel là mở rộng tương lai (điều chỉnh D-04) | Sửa FR07 (Proposal, SRS), User Story Farmer #14, PB05, Project Plan 4.4, Test Plan TC-RPT-01, Test Report, User Guide. Khớp với mobile hiện chỉ xuất PDF |
 | D-11 | **PB11 Field Camera Stream ngoài phạm vi bản này** (mở rộng tương lai) | Product Backlog PB11 đổi ưu tiên; khớp Architecture và SRS (video trực tiếp là mở rộng tương lai) |
 
+## Bổ sung 04/12/2026
+
+| Mã | Quyết định | Hệ quả |
+|---|---|---|
+| D-12 | **Gói deploy gồm dịch vụ forecast**, Backend chạy chế độ pilot (thay phạm vi 25–26/11) | Server có thêm bảng pilot trong MySQL; API follow-up mở cho người đã đăng nhập |
+| D-13 | **Dự báo giữ dữ liệu mô phỏng.** Thiết bị thật chỉ đo nhiệt độ, độ ẩm và dùng cho cảnh báo ngưỡng | Hai luồng trình bày tách biệt; ghi giới hạn trong Test Report và slide |
+| D-14 | **pH và lượng mưa là mở rộng ngoài phạm vi** dù đã có mã (PR #68) | Số từ thiết bị ảo phải ghi là mô phỏng; không làm thêm hiển thị trên mobile |
+
 ## Căn cứ số liệu
 
 - **D-06:** `AEGIS-AI/experiments/baseline_test_v4_20261020/ap_summary.json`. Chạy ngày 20/10/2026 trên
