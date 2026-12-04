@@ -112,6 +112,18 @@ class IotMqttTests(unittest.TestCase):
         farm = self.client.post('/api/farm/farms', headers=headers, json={'name': 'Farm ' + name, 'address': 'Cần Thơ'}).get_json()['item']
         return self.client.post(f"/api/farm/farms/{farm['id']}/plots", headers=headers, json={'name': name}).get_json()['item']
 
+    def test_write_limit_answers_429_on_iot_routes(self):
+        headers = self._auth_header()
+        plot = self._plot(headers, 'Limited plot')
+        self.app.config['FARM_WRITE_LIMIT'] = 1
+        reading = {'plot_id': plot['id'], 'temperature': 25.0, 'humidity': 80.0}
+        self.client.post('/api/iot/ingest', headers=headers, json=reading)
+        for method, path, body in (('post', '/api/iot/ingest', reading),
+                                   ('put', '/api/iot/bindings', {'device_uid': 'ESP32-X', 'plot_id': plot['id']})):
+            response = getattr(self.client, method)(path, headers=headers, json=body)
+            self.assertEqual(response.status_code, 429, path)
+            self.assertIn('Retry-After', response.headers)
+
     def test_users_cannot_read_or_use_each_others_devices(self):
         owner, other = self._auth_header('owner@example.test'), self._auth_header('other@example.test')
         plot = self._plot(owner, 'Owner plot')

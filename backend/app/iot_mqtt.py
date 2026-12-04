@@ -13,7 +13,7 @@ import uuid
 from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import require_auth
-from .farm import FarmError, body, owned
+from .farm import FarmError, LimitResponse, body, limit_response, owned
 from .iot_alerts import raise_reading_alerts, raise_reconnect_alerts
 from .iot_sensor_readings import is_sensor_payload, save_sensor_reading
 from .mqtt_settings import identify_device, load_mqtt_settings, secure_client
@@ -728,6 +728,9 @@ def enable_iot_mqtt(app):
     @bp.errorhandler(FarmError)
     def handle_farm_error(error):
         return jsonify(success=False, error={'code': error.code, 'message': error.message}), error.status
+
+    # body() enforces the write limit; without this its 429 surfaced as a 500.
+    bp.register_error_handler(LimitResponse, limit_response)
 
     @bp.get('/latest')
     @require_auth
