@@ -1,6 +1,6 @@
 # AEGIS deployment for one Linux host: HTTPS proxy, backend, AI service, MySQL, MongoDB
-# and its outbox delivery, MQTT broker and listener, push worker. The forecast service
-# is not included (decisions 25-26/11/2026). Settings and secrets: deploy/.env, README.md.
+# and its outbox delivery, MQTT broker and listener, push worker and the synthetic
+# forecast model (D-12, 04/12/2026). Settings and secrets: deploy/.env, README.md.
 name: aegis
 
 x-backend-image: &backend-image
@@ -110,6 +110,9 @@ services:
     command: ["python", "database/deploy_init.py"]
     environment:
       <<: [*database, *schema-owner]
+      AEGIS_PILOT_DIR: /app/pilot_data/deploy
+    volumes:
+      - pilot_store:/app/pilot_data
     depends_on:
       mysql:
         condition: service_healthy
@@ -118,8 +121,11 @@ services:
 
   backend:
     <<: [*hardening, *backend-image]
+    # Pilot entry point: forecast and follow-up on top of the core API. Same server settings as the image.
+    command: ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "16", "--timeout", "90", "serve_pilot:create_app()"]
     environment:
       <<: *database
+      AEGIS_PILOT_DIR: /app/pilot_data/deploy
       AEGIS_JWT_SECRET: ${AEGIS_JWT_SECRET:?Set it in deploy/.env}
       AEGIS_AI_URL: http://ai:8000
       # Caddy is the only way in: this service publishes no port.
@@ -133,6 +139,7 @@ services:
     volumes:
       - uploads:/app/backend/mysql-instance/uploads
       - mqtt_status:/app/run:ro
+      - pilot_store:/app/pilot_data
     depends_on:
       db-init:
         condition: service_completed_successfully
@@ -142,6 +149,27 @@ services:
       timeout: 5s
       retries: 12
     networks: [web, data, inference]
+
+  # Synthetic forecast model. No authentication: it listens on 127.0.0.1 inside the
+  # backend's network namespace, so only the backend can call it.
+  forecast:
+    <<: *hardening
+    image: aegis-forecast:local
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+      target: forecast
+    network_mode: "service:backend"
+    depends_on:
+      backend:
+        condition: service_started
+        # A recreated backend gets a new network namespace.
+        restart: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8001), 3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
 
   ai:
     <<: *hardening
@@ -293,6 +321,8 @@ volumes:
   mongo_data:
   mongo_config:
   uploads:
+  # Store markers only; pilot data lives in MySQL and db-init recreates these files.
+  pilot_store:
   mqtt_status:
   caddy_data:
   caddy_config:

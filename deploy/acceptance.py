@@ -28,7 +28,7 @@ import uuid
 HERE = Path(__file__).resolve().parent
 PROJECT = 'aegis-acceptance'
 ENV_FILE, SECRETS, BACKUPS = HERE / '.env', HERE / 'secrets', HERE / 'backups' / 'acceptance'
-SERVICES = ['backend', 'caddy', 'mqtt-listener', 'mosquitto', 'mongo-outbox', 'ai']
+SERVICES = ['backend', 'forecast', 'caddy', 'mqtt-listener', 'mosquitto', 'mongo-outbox', 'ai']
 UPLOADS = '/app/backend/mysql-instance/uploads'
 # Not a decodable picture: the stand-in AI never looks, and the backend only needs the signature.
 IMAGE = b'\x89PNG\r\n\x1a\n' + b'acceptance'
@@ -168,7 +168,7 @@ def https_api():
 
 
 def checks():
-    compose('build', 'backend', 'tools', show=True)
+    compose('build', 'backend', 'forecast', 'tools', show=True)
     owner = run(['docker', 'run', '--rm', 'aegis-tools:local', 'stat', '-c', '%u',
                  '/app/backend/mysql-instance/uploads']).stdout.strip()
     check('a fresh uploads volume created by the tools image stays writable', owner == '10001', owner)
@@ -210,6 +210,19 @@ def checks():
         season_id=season['id'], device_code='ACC-A', sensor_type='temperature', protocol='MQTT',
         source='field', device_uid=DEVICE_A), admin)
     check('farmer and admin accounts, plot and device registration', True)
+
+    capabilities = api.expect(200, 'GET', '/api/mobile/capabilities', token=token)
+    check('the backend advertises the forecast service', capabilities['forecast']['api_available'] is True)
+    wait_for('the forecast model answers', lambda: compose(
+        'exec', '-T', 'backend', 'python', '-c',
+        "import socket; socket.create_connection(('127.0.0.1', 8001), 3).close()", must=False).returncode == 0, 90)
+    demo = dict(email=f'demo-{uuid.uuid4().hex[:8]}@example.test', password=secrets.token_hex(12))
+    seeded = compose('exec', '-T', '-e', 'AEGIS_DEMO_PASSWORD=' + demo['password'], 'backend', 'python',
+                     'database/seed_forecast_demo.py', '--email', demo['email']).stdout
+    forecasts = json.loads(seeded.strip().splitlines()[-1])
+    check('synthetic demo plots get a forecast with a score',
+          len(forecasts) == 2 and all(item['score'] is not None for item in forecasts), forecasts)
+    forecast_path = f"/api/farm/forecasts/{forecasts[0]['forecast_id']}"
 
     wait_for('the stand-in AI answers', lambda: compose(
         'exec', '-T', 'backend', 'python', '-c',
@@ -275,6 +288,9 @@ def checks():
     check('accounts and history survived the restore',
           [item['analysis_id'] for item in history] == [analysis['analysis_id']])
     check('the image survived the restore', api.download(image_path, token) == (200, IMAGE))
+    demo_token = api.expect(200, 'POST', '/api/auth/login', demo)['access_token']
+    kept = api.expect(200, 'GET', forecast_path, token=demo_token)['item']
+    check('the forecast history survived the restore', kept['score'] == forecasts[0]['score'], kept.get('score'))
     seen = api.expect(200, 'GET', f'/api/iot/latest?plot_id={plot}', token=token)['items']
     check('sensor readings survived the restore', 33.0 in [item['temperature'] for item in seen])
     check('the MongoDB inference log survived the restore', mongo_logs(ingest_key) == '1', mongo_logs(ingest_key))

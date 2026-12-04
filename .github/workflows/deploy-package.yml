@@ -10,6 +10,11 @@ on:
       - 'backend/requirements*.txt'
       - 'backend/app/**'
       - 'backend/database/**'
+      - 'backend/pilot_app.py'
+      - 'backend/serve_pilot.py'
+      - 'frontend/*.py'
+      - 'forecast_demo/**'
+      - 'tools/forecast_demo.py'
       - '.github/workflows/deploy-package.yml'
   workflow_dispatch:
 
