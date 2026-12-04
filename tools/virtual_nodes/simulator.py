@@ -16,12 +16,12 @@ from app.mqtt_settings import load_mqtt_settings, secure_client
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--interval', type=int, default=60, help='giây giữa hai lần gửi (10..240)')
+    parser.add_argument('--interval', type=int, default=60, help='giây giữa hai lần gửi (10..150)')
     parser.add_argument('--device', action='append', default=[], help='chỉ chạy device_uid này (lặp lại được)')
     parser.add_argument('--once', action='store_true', help='gửi một lượt rồi thoát')
     args = parser.parse_args()
-    if not 10 <= args.interval <= 240:  # quá 5 phút thì thiết bị bị coi là mất kết nối
-        parser.error('--interval phải từ 10 đến 240')
+    if not 10 <= args.interval <= 150:  # quá 3 phút thì thiết bị bị coi là mất kết nối
+        parser.error('--interval phải từ 10 đến 150')
 
     common.load_mqtt_env()
     config = load_mqtt_settings(os.environ)

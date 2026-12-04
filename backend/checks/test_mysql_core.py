@@ -694,6 +694,10 @@ class MySQLCoreTests(unittest.TestCase):
         self.reading(uid,26.0,60.0)
         self.reading(uid,26.0,61.0)
         self.assertEqual(kinds(),[('device_online','info')])
+        # The board sends every 60 s, so one lost packet is not an outage.
+        silence(2)
+        self.reading(uid,26.0,61.5)
+        self.assertEqual(kinds(),[('device_online','info')])
         # Nobody opened the list during the outage, so it is added with the return.
         silence(30)
         self.reading(uid,26.0,62.0)
