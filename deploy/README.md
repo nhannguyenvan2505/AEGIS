@@ -69,6 +69,12 @@ docker compose run --rm tools python3.11 database/register_models.py
 
 Xem lại ngưỡng cảnh báo trong web admin trước khi nối thiết bị thật.
 
+**Email OTP.** Đổi/quên mật khẩu cần máy chủ thư: điền `AEGIS_SMTP_HOST`, `AEGIS_SMTP_USER`,
+`AEGIS_SMTP_PASSWORD` trong `.env` rồi `docker compose up -d backend`. Bản triển khai không bao giờ
+ghi mã vào log; khi chưa cấu hình, mã không được gửi (log backend ghi "SMTP is required"; đổi mật khẩu trả 503), còn API
+quên mật khẩu vẫn trả thành công để không lộ email nào có tài khoản. Kiểm bằng một tài khoản của
+nhóm sau khi cài. Một số nhà cung cấp máy chủ chặn cổng 25; dùng cổng 587, hoặc 465 kèm `AEGIS_SMTP_SSL=1`.
+
 ### Dữ liệu dự báo cho demo
 
 Dự báo chỉ chạy trên nguồn **mô phỏng**; số đo ESP32 không được đưa vào model. Tạo tài khoản demo

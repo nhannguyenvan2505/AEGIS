@@ -1,4 +1,5 @@
 """What a deployment adds: a trusted reverse proxy and a separate MQTT listener process."""
+import io
 import json
 import os
 import sys
@@ -15,6 +16,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'database')]
 from app import create_app  # noqa: E402
 from app.iot_mqtt import get_mqtt_status  # noqa: E402
 from app.mqtt_status import read_status, write_status  # noqa: E402
+from app.password_otp import send_otp_email  # noqa: E402
 import run_mqtt  # noqa: E402
 
 
@@ -33,6 +35,25 @@ class Environment(unittest.TestCase):
     def make_app(self, **config):
         return create_app(dict(TESTING=True, DATABASE_PATH=self.root / 'test.db',
                                UPLOAD_DIR=self.root / 'uploads', **config))
+
+
+class PasswordOtpMailTests(Environment):
+    """A deployment must never fall back to printing password codes."""
+
+    def test_compose_requires_smtp_delivery(self):
+        compose = (ROOT.parent / 'deploy' / 'compose.yaml').read_text(encoding='utf-8')
+        backend = compose.split('\n  backend:\n')[1].split('\n  forecast:\n')[0]
+        self.assertIn('AEGIS_OTP_DELIVERY: smtp\n', backend)
+        for name in ('HOST', 'PORT', 'TLS', 'SSL', 'USER', 'PASSWORD', 'FROM'):
+            self.assertIn(f'AEGIS_SMTP_{name}: ${{AEGIS_SMTP_{name}:-', backend)
+
+    def test_without_a_mail_server_no_code_is_printed(self):
+        os.environ.update(AEGIS_OTP_DELIVERY='smtp', AEGIS_SMTP_HOST='')
+        app = self.make_app()
+        with app.app_context(), patch('sys.stderr', new_callable=io.StringIO) as printed:
+            with self.assertRaises(RuntimeError):
+                send_otp_email(app.config, 'farmer@example.test', '123456')
+        self.assertNotIn('123456', printed.getvalue())
 
 
 class TrustedProxyTests(Environment):

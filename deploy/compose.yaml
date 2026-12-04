@@ -134,6 +134,16 @@ services:
       # The mqtt-listener service subscribes; the web server only reports its status.
       AEGIS_MQTT_ENABLED: "0"
       AEGIS_MQTT_STATUS_FILE: /app/run/mqtt-status.json
+      # Password OTP mail. "smtp" is fixed here so a code is never written to the log:
+      # while AEGIS_SMTP_HOST is empty, sending fails instead.
+      AEGIS_OTP_DELIVERY: smtp
+      AEGIS_SMTP_HOST: ${AEGIS_SMTP_HOST:-}
+      AEGIS_SMTP_PORT: ${AEGIS_SMTP_PORT:-587}
+      AEGIS_SMTP_TLS: ${AEGIS_SMTP_TLS:-1}
+      AEGIS_SMTP_SSL: ${AEGIS_SMTP_SSL:-0}
+      AEGIS_SMTP_USER: ${AEGIS_SMTP_USER:-}
+      AEGIS_SMTP_PASSWORD: ${AEGIS_SMTP_PASSWORD:-}
+      AEGIS_SMTP_FROM: ${AEGIS_SMTP_FROM:-}
       # Empty: no other web origin may call the admin API.
       AEGIS_ADMIN_ALLOWED_ORIGINS: ${AEGIS_ADMIN_ALLOWED_ORIGINS:-}
     volumes:
