@@ -11,15 +11,27 @@ import sqlite3
 import uuid
 
 
-def open_connection(config):
+def _options(config):
     import pymysql
     options = dict(config.get('MYSQL', {}))
     required = ('host','port','user','password','database')
     if any(key not in options or options[key] in ('', None) for key in required):
         raise ValueError('MYSQL requires host, port, user, password and database')
-    return pymysql.connect(**options, charset='utf8mb4', cursorclass=pymysql.cursors.DictCursor,
-                           autocommit=False, connect_timeout=5, read_timeout=15, write_timeout=15,
-                           init_command="SET time_zone='+00:00', innodb_lock_wait_timeout=5")
+    return dict(options, charset='utf8mb4', cursorclass=pymysql.cursors.DictCursor,
+                autocommit=False, connect_timeout=5, read_timeout=15, write_timeout=15,
+                init_command="SET time_zone='+00:00', innodb_lock_wait_timeout=5")
+
+
+def open_connection(config):
+    """A new connection of its own; use it when the session is changed (SET SESSION)."""
+    import pymysql
+    return pymysql.connect(**_options(config))
+
+
+def pooled_connection(config):
+    """A reused connection for one short transaction. See mysql_pool."""
+    from ..mysql_pool import connect
+    return connect(**_options(config))
 
 
 @contextmanager
@@ -27,7 +39,7 @@ def mysql_repository(config):
     import pymysql
     connection = None
     try:
-        connection = open_connection(config)
+        connection = pooled_connection(config)
         connection.begin()
         repo = MySQLRepository(connection)
         if repo.one('SELECT id FROM runtime_lock WHERE id=1 FOR UPDATE') is None:

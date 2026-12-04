@@ -14,7 +14,7 @@ import sqlite3
 
 import sqlglot
 from sqlglot import exp
-from .repositories.mysql import open_connection, MySQLRepository, PROJECTIONS
+from .repositories.mysql import open_connection, pooled_connection, MySQLRepository, PROJECTIONS
 
 SCHEMA_PATH=Path(__file__).resolve().parents[1]/'database'/'pilot_schema.json'
 LAYOUT=json.loads(SCHEMA_PATH.read_text(encoding='utf-8'))
@@ -193,7 +193,7 @@ def connection(path,readonly=False):
     active=ACTIVE.get() or {}; identity=(config['MYSQL']['database'],key,scope)
     if identity in active:
         yield active[identity];return
-    db=open_connection(config)
+    db=pooled_connection(config)
     wrapper=PilotConnection(db,config,key,scope,readonly)
     token=ACTIVE.set(dict(active,**{}))
     ACTIVE.get()[identity]=wrapper
