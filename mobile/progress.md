@@ -456,3 +456,10 @@
 - Các file đã chỉnh sửa: `src/app/_layout.tsx`, `progress.md`.
 - Kết quả kiểm tra: `tsc --noEmit` toàn bộ mobile không còn lỗi; `eslint src/app/_layout.tsx` đạt; test mobile 81/81 đạt (78 chạy trực tiếp, 2 qua `backend/checks/mobile_http.py`, 1 qua bộ chạy tạm ngoài repo cho `followup-http.test.mjs`).
 - # Vấn đề còn tồn tại: chưa mở app để kiểm tra điều hướng và vùng thanh trạng thái.
+
+## 2026-12-04 — Sửa đường dẫn lặp /api (push token và hồ sơ)
+
+- Công việc: `EXPO_PUBLIC_API_URL` đã có đuôi `/api`, nên bỏ tiền tố `/api` thừa ở hai lời gọi đăng ký/huỷ push token và đọc/lưu hồ sơ (trước đó server trả 404). Thêm test chặn lỗi lặp lại. Nhánh `nvn/sua-lap-api-mobile`.
+- Các file đã chỉnh sửa: `src/features/push/pushClient.ts`, `src/features/profile/profileStorage.ts`, `scripts/api-paths.test.mjs`, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` đạt; `eslint` ba file mã đạt; test mới không đạt trước khi sửa và đạt sau khi sửa; 79/82 test chạy trực tiếp đạt, 3 test cần server: 2 đạt qua `backend/checks/mobile_http.py` (bộ này 3/3), `followup-http.test.mjs` chưa chạy.
+- # Vấn đề còn tồn tại: chưa thử trên điện thoại (lưu hồ sơ, đăng ký push token).
