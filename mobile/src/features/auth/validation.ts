@@ -7,6 +7,11 @@ export type ChangePasswordValues = {
   newPassword: string;
   confirmPassword: string;
 };
+export type OtpChangePasswordValues = {
+  otp: string;
+  newPassword: string;
+  confirmPassword: string;
+};
 
 function validateEmail(email: string): string | undefined {
   const value = email.trim();
@@ -51,6 +56,25 @@ export function validateChangePassword(
 ): FieldErrors<ChangePasswordValues> {
   return {
     currentPassword: validatePassword(values.currentPassword, 'mật khẩu hiện tại'),
+    newPassword: validatePassword(values.newPassword, 'mật khẩu mới', true),
+    confirmPassword: !values.confirmPassword.trim()
+      ? 'Vui lòng xác nhận mật khẩu mới.'
+      : values.confirmPassword !== values.newPassword
+        ? 'Mật khẩu mới xác nhận không trùng khớp.'
+        : undefined,
+  };
+}
+
+export function validateOtpChangePassword(
+  values: OtpChangePasswordValues,
+): FieldErrors<OtpChangePasswordValues> {
+  const otp = values.otp.trim();
+  return {
+    otp: !otp
+      ? 'Vui lòng nhập mã OTP.'
+      : /^\d{6}$/.test(otp)
+        ? undefined
+        : 'Mã OTP phải gồm đúng 6 chữ số.',
     newPassword: validatePassword(values.newPassword, 'mật khẩu mới', true),
     confirmPassword: !values.confirmPassword.trim()
       ? 'Vui lòng xác nhận mật khẩu mới.'
