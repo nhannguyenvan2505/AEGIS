@@ -24,6 +24,7 @@ import { forecastNumber } from '../prediction/forecastFields';
 import { usePlotIot } from '../prediction/IotPreviewContext';
 import { HomeMetric, HomeSheet, homeColors as colors } from './components/HomeUI';
 import { HomePlotPicker } from './components/HomePlotPicker';
+import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
 const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất', 'Lượng mưa'];
 // The API has no device presence flag, so a recent reading is what counts as online.
@@ -44,9 +45,32 @@ function DashboardHome() {
   const resource = useFarmData(loader);
   const plots = resource.data && resource.data.farmId === farmId ? resource.data.plots : [];
   const [selectedPlot, setSelectedPlot] = useState<FarmPlot>();
+  // Ruộng chọn lần cuối được nhớ theo tài khoản, để đổi tab hay mở lại app vẫn về đúng ruộng đó.
+  const userId = session?.user.id;
+  const [saved, setSaved] = useState(() => (userId ? cachedHomePlot(userId) : undefined));
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    void readHomePlot(userId).then(choice => {
+      if (live) setSaved(choice);
+    });
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+  useEffect(() => {
+    if (!userId || !saved || !workspace.farms.some(item => item.id === saved.farmId)) return;
+    if (claimFarmRestore(userId) && saved.farmId !== selectedFarmId) selectFarm(saved.farmId);
+  }, [userId, saved, workspace.farms, selectedFarmId, selectFarm]);
+  const wantedPlotId =
+    selectedPlot && selectedPlot.farm_id === farmId
+      ? selectedPlot.id
+      : saved && saved.farmId === farmId
+        ? saved.plotId
+        : undefined;
   const plot =
     resource.data?.farmId === farmId
-      ? (plots.find(item => item.id === selectedPlot?.id) ?? plots[0])
+      ? (plots.find(item => item.id === wantedPlotId) ?? plots[0])
       : selectedPlot?.farm_id === farmId
         ? selectedPlot
         : undefined;
@@ -320,6 +344,11 @@ function DashboardHome() {
             onSelect={item => {
               selectFarm(item.farm_id);
               setSelectedPlot(item);
+              if (userId) {
+                const choice = { farmId: item.farm_id, plotId: item.id };
+                saveHomePlot(userId, choice);
+                setSaved(choice);
+              }
               setSheet(undefined);
             }}
           />
