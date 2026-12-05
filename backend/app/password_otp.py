@@ -134,43 +134,109 @@ def _consume_token(db, is_mysql, token_id, now):
     return cur.rowcount == 1
 
 
-def _attempts_key(token_id):
-    return hashlib.sha256(f'otp_attempts:{token_id}'.encode('utf-8')).hexdigest()
+def _bucket_key(raw_key):
+    return hashlib.sha256(raw_key.encode('utf-8')).hexdigest()
+
+
+def _bucket_one(db, is_mysql, key):
+    sql = 'SELECT window_start, request_count, expires_at FROM rate_limit_buckets WHERE bucket_key=%s'
+    if is_mysql:
+        return db.one(sql, (key,))
+    return db.db.execute(sql.replace('%s', '?'), (key,)).fetchone()
+
+
+def read_bucket(db, is_mysql, raw_key, now=None):
+    """Read an optional non-expired bucket row from `rate_limit_buckets`."""
+    row = _bucket_one(db, is_mysql, _bucket_key(raw_key))
+    if row is None:
+        return None
+    if now is not None and int(row['expires_at']) <= now:
+        return None
+    return dict(row)
+
+
+def bump_bucket(db, is_mysql, raw_key, now, expires_at):
+    """Atomically increment or reset an attempt/sequence bucket in `rate_limit_buckets`."""
+    key = _bucket_key(raw_key)
+    row = _bucket_one(db, is_mysql, key)
+    if row is not None and int(row['expires_at']) > now:
+        count = int(row['request_count']) + 1
+        new_exp = max(int(row['expires_at']), int(expires_at))
+        sql = 'UPDATE rate_limit_buckets SET request_count=%s, expires_at=%s WHERE bucket_key=%s'
+        params = (count, new_exp, key)
+        db.execute(sql, params) if is_mysql else db.db.execute(sql.replace('%s', '?'), params)
+        return count
+    if row is not None:
+        sql = 'UPDATE rate_limit_buckets SET window_start=%s, request_count=1, expires_at=%s WHERE bucket_key=%s'
+        params = (now, expires_at, key)
+        db.execute(sql, params) if is_mysql else db.db.execute(sql.replace('%s', '?'), params)
+        return 1
+    sql = 'INSERT INTO rate_limit_buckets VALUES (%s,%s,%s,%s)'
+    params = (key, now, 1, expires_at)
+    db.execute(sql, params) if is_mysql else db.db.execute(sql.replace('%s', '?'), params)
+    return 1
+
+
+def claim_bucket_once(db, is_mysql, raw_key, now, expires_at):
+    """Mark a one-time token key as consumed; return False if already active."""
+    key = _bucket_key(raw_key)
+    row = _bucket_one(db, is_mysql, key)
+    if row is not None and int(row['expires_at']) > now:
+        return False
+    if row is not None:
+        sql = 'UPDATE rate_limit_buckets SET window_start=%s, request_count=1, expires_at=%s WHERE bucket_key=%s'
+        params = (now, expires_at, key)
+    else:
+        sql = 'INSERT INTO rate_limit_buckets VALUES (%s,%s,%s,%s)'
+        params = (key, now, 1, expires_at)
+    db.execute(sql, params) if is_mysql else db.db.execute(sql.replace('%s', '?'), params)
+    return True
+
+
+def set_cooldown_bucket(db, is_mysql, raw_key, now, cooldown):
+    """Record resend cooldown window in `rate_limit_buckets`."""
+    if cooldown <= 0:
+        return
+    key = _bucket_key(raw_key)
+    expires_at = now + cooldown
+    row = _bucket_one(db, is_mysql, key)
+    if row is not None:
+        sql = 'UPDATE rate_limit_buckets SET window_start=%s, request_count=1, expires_at=%s WHERE bucket_key=%s'
+        params = (now, expires_at, key)
+    else:
+        sql = 'INSERT INTO rate_limit_buckets VALUES (%s,%s,%s,%s)'
+        params = (key, now, 1, expires_at)
+    db.execute(sql, params) if is_mysql else db.db.execute(sql.replace('%s', '?'), params)
+
+
+def cooldown_remaining(db, is_mysql, raw_key, cooldown, now):
+    """Return seconds remaining in resend cooldown, or 0 if clear."""
+    if cooldown <= 0:
+        return 0
+    row = read_bucket(db, is_mysql, raw_key, now=now)
+    if row is None:
+        return 0
+    remaining = int(row['window_start']) + cooldown - now
+    return remaining if remaining > 0 else 0
 
 
 def _get_attempts(db, is_mysql, token_id):
-    key = _attempts_key(token_id)
-    if is_mysql:
-        row = db.one('SELECT request_count FROM rate_limit_buckets WHERE bucket_key=%s', (key,))
-    else:
-        row = db.db.execute('SELECT request_count FROM rate_limit_buckets WHERE bucket_key=?', (key,)).fetchone()
+    row = read_bucket(db, is_mysql, f'otp_attempts:{token_id}')
     return 0 if row is None else int(row['request_count'])
 
 
 def _bump_attempts(db, is_mysql, token_id, now, expires_at):
-    key = _attempts_key(token_id)
-    if is_mysql:
-        row = db.one('SELECT request_count FROM rate_limit_buckets WHERE bucket_key=%s', (key,))
-        if row:
-            count = int(row['request_count']) + 1
-            db.execute('UPDATE rate_limit_buckets SET request_count=%s WHERE bucket_key=%s', (count, key))
-            return count
-        db.execute('INSERT INTO rate_limit_buckets VALUES (%s,%s,%s,%s)', (key, now, 1, expires_at))
-        return 1
-    row = db.db.execute('SELECT request_count FROM rate_limit_buckets WHERE bucket_key=?', (key,)).fetchone()
-    if row:
-        count = int(row['request_count']) + 1
-        db.db.execute('UPDATE rate_limit_buckets SET request_count=? WHERE bucket_key=?', (count, key))
-        return count
-    db.db.execute('INSERT INTO rate_limit_buckets VALUES (?,?,?,?)', (key, now, 1, expires_at))
-    return 1
+    return bump_bucket(db, is_mysql, f'otp_attempts:{token_id}', now, expires_at)
 
 
-def _record_otp_audit(db, is_mysql, user_id, action):
+def record_otp_audit(db, is_mysql, user_id, action):
     if not is_mysql:
         return
     db.execute('''INSERT INTO audit_logs(user_id, action, entity_type, entity_id, details_json)
                   VALUES (%s, %s, 'user', %s, '{}')''', (db.uid(user_id), action, user_id))
+
+
+_record_otp_audit = record_otp_audit
 
 
 def issue_password_otp(db, config, user_id, now):
@@ -227,7 +293,23 @@ def _smtp_setting(config, local_env, config_key, env_key, default=''):
     return local_env.get(env_key, default)
 
 
-def send_otp_email(config, to_email, otp):
+_EMAIL_TEMPLATES = {
+    'password_change': (
+        '[AEGIS] Mã xác thực đổi mật khẩu',
+        'Mã OTP xác thực đổi mật khẩu tài khoản AEGIS của bạn là: {otp}\n'
+        'Mã có hiệu lực trong {ttl_min} phút và tối đa {max_attempts} lần nhập sai.\n'
+        'Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email này và đổi mật khẩu ngay.',
+    ),
+    'register': (
+        '[AEGIS] Mã xác thực đăng ký tài khoản',
+        'Mã OTP xác thực đăng ký tài khoản AEGIS của bạn là: {otp}\n'
+        'Mã có hiệu lực trong {ttl_min} phút và tối đa {max_attempts} lần nhập sai.\n'
+        'Nếu bạn không thực hiện đăng ký trên AEGIS, hãy bỏ qua email này.',
+    ),
+}
+
+
+def send_otp_email(config, to_email, otp, purpose='password_change'):
     """Deliver the 6-digit OTP via custom hook, SMTP when configured, or local dev console."""
     sender = config.get('OTP_EMAIL_SENDER')
     if callable(sender):
@@ -242,7 +324,7 @@ def send_otp_email(config, to_email, otp):
             raise RuntimeError('SMTP is required but AEGIS_SMTP_HOST is not configured')
         print(f'[AEGIS DEV OTP] email={mask_email(to_email)} otp={otp} (het han sau {config["OTP_TTL_SECONDS"] // 60} phut)',
               file=sys.stderr, flush=True)
-        current_app.logger.info('Issued dev-mode password-change OTP for %s', mask_email(to_email))
+        current_app.logger.info('Issued dev-mode OTP (%s) for %s', purpose, mask_email(to_email))
         return 'dev_log'
 
     port = int(_smtp_setting(config, local_env, 'SMTP_PORT', 'AEGIS_SMTP_PORT', '587') or 587)
@@ -252,16 +334,13 @@ def send_otp_email(config, to_email, otp):
     use_ssl = (str(_smtp_setting(config, local_env, 'SMTP_SSL', 'AEGIS_SMTP_SSL', '0')) == '1') or port == 465
     use_tls = str(_smtp_setting(config, local_env, 'SMTP_TLS', 'AEGIS_SMTP_TLS', '1')) != '0'
 
+    subject, body_template = _EMAIL_TEMPLATES.get(purpose, _EMAIL_TEMPLATES['password_change'])
+    ttl_min = max(1, config['OTP_TTL_SECONDS'] // 60)
     msg = EmailMessage()
-    msg['Subject'] = '[AEGIS] Mã xác thực đổi mật khẩu'
+    msg['Subject'] = subject
     msg['From'] = sender_addr
     msg['To'] = to_email
-    ttl_min = max(1, config['OTP_TTL_SECONDS'] // 60)
-    msg.set_content(
-        f'Mã OTP xác thực đổi mật khẩu tài khoản AEGIS của bạn là: {otp}\n'
-        f'Mã có hiệu lực trong {ttl_min} phút và tối đa {config["OTP_MAX_ATTEMPTS"]} lần nhập sai.\n'
-        'Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email này và đổi mật khẩu ngay.'
-    )
+    msg.set_content(body_template.format(otp=otp, ttl_min=ttl_min, max_attempts=config['OTP_MAX_ATTEMPTS']))
 
     if use_ssl:
         with smtplib.SMTP_SSL(host, port, timeout=15) as client:

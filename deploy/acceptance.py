@@ -184,6 +184,12 @@ def checks():
 
     check('backend image carries no .env file', compose(
         'exec', '-T', 'backend', 'find', '/app', '-name', '.env*').stdout.strip() == '')
+    # The gunicorn master is one of the processes carrying the command line.
+    count = compose('exec', '-T', 'backend', 'python', '-c',
+                    'import os; from pathlib import Path\n'
+                    "print(sum(b'serve_pilot:create_app()' in p.read_bytes() "
+                    "for p in Path('/proc').glob('[0-9]*/cmdline') if p.parts[2] != str(os.getpid())))").stdout.strip()
+    check('backend runs a master and four workers', count == '5', count)
     check('backend does not run as root', compose('exec', '-T', 'backend', 'id', '-u').stdout.strip() == '10001')
     check('web backend has no MongoDB password',
           compose('exec', '-T', 'backend', 'printenv', 'AEGIS_MONGO_PASSWORD', must=False).returncode != 0)
