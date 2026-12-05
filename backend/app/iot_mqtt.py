@@ -1,6 +1,6 @@
 """Live ESP32 MQTT telemetry listener, persistence and API endpoints."""
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import logging
@@ -13,6 +13,12 @@ import uuid
 from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import require_auth
+from .esp32_hourly_forecast import (
+    DEFAULT_WINDOW_HOURS,
+    MAX_WINDOW_HOURS,
+    aggregate_esp32_hourly,
+    assess_hourly_disease_risk,
+)
 from .farm import FarmError, LimitResponse, body, limit_response, owned
 from .iot_alerts import raise_reading_alerts, raise_reconnect_alerts
 from .iot_sensor_readings import is_sensor_payload, save_sensor_reading
@@ -577,6 +583,34 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
     }
 
 
+def query_esp32_hourly_forecast(config, *, plot_ids, plot_id=None, hours=DEFAULT_WINDOW_HOURS):
+    """Aggregate real ESP32 readings into hourly buckets and score 24h-72h disease risk."""
+    safe_hours = max(1, min(int(hours), MAX_WINDOW_HOURS))
+    now_utc = datetime.now(timezone.utc)
+    cutoff = (now_utc - timedelta(hours=safe_hours + 1)).isoformat()
+    if plot_ids is not None:
+        plot_ids = list(plot_ids)
+        if not plot_ids or (plot_id and plot_id not in plot_ids):
+            return assess_hourly_disease_risk(
+                aggregate_esp32_hourly([], end_at=now_utc, window_hours=safe_hours)
+            )
+    if plot_id:
+        where, values = 'r.plot_id=%s AND r.observed_at >= %s', (plot_id, cutoff)
+    elif plot_ids is None:
+        where, values = 'r.observed_at >= %s', (cutoff,)
+    else:
+        marks = _in_clause(plot_ids)
+        where, values = f'r.plot_id IN ({marks}) AND r.observed_at >= %s', (*plot_ids, cutoff)
+
+    sql = (f'SELECT r.temperature, r.humidity, r.observed_at FROM esp32_telemetry_readings r '
+           f'WHERE {where} ORDER BY r.observed_at ASC, r.reading_id ASC')
+    with _db_cursor(config) as (cur, is_mysql):
+        cur.execute(_param(sql, is_mysql), values)
+        rows = [dict(r) for r in cur.fetchall()]
+    hourly = aggregate_esp32_hourly(rows, end_at=now_utc, window_hours=safe_hours)
+    return assess_hourly_disease_risk(hourly)
+
+
 class MqttTelemetryService:
     """Background paho-mqtt subscriber bridging ESP32 payloads into AEGIS storage."""
 
@@ -788,6 +822,34 @@ def enable_iot_mqtt(app):
         data = query_esp32_telemetry(current_app.config, plot_ids=_user_plot_ids(current_app.config),
                                      plot_id=plot_id, device_uid=device_uid, limit=_parse_limit())
         return jsonify(success=True, mqtt=_public_status(current_app), **_public_telemetry(data))
+
+    @bp.get('/hourly-forecast')
+    @require_auth
+    def hourly_forecast():
+        plot_id = request.args.get('plot_id') or None
+        if plot_id is not None:
+            try:
+                plot_id = str(uuid.UUID(plot_id))
+            except ValueError:
+                raise FarmError('invalid_plot_id', 'plot_id phải là UUID hợp lệ.')
+            with connect(current_app.config) as db:
+                owned(db, 'plots', plot_id)
+        raw_hours = request.args.get('hours')
+        hours = DEFAULT_WINDOW_HOURS
+        if raw_hours is not None:
+            try:
+                hours = int(raw_hours)
+            except ValueError:
+                raise FarmError('invalid_hours', 'hours phải là số nguyên từ 1 đến 168.')
+            if not 1 <= hours <= MAX_WINDOW_HOURS:
+                raise FarmError('invalid_hours', 'hours phải từ 1 đến 168.')
+        forecast = query_esp32_hourly_forecast(
+            current_app.config,
+            plot_ids=_user_plot_ids(current_app.config),
+            plot_id=plot_id,
+            hours=hours,
+        )
+        return jsonify(success=True, plot_id=plot_id, **forecast)
 
     @bp.post('/ingest')
     @require_auth
