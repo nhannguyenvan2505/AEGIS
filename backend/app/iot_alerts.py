@@ -13,7 +13,7 @@ import hashlib
 
 from .push import enqueue
 
-OFFLINE_AFTER_SECONDS = 180  # three 60 s send intervals; same window as the mobile home screen and Web Admin
+OFFLINE_AFTER_SECONDS = 30  # same window as the mobile home screen and the Web Admin default
 _LOCAL_TZ = timezone(timedelta(hours=7))
 # The devices on one owner's plots. A binding wins over the admin registry, as at ingest.
 _PLOT_DEVICES = '''SELECT b.device_uid, b.device_name, f.field_id, f.field_name, f.external_id plot_id, f.user_id owner
@@ -144,12 +144,16 @@ def raise_reconnect_alerts(cur, *, plot_id, device_id, device_uid, reading_id, r
                    WHERE r.device_uid=%s AND r.reading_id<%s AND p.user_id=%s LIMIT 1''',
                 (device_uid, reading_id, field['user_id']))
     first_for_account = cur.fetchone() is None
-    if not (silent or first_for_account):
+    # A device moved between plots keeps sending, so the move itself is what the new plot is told about.
+    moved = previous is not None and previous['plot_id'] != plot_id
+    if not (silent or first_for_account or moved):
         return
     # First contact looks back to the beginning so any earlier report of it blocks a duplicate.
     # A notice of this return can only date from after the silence limit; an older one, such as the
     # first-connection notice, is about something else.
+    # After a move, anything listed since the last reading elsewhere already reports this arrival.
     since = (datetime(1970, 1, 2) if first_for_account
+             else seen.replace(tzinfo=None) if moved
              else (seen + timedelta(seconds=OFFLINE_AFTER_SECONDS)).replace(tzinfo=None))
     online_key = _source_key('online', device_uid)
     # A redelivered packet must not report the same return twice.
@@ -170,6 +174,9 @@ def raise_reconnect_alerts(cur, *, plot_id, device_id, device_uid, reading_id, r
     if first_for_account:
         title = 'Thiết bị IoT đã kết nối'
         message = f"{name} đã kết nối và gửi số đo đầu tiên cho ruộng {field['field_name']} lúc {_local_time(back)}."
+    elif moved:
+        title = 'Thiết bị IoT đã kết nối'
+        message = f"{name} đã chuyển sang và gửi số đo cho ruộng {field['field_name']} lúc {_local_time(back)}."
     else:
         title = 'Thiết bị IoT đã kết nối lại'
         message = f"{name} tại ruộng {field['field_name']} đã gửi số đo trở lại lúc {_local_time(back)}."
