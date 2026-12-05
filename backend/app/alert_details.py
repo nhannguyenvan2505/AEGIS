@@ -151,10 +151,10 @@ def alert_details(repo, alert_id):
         reason = _threshold_reason(repo, source.split(':', 1)[1])
         advice_key = 'threshold'
     elif row['alert_type'] == 'device_offline':
-        reason = (f'Thiết bị không gửi số đo nào trong hơn {OFFLINE_AFTER_SECONDS // 60} phút, '
-                  'trong khi bình thường cứ 1 phút gửi một lần.')
+        reason = f'Thiết bị không gửi số đo nào trong hơn {OFFLINE_AFTER_SECONDS} giây.'
     elif row['alert_type'] == 'device_online':
-        reason = 'Thiết bị đã gửi số đo trở lại sau một thời gian không có dữ liệu, hoặc vừa gửi số đo đầu tiên.'
+        reason = ('Thiết bị đã gửi số đo trở lại sau một thời gian không có dữ liệu, vừa gửi số đo đầu tiên, '
+                  'hoặc vừa được chuyển sang ruộng này.')
     elif row['alert_type'] == 'high_risk':
         readings = _prediction(repo, row['prediction_id'])
         reason = ('Điểm nguy cơ đạo ôn 72 giờ tới của mô hình chạm ngưỡng cảnh báo do quản trị viên đặt. '

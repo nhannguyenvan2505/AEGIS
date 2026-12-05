@@ -28,7 +28,7 @@ import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './
 
 const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí'];
 // The API has no device presence flag, so a recent reading is what counts as online.
-const ONLINE_WINDOW_MS = 180 * 1000;
+const ONLINE_WINDOW_MS = 30 * 1000;
 
 function DashboardHome() {
   const { ready, session } = useAuth();
