@@ -43,6 +43,34 @@ export async function farmAlerts(
   return response;
 }
 
+export type AlertReading = { key: string; label: string; value: number | string; unit: string };
+export type AlertDetail = FarmAlert & {
+  details: {
+    plot_id: string;
+    farm_id: string;
+    device: string | null;
+    readings: AlertReading[];
+    measured_at: string | null;
+    readings_note: string | null;
+    reason: string | null;
+    advice: string[];
+    advice_note: string;
+  } | null;
+};
+
+/** One alert with the readings behind it, why it fired and what to do. */
+export async function alertDetail(alertId: number, token: string) {
+  const { item, details } = await request<{ item: FarmAlert; details: AlertDetail['details'] }>(
+    `/alerts/${alertId}`,
+    {},
+    token,
+    15000,
+    'Chưa tải được chi tiết cảnh báo. Hãy thử tải lại.',
+  );
+  if (!item || typeof item.id !== 'number') throw new Error('Dữ liệu cảnh báo không hợp lệ.');
+  return { ...item, details: details ?? null };
+}
+
 export async function acknowledgeAlert(alertId: number, token: string) {
   const { item } = await request<{ item: FarmAlert }>(
     `/alerts/${alertId}/acknowledge`,

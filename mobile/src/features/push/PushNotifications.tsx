@@ -42,7 +42,7 @@ async function registerDevice(accessToken: string) {
   await pushRegistry.register(accessToken, data, setup.platform);
 }
 
-/** Registers this device for the signed-in farmer and opens the alert list on a tapped push. */
+/** Registers this device for the signed-in farmer and opens the alert on a tapped push. */
 export function PushNotifications() {
   const { session } = useAuth();
   const accessToken = session?.access_token;
@@ -59,8 +59,11 @@ export function PushNotifications() {
   useEffect(() => {
     if (!accessToken || !response) return;
     if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-    if (alertIdFrom(response.notification.request.content.data) === null) return;
+    const alertId = alertIdFrom(response.notification.request.content.data);
+    if (alertId === null) return;
+    // A tapped push opens that alert's own page; Back returns to the inbox.
     router.push('/notifications');
+    router.push({ pathname: '/notifications/[alertId]', params: { alertId: String(alertId) } });
     void Notifications.clearLastNotificationResponseAsync().catch(() => {});
   }, [accessToken, response]);
 
