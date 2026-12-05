@@ -121,8 +121,10 @@ services:
 
   backend:
     <<: [*hardening, *backend-image]
-    # Pilot entry point: forecast and follow-up on top of the core API. Same server settings as the image.
-    command: ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "16", "--timeout", "90", "serve_pilot:create_app()"]
+    # Pilot entry point: forecast and follow-up on top of the core API.
+    # Several processes so Python code can use more than one core. BACKEND_MAX_INFLIGHT counts per
+    # process; the AI service enforces its own limit and answers ai_busy beyond it.
+    command: ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "${AEGIS_BACKEND_WORKERS:-4}", "--threads", "16", "--timeout", "90", "serve_pilot:create_app()"]
     environment:
       <<: *database
       AEGIS_PILOT_DIR: /app/pilot_data/deploy

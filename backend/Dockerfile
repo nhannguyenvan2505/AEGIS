@@ -32,8 +32,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 USER 10001
 EXPOSE 5000
-# One worker so BACKEND_MAX_INFLIGHT matches what the AI service accepts; threads give
-# the concurrency (requests mostly wait for MySQL or the AI service).
+# One worker when the image runs on its own: with MQTT enabled in this process, each extra
+# worker would subscribe again. deploy/compose.yaml runs several (MQTT has its own service there).
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "16", "--timeout", "90", "app:create_app()"]
 
 
