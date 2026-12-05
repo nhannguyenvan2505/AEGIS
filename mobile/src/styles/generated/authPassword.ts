@@ -94,15 +94,16 @@ export const authPassword = StyleSheet.create({
     "borderRightColor": "#15803d",
     "borderBottomColor": "#15803d",
     "borderLeftColor": "#15803d",
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12,
+    "borderTopLeftRadius": 24,
+    "borderTopRightRadius": 24,
+    "borderBottomRightRadius": 24,
+    "borderBottomLeftRadius": 24,
     "backgroundColor": "#ffffff",
     "paddingTop": 12,
     "paddingRight": 12,
     "paddingBottom": 12,
-    "paddingLeft": 12
+    "paddingLeft": 12,
+    "marginTop": 12
   },
   forgotResendText: {
     "color": "#15803d",
