@@ -67,7 +67,6 @@ export function HomeMetric({
   accent,
   min,
   max,
-  noDevice,
 }: {
   label: string;
   value: number | null;
@@ -77,10 +76,9 @@ export function HomeMetric({
   accent: string;
   min: number;
   max: number;
-  noDevice?: boolean;
 }) {
   const ratio = value === null ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min)));
-  const missing = value === null ? (noDevice ? 'Chưa có thiết bị' : 'Chưa có số đo') : '';
+  const missing = value === null ? 'Chưa có số đo' : '';
   return (
     <View
       style={[s.homeMetric, single && s.homeMetricFull]}

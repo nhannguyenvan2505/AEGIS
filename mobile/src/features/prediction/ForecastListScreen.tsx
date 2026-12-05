@@ -178,8 +178,6 @@ function FieldCard({ field, farmId }: { field: ForecastField; farmId: string }) 
       <View style={s.forecastMetrics}>
         <IoTMetric label="Nhiệt độ" value={readings.temperature} unit="°C" divided={false} />
         <IoTMetric label="Độ ẩm" value={readings.humidity} unit="%" divided />
-        <IoTMetric label="pH đất" value={readings.soilPh} divided />
-        <IoTMetric label="Lượng mưa" value={readings.rainfall} unit="mm" divided />
       </View>
       <View style={s.forecastFieldFooter}>
         <Text style={s.forecastTimeText}>{observed ? `Cập nhật ${stamp}` : 'Chờ dữ liệu IoT'}</Text>

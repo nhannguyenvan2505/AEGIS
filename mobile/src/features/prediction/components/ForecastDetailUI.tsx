@@ -203,26 +203,6 @@ export function DetailReadings({ readings }: { readings: IotReadings }) {
         min={0}
         max={100}
       />
-      <HomeMetric
-        label="pH đất"
-        value={readings.soilPh}
-        unit="pH"
-        icon="activity"
-        single={single}
-        accent="#7c3aed"
-        min={4}
-        max={9}
-      />
-      <HomeMetric
-        label="Lượng mưa"
-        value={readings.rainfall}
-        unit="mm"
-        icon="cloud-rain"
-        single={single}
-        accent="#0d9488"
-        min={0}
-        max={50}
-      />
     </View>
   );
 }

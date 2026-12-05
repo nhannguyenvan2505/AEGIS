@@ -25,7 +25,7 @@ import { usePlotIot } from '../prediction/IotPreviewContext';
 import { HomeMetric, HomeSheet, homeColors as colors } from './components/HomeUI';
 import { HomePlotPicker } from './components/HomePlotPicker';
 
-const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất', 'Lượng mưa'];
+const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí'];
 // The API has no device presence flag, so a recent reading is what counts as online.
 const ONLINE_WINDOW_MS = 180 * 1000;
 
@@ -131,7 +131,9 @@ function DashboardHome() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={hasUnread ? 'Mở thông báo, có thông báo chưa đọc' : 'Mở thông báo'}
+              accessibilityLabel={
+                hasUnread ? 'Mở thông báo, có thông báo chưa đọc' : 'Mở thông báo'
+              }
               hitSlop={4}
               onPress={() => router.push('/notifications')}
               style={({ pressed }) => [s.homeNotification, pressed && s.homePressed]}
@@ -264,28 +266,6 @@ function DashboardHome() {
               min={0}
               max={100}
             />
-            <HomeMetric
-              label="pH đất"
-              value={readings.soilPh}
-              unit="pH"
-              icon="activity"
-              single={single}
-              accent="#7c3aed"
-              min={4}
-              max={9}
-              noDevice
-            />
-            <HomeMetric
-              label="Lượng mưa"
-              value={readings.rainfall}
-              unit="mm"
-              icon="cloud-rain"
-              single={single}
-              accent="#0d9488"
-              min={0}
-              max={50}
-              noDevice
-            />
           </View>
 
           <Pressable
@@ -338,13 +318,8 @@ function DashboardHome() {
           <Text style={s.homePlotChoiceTitle}>{plot?.name ?? 'Ruộng đang xem'}</Text>
           {!!liveIot && <Text style={s.homeUpdated}>Thiết bị ESP32 · {liveIot.deviceUid}</Text>}
           {sensorLabels.map((label, index) => {
-            const value = [
-              readings.temperature,
-              readings.humidity,
-              readings.soilPh,
-              readings.rainfall,
-            ][index];
-            const unit = ['°C', '%', ' pH', ' mm'][index];
+            const value = [readings.temperature, readings.humidity][index];
+            const unit = ['°C', '%'][index];
             return (
               <View key={label} style={s.homeSensorRow}>
                 <Text style={s.homeSensorName}>{label}</Text>
