@@ -178,17 +178,14 @@ def ensure_iot_schema(config):
 
 def evaluate_microclimate(temperature, humidity):
     """Evaluate SHT30 temperature/humidity against the ESP32 rice disease rules."""
-    # Rice blast: 18-26.5C at RH>=85%, plus 26.5-28C at RH>=88% (chuongmy.hanoi.gov.vn: 20-28C, RH>85-90%).
-    if ((18.0 <= temperature <= 26.5 and humidity >= 85.0)
-            or (26.5 < temperature < 28.0 and humidity >= 88.0)):
+    if 18.0 <= temperature <= 26.5 and humidity >= 85.0:
         return {
             'level': 'high',
             'disease': 'rice_blast',
             'title': 'Nguy cơ cao · Bệnh đạo ôn',
             'message': 'Nguy cơ bùng phát BỆNH ĐẠO ÔN (Rice Blast)! Thời tiết mát ẩm thuận lợi cho bào tử nấm nảy mầm.',
         }
-    # Sheath blight: hot and very humid (ducthanhagri.com: 28-32C, RH>90-95%).
-    if 28.0 <= temperature <= 34.0 and humidity >= 88.0:
+    if 28.0 <= temperature <= 34.0 and humidity >= 85.0:
         return {
             'level': 'medium',
             'disease': 'sheath_blight',
@@ -202,13 +199,13 @@ def evaluate_microclimate(temperature, humidity):
             'title': 'Cảnh báo sớm · Bệnh đốm nâu',
             'message': 'Điều kiện thuận lợi cho nấm BỆNH ĐỐM NÂU (Brown Spot) phát triển.',
         }
-    if 26.5 < temperature < 28.0 and 85.0 <= humidity < 88.0:
-        # Narrow transition band before blast RH>=88% and outside brown_spot RH<88%.
+    if 26.5 < temperature < 28.0 and humidity >= 85.0:
+        # No disease rule covers this band; do not call it safe and do not guess one (decided 25/11/2026).
         return {
             'level': 'warning',
             'disease': None,
             'title': 'Theo dõi · Độ ẩm cao',
-            'message': 'Độ ẩm không khí cao, cần theo dõi đồng ruộng.',
+            'message': 'Độ ẩm không khí cao, cần theo dõi đồng ruộng. Chưa có luật xác định nguy cơ bệnh cụ thể ở mức nhiệt này.',
         }
     return {
         'level': 'safe',

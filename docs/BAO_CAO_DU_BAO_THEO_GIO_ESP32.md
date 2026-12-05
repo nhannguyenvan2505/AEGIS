@@ -20,8 +20,6 @@ Bản triển khai này tạo cầu nối trực tiếp từ bảng `esp32_telem
 | Tích hợp truy vấn & API | `backend/app/iot_mqtt.py` | Thêm hàm `query_esp32_hourly_forecast` và endpoint `GET /api/iot/hourly-forecast`. |
 | Bộ kiểm thử đơn vị | `backend/checks/test_esp32_hourly_forecast.py` | Kiểm tra xử lý thiếu dữ liệu (`insufficient_data`) và logic chấm điểm Đạo ôn, Khô vằn, Đốm nâu. |
 
-*(Ngoài ra, hàm `evaluate_microclimate` trong `backend/app/iot_mqtt.py` cũng đã được tinh chỉnh ngưỡng tức thời ở dải `26.5–28.0°C` với `RH >= 88%` cho Đạo ôn và `RH >= 88%` cho Khô vằn).*
-
 ---
 
 ## 3. Quy trình xử lý dữ liệu theo chuỗi giờ
