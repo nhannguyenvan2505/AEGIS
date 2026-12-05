@@ -48,3 +48,4 @@ Start-Process "http://127.0.0.1:5173"
 $env:EXPO_PUBLIC_API_URL = "http://${apiHost}:5000/api"
 Set-Location (Join-Path $root 'mobile')
 npm start
+
