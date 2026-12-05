@@ -9,6 +9,7 @@ import uuid
 
 from flask import Blueprint, current_app, g, jsonify, request
 
+from .alert_details import alert_details
 from .auth import require_auth
 from .iot_alerts import raise_offline_alerts
 from .limits import check_limit
@@ -148,7 +149,11 @@ def alert_detail(alert_id):
         return blocked
     with repository(current_app.config) as repo:
         item = _owned_alert(repo, alert_id)
-    return _not_found() if item is None else jsonify(success=True, item=item)
+        if item is None:
+            return _not_found()
+        # Readings, reason and advice sit beside `item`, which keeps the same shape as in the list.
+        details = alert_details(repo, alert_id)
+    return jsonify(success=True, item=item, details=details)
 
 
 @alerts.post('/<int:alert_id>/acknowledge')
