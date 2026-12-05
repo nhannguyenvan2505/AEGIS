@@ -60,7 +60,7 @@ export type AlertDetail = FarmAlert & {
 
 /** One alert with the readings behind it, why it fired and what to do. */
 export async function alertDetail(alertId: number, token: string) {
-  const { item } = await request<{ item: AlertDetail }>(
+  const { item, details } = await request<{ item: FarmAlert; details: AlertDetail['details'] }>(
     `/alerts/${alertId}`,
     {},
     token,
@@ -68,7 +68,7 @@ export async function alertDetail(alertId: number, token: string) {
     'Chưa tải được chi tiết cảnh báo. Hãy thử tải lại.',
   );
   if (!item || typeof item.id !== 'number') throw new Error('Dữ liệu cảnh báo không hợp lệ.');
-  return item;
+  return { ...item, details: details ?? null };
 }
 
 export async function acknowledgeAlert(alertId: number, token: string) {

@@ -151,9 +151,9 @@ def alert_detail(alert_id):
         item = _owned_alert(repo, alert_id)
         if item is None:
             return _not_found()
-        # Only the detail view carries readings, reason and advice; the list stays light.
-        item['details'] = alert_details(repo, alert_id)
-    return jsonify(success=True, item=item)
+        # Readings, reason and advice sit beside `item`, which keeps the same shape as in the list.
+        details = alert_details(repo, alert_id)
+    return jsonify(success=True, item=item, details=details)
 
 
 @alerts.post('/<int:alert_id>/acknowledge')
