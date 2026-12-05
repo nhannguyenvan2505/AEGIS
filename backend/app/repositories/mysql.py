@@ -152,16 +152,19 @@ class MySQLRepository:
             raise sqlite3.IntegrityError('Unknown or differently owned resource')
         return row['pk']
 
+    def email_exists(self, email):
+        return self.one('SELECT 1 FROM users WHERE email=%s', (email,)) is not None
+
     def user_by_email(self, email):
         return self.one("""SELECT u.external_id id,u.email,u.password_hash,r.role_name role
             FROM users u JOIN roles r ON r.role_id=u.role_id WHERE u.email=%s AND u.status='active'""", (email,))
 
-    def add_user(self, identifier, email, password_hash, created_at):
+    def add_user(self, identifier, email, password_hash, created_at, full_name=None):
         if not self.one("SELECT role_id FROM roles WHERE role_name='farmer'"):
             raise sqlite3.OperationalError('Missing farmer role seed')
-        self.execute('''INSERT INTO users(external_id,role_id,email,username,password_hash,created_at)
-            SELECT %s,role_id,%s,%s,%s,%s FROM roles WHERE role_name='farmer' ''',
-            (identifier,email,identifier,password_hash,datetime.fromtimestamp(created_at,timezone.utc).replace(tzinfo=None)))
+        self.execute('''INSERT INTO users(external_id,role_id,email,username,password_hash,full_name,created_at)
+            SELECT %s,role_id,%s,%s,%s,%s,%s FROM roles WHERE role_name='farmer' ''',
+            (identifier,email,identifier,password_hash,full_name,datetime.fromtimestamp(created_at,timezone.utc).replace(tzinfo=None)))
 
     def session_user(self, token_hash, now):
         return self.one('''SELECT u.external_id id,u.email,r.role_name role FROM sessions s JOIN users u ON u.user_id=s.user_id

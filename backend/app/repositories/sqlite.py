@@ -18,12 +18,15 @@ class SQLiteRepository:
     def begin(self, write=False):
         self.db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
 
+    def email_exists(self, email):
+        return self.db.execute('SELECT 1 FROM users WHERE email=?', (email,)).fetchone() is not None
+
     def user_by_email(self, email):
         return self.db.execute("SELECT * FROM users WHERE email=? AND status='active'", (email,)).fetchone()
 
-    def add_user(self, identifier, email, password_hash, created_at):
-        self.db.execute('INSERT INTO users(id,email,password_hash,created_at) VALUES (?,?,?,?)',
-                        (identifier,email,password_hash,created_at))
+    def add_user(self, identifier, email, password_hash, created_at, full_name=None):
+        self.db.execute('INSERT INTO users(id,email,password_hash,full_name,created_at) VALUES (?,?,?,?,?)',
+                        (identifier,email,password_hash,full_name,created_at))
 
     def session_user(self, token_hash, now):
         return self.db.execute('''SELECT users.id,users.email,users.role FROM sessions JOIN users ON users.id=sessions.user_id
