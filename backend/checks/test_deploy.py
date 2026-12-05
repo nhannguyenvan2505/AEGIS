@@ -56,6 +56,16 @@ class PasswordOtpMailTests(Environment):
         self.assertNotIn('123456', printed.getvalue())
 
 
+class BackendProcessTests(Environment):
+    """Several API processes are safe only while none of them subscribes to MQTT."""
+
+    def test_compose_defaults_to_four_workers_without_mqtt(self):
+        compose = (ROOT.parent / 'deploy' / 'compose.yaml').read_text(encoding='utf-8')
+        backend = compose.split('\n  backend:\n')[1].split('\n  forecast:\n')[0]
+        self.assertIn('"--workers", "${AEGIS_BACKEND_WORKERS:-4}"', backend)
+        self.assertIn('AEGIS_MQTT_ENABLED: "0"\n', backend)
+
+
 class TrustedProxyTests(Environment):
     """Behind a proxy every request comes from the proxy address unless it is trusted."""
 

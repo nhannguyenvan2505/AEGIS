@@ -7,7 +7,7 @@ build web admin. Không phụ thuộc nhà cung cấp.
 | Service | Việc làm | Cổng mở ra ngoài |
 |---|---|---|
 | `caddy` | HTTPS, tự xin và gia hạn chứng chỉ | 80, 443 |
-| `backend` | API (gunicorn, 1 worker, 16 thread) | không |
+| `backend` | API (gunicorn, mặc định 4 worker × 16 thread) | không |
 | `ai` | Nhận diện ảnh; không có xác thực, chỉ Backend gọi được | không |
 | `forecast` | Model dự báo trên **dữ liệu mô phỏng**; chung mạng với Backend, chỉ Backend gọi được | không |
 | `mysql` | Dữ liệu chính | không |
@@ -35,6 +35,10 @@ Mọi lệnh dưới đây chạy trong thư mục `deploy/`.
 - MongoDB 7.0 cần CPU x86-64 có **AVX** (kiểm: `grep -m1 -o avx /proc/cpuinfo`). Cache của nó được
   giới hạn 0,5 GB (`AEGIS_MONGO_CACHE_GB`).
 - **RAM và CPU cần thiết chưa được đo.** Đo trên đúng loại máy trước khi chọn.
+- Backend chạy 4 tiến trình (`AEGIS_BACKEND_WORKERS`). Đo ngày 05/12/2026 trên laptop 12 luồng CPU,
+  chỉ app lõi và MySQL: p95 từ 483–567 ms (1 tiến trình) còn 188–210 ms; RAM đỉnh của API từ khoảng
+  60 MB lên 170 MB. Mỗi tiến trình tự đếm giới hạn gửi ảnh (`AEGIS_BACKEND_MAX_INFLIGHT`), nên ảnh
+  vượt `AEGIS_AI_MAX_INFLIGHT` bị dịch vụ AI trả 503 `ai_busy`, gửi lại được.
 
 ## 2. Cài đặt lần đầu
 
