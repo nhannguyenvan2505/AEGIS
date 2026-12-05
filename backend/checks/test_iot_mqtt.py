@@ -57,9 +57,10 @@ class IotMqttTests(unittest.TestCase):
         self.assertEqual(evaluate_microclimate(26.0, 65.0)['level'], 'safe')
 
     def test_band_without_a_disease_rule_asks_to_watch_instead_of_safe(self):
+        # 26.5-28.0C at RH>=88% now triggers rice_blast per agronomic thresholds (20-28C, RH>85-90%).
         for temperature, humidity in ((27.0, 95.0), (26.6, 88.0), (27.9, 100.0)):
             result = evaluate_microclimate(temperature, humidity)
-            self.assertEqual((result['level'], result['disease']), ('warning', None), (temperature, humidity))
+            self.assertEqual((result['level'], result['disease']), ('high', 'rice_blast'), (temperature, humidity))
         # The neighbouring rules are unchanged.
         self.assertEqual(evaluate_microclimate(26.5, 95.0)['disease'], 'rice_blast')
         self.assertEqual(evaluate_microclimate(28.0, 95.0)['disease'], 'sheath_blight')
