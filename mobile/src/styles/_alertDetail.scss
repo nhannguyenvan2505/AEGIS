@@ -1,0 +1,123 @@
+// One alert opened from the notification inbox.
+@use 'tokens' as *;
+
+.alertDetailCard {
+  padding: 14px;
+  border-radius: 15px;
+  background-color: $card;
+  border-width: 1px;
+  border-color: $divider;
+  box-shadow: $shadowSoft;
+  elevation: 1;
+  gap: 8px;
+}
+.alertDetailHeadRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.alertDetailTitle {
+  flex: 1;
+  color: $ink;
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 700;
+}
+.alertDetailChip {
+  align-self: flex-start;
+  padding: 3px;
+  padding-left: 10px;
+  padding-right: 10px;
+  border-radius: 12px;
+  background-color: $warnBg;
+}
+.alertDetailChipCalm {
+  background-color: $primaryTint;
+}
+.alertDetailChipDanger {
+  background-color: $dangerBg;
+}
+.alertDetailChipText {
+  color: $warnInk;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.alertDetailChipTextCalm {
+  color: $primary;
+}
+.alertDetailChipTextDanger {
+  color: $danger;
+}
+.alertDetailMeta {
+  color: $muted;
+  font-size: 12px;
+  line-height: 18px;
+}
+.alertDetailMessage {
+  color: $ink;
+  font-size: 13px;
+  line-height: 20px;
+}
+.alertDetailSectionTitle {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.alertDetailSectionText {
+  color: $ink;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 700;
+}
+.alertDetailRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  border-bottom-width: 1px;
+  border-bottom-color: $divider;
+}
+.alertDetailRowLast {
+  border-bottom-width: 0;
+}
+.alertDetailRowLabel {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+}
+.alertDetailRowValue {
+  color: $ink;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+}
+.alertDetailNote {
+  color: $muted;
+  font-size: 11px;
+  line-height: 17px;
+}
+.alertDetailBody {
+  color: $ink;
+  font-size: 13px;
+  line-height: 20px;
+}
+.alertDetailAdvice {
+  flex-direction: row;
+  gap: 8px;
+}
+.alertDetailBullet {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background-color: $primaryTint;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+.alertDetailBulletText {
+  color: $primary;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 700;
+}
