@@ -66,6 +66,19 @@ class BackendProcessTests(Environment):
         self.assertIn('AEGIS_MQTT_ENABLED: "0"\n', backend)
 
 
+class ForecastNetworkTests(Environment):
+    """A borrowed network namespace goes stale when the backend restarts on its own."""
+
+    def test_compose_reaches_the_forecast_model_over_its_own_network(self):
+        compose = (ROOT.parent / 'deploy' / 'compose.yaml').read_text(encoding='utf-8')
+        backend = compose.split('\n  backend:\n')[1].split('\n  forecast:\n')[0]
+        forecast = compose.split('\n  forecast:\n')[1].split('\n  ai:\n')[0]
+        self.assertNotIn('network_mode', forecast)
+        self.assertIn('networks: [forecast]\n', forecast)
+        self.assertIn('AEGIS_FORECAST_HOST: forecast\n', backend)
+        self.assertIn('\n  forecast:\n    internal: true\n', compose)
+
+
 class TrustedProxyTests(Environment):
     """Behind a proxy every request comes from the proxy address unless it is trusted."""
 

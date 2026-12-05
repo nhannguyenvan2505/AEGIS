@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 import json
 import math
+import os
 import re
 import sqlite3
 
@@ -253,7 +254,8 @@ def enable_forecast_history(app, path):
             with requests.Session() as session:
                 session.trust_env = False
                 port = current_app.config.get('FORECAST_WORKER_PORT', 8001)
-                response = session.post(f'http://127.0.0.1:{port}/explain',
+                host = os.environ.get('AEGIS_FORECAST_HOST', '127.0.0.1')
+                response = session.post(f'http://{host}:{port}/explain',
                     json=dict(model_manifest_sha256=row['model_manifest_sha256'], input_snapshot=payload),
                     timeout=(2, 10), allow_redirects=False)
             if response.status_code == 503:

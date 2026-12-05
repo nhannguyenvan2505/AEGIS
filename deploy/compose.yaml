@@ -130,6 +130,8 @@ services:
       AEGIS_PILOT_DIR: /app/pilot_data/deploy
       AEGIS_JWT_SECRET: ${AEGIS_JWT_SECRET:?Set it in deploy/.env}
       AEGIS_AI_URL: http://ai:8000
+      AEGIS_FORECAST_HOST: forecast
+      AEGIS_FORECAST_URL: http://forecast:8001
       # Caddy is the only way in: this service publishes no port.
       AEGIS_TRUSTED_PROXY_HOPS: "1"
       AEGIS_LOW_CONFIDENCE_THRESHOLD: ${AEGIS_LOW_CONFIDENCE_THRESHOLD:-0.50}
@@ -160,10 +162,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-    networks: [web, data, inference]
+    networks: [web, data, inference, forecast]
 
-  # Synthetic forecast model. No authentication: it listens on 127.0.0.1 inside the
-  # backend's network namespace, so only the backend can call it.
+  # Synthetic forecast model. No authentication: it shares the private "forecast" network with
+  # the backend only. It does not borrow the backend's network namespace, which is replaced
+  # whenever the backend restarts and would leave the model unreachable.
   forecast:
     <<: *hardening
     image: aegis-forecast:local
@@ -171,12 +174,8 @@ services:
       context: ..
       dockerfile: backend/Dockerfile
       target: forecast
-    network_mode: "service:backend"
-    depends_on:
-      backend:
-        condition: service_started
-        # A recreated backend gets a new network namespace.
-        restart: true
+    command: ["python", "runtime/serve_synthetic_forecast.py", "--host", "0.0.0.0", "--port", "8001"]
+    networks: [forecast]
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8001), 3).close()"]
       interval: 10s
@@ -324,6 +323,8 @@ networks:
   data:
     internal: true
   inference:
+    internal: true
+  forecast:
     internal: true
   mqtt: {}
   egress: {}

@@ -2,6 +2,7 @@
 from datetime import datetime, timezone, timedelta
 import json
 import math
+import os
 import re
 from pathlib import Path
 import sys
@@ -92,7 +93,8 @@ def call_model(season, scenario, hourly=None, *, weather=False):
         with requests.Session() as session:
             session.trust_env = False
             port = current_app.config.get('FORECAST_WORKER_PORT', 8001)
-            response = session.post(f'http://127.0.0.1:{port}/predict', json=payload, timeout=(2, 10), allow_redirects=False)
+            host = os.environ.get('AEGIS_FORECAST_HOST', '127.0.0.1')
+            response = session.post(f'http://{host}:{port}/predict', json=payload, timeout=(2, 10), allow_redirects=False)
         if response.status_code == 503:
             raise FarmError('model_unavailable', 'Mô hình dự báo chưa sẵn sàng.', 503)
         if response.status_code == 400 and response.json().get('status') == 'invalid_hourly_history':
