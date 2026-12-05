@@ -3,7 +3,7 @@
 Bản tin cùng topic với mạch nhiệt độ/độ ẩm, ví dụ {"device_uid": "PH_NODE_01", "soil_ph": 5.8}
 hoặc {"device_uid": "RAIN_NODE_01", "rainfall": 0.2}. Ruộng lấy từ đăng ký thiết bị, không tin bản tin.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 SENSOR_RANGES = {'soil_ph': (0.0, 14.0), 'rainfall': (0.0, 500.0)}
 
@@ -17,6 +17,7 @@ def is_sensor_payload(payload):
 def save_sensor_reading(config, payload, *, topic='', source='esp32_mqtt'):
     """Kiểm tra và lưu một bản tin; bản gửi lại cùng thời điểm không tạo dòng mới."""
     # Import tại chỗ: iot_mqtt cũng import module này.
+    from .iot_alerts import CLOCK_SKEW_SECONDS
     from .iot_mqtt import (
         _db_cursor,
         _finite_number,
@@ -46,6 +47,8 @@ def save_sensor_reading(config, payload, *, topic='', source='esp32_mqtt'):
         observed = parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
         if not 2000 <= observed.year <= 9998:
             raise ValueError('observed_at year is out of range')
+        if observed > now + timedelta(seconds=CLOCK_SKEW_SECONDS):
+            raise ValueError('observed_at is in the future')
 
     with _db_cursor(config) as (cur, is_mysql):
         device = _registry_device(cur, uid) if is_mysql else None

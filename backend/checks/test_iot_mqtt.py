@@ -308,6 +308,18 @@ class IotMqttTests(unittest.TestCase):
         self.assertEqual(len(seen), 4)
         self.assertEqual({item['observed_at'] for item in seen}, {'2026-11-24T18:02:03+00:00'})
 
+    def test_reading_from_the_future_is_rejected(self):
+        ahead = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        with self.assertRaises(ValueError):
+            validate_esp32_payload({'temperature': 25, 'humidity': 50, 'observed_at': ahead})
+        near = (datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat()
+        self.assertTrue(validate_esp32_payload({'temperature': 25, 'humidity': 50, 'observed_at': near}))
+
+    def test_name_of_invisible_characters_is_empty(self):
+        response = self.client.post('/api/farm/farms', headers=self._auth_header(),
+                                    json={'name': '\u200b' * 5, 'address': 'x'})
+        self.assertEqual(response.status_code, 400)
+
     def test_implausible_device_clock_is_rejected(self):
         with self.assertRaises(ValueError):
             validate_esp32_payload({'temperature': 25, 'humidity': 50, 'observed_at': '0999-01-01T00:00:00Z'})

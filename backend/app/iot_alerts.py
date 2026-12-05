@@ -147,7 +147,10 @@ def raise_reconnect_alerts(cur, *, plot_id, device_id, device_uid, reading_id, r
     if not (silent or first_for_account):
         return
     # First contact looks back to the beginning so any earlier report of it blocks a duplicate.
-    since = datetime(1970, 1, 2) if first_for_account else seen.replace(tzinfo=None)
+    # A notice of this return can only date from after the silence limit; an older one, such as the
+    # first-connection notice, is about something else.
+    since = (datetime(1970, 1, 2) if first_for_account
+             else (seen + timedelta(seconds=OFFLINE_AFTER_SECONDS)).replace(tzinfo=None))
     online_key = _source_key('online', device_uid)
     # A redelivered packet must not report the same return twice.
     cur.execute(_ALERT_SINCE, (field['field_id'], online_key, since))
