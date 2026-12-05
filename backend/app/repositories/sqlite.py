@@ -21,6 +21,15 @@ class SQLiteRepository:
     def email_exists(self, email):
         return self.db.execute('SELECT 1 FROM users WHERE email=?', (email,)).fetchone() is not None
 
+    def user_auth_by_email(self, email):
+        return self.db.execute('SELECT id,email,full_name,status,role FROM users WHERE email=?', (email,)).fetchone()
+
+    def user_auth_by_id(self, identifier):
+        return self.db.execute("SELECT id,email,full_name,role FROM users WHERE id=? AND status='active'", (identifier,)).fetchone()
+
+    def set_user_full_name(self, identifier, full_name):
+        self.db.execute('UPDATE users SET full_name=? WHERE id=?', (full_name, identifier))
+
     def user_by_email(self, email):
         return self.db.execute("SELECT * FROM users WHERE email=? AND status='active'", (email,)).fetchone()
 
