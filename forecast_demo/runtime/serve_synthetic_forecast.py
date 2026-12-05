@@ -126,6 +126,8 @@ def inference_worker(*, with_explanation=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', default=8001, type=int)
+    # Loopback unless the deployment puts the worker on its own private network.
+    parser.add_argument('--host', default='127.0.0.1')
     args = parser.parse_args()
     predict, explanation = inference_worker(with_explanation=True)
 
@@ -149,6 +151,6 @@ if __name__ == '__main__':
             self.end_headers()
             self.wfile.write(body)
 
-    with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
+    with ThreadingHTTPServer((args.host, args.port), Handler) as server:
         print(server.server_port, flush=True)
         server.serve_forever()

@@ -9,7 +9,7 @@ build web admin. Không phụ thuộc nhà cung cấp.
 | `caddy` | HTTPS, tự xin và gia hạn chứng chỉ | 80, 443 |
 | `backend` | API (gunicorn, mặc định 4 worker × 16 thread) | không |
 | `ai` | Nhận diện ảnh; không có xác thực, chỉ Backend gọi được | không |
-| `forecast` | Model dự báo trên **dữ liệu mô phỏng**; chung mạng với Backend, chỉ Backend gọi được | không |
+| `forecast` | Model dự báo trên **dữ liệu mô phỏng**; mạng nội bộ riêng với Backend, chỉ Backend gọi được | không |
 | `mysql` | Dữ liệu chính | không |
 | `mongo` | MongoDB 7.0 (log suy luận, telemetry) | không |
 | `mongo-outbox` | Đẩy sự kiện đang chờ trong MySQL sang MongoDB | không |

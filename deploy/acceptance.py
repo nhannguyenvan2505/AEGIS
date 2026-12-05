@@ -221,7 +221,7 @@ def checks():
     check('the backend advertises the forecast service', capabilities['forecast']['api_available'] is True)
     wait_for('the forecast model answers', lambda: compose(
         'exec', '-T', 'backend', 'python', '-c',
-        "import socket; socket.create_connection(('127.0.0.1', 8001), 3).close()", must=False).returncode == 0, 90)
+        "import socket; socket.create_connection(('forecast', 8001), 3).close()", must=False).returncode == 0, 90)
     demo = dict(email=f'demo-{uuid.uuid4().hex[:8]}@example.test', password=secrets.token_hex(12))
     seeded = compose('exec', '-T', '-e', 'AEGIS_DEMO_PASSWORD=' + demo['password'], 'backend', 'python',
                      'database/seed_forecast_demo.py', '--email', demo['email']).stdout
@@ -229,6 +229,13 @@ def checks():
     check('synthetic demo plots get a forecast with a score',
           len(forecasts) == 2 and all(item['score'] is not None for item in forecasts), forecasts)
     forecast_path = f"/api/farm/forecasts/{forecasts[0]['forecast_id']}"
+
+    # Plain "docker restart", as when the backend comes back on its own: compose is not told.
+    run(['docker', 'restart', compose('ps', '-q', 'backend').stdout.strip()])
+    wait_for('the backend is back after restarting alone', lambda: api.call('GET', '/health')[0] == 200)
+    status, again, _ = api.call('POST', f"/api/farm/seasons/{season['id']}/forecasts", dict(scenario='ready'), token)
+    check('the forecast still answers after the backend restarted alone',
+          status in (200, 201) and again['item']['score'] is not None, f'HTTP {status} {again}')
 
     wait_for('the stand-in AI answers', lambda: compose(
         'exec', '-T', 'backend', 'python', '-c',
