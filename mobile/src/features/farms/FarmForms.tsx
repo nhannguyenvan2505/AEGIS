@@ -35,6 +35,16 @@ function formatDateInput(value: string, previous: string) {
   return typing && (digits.length === 2 || digits.length === 4) ? `${formatted}/` : formatted;
 }
 
+const AREA_MAX_LENGTH = 10;
+
+// Keep only digits and one decimal comma ("." is typed as ","), capped at AREA_MAX_LENGTH.
+function sanitizeAreaInput(value: string) {
+  const cleaned = value.replace(/\./g, ',').replace(/[^\d,]/g, '');
+  const [whole, ...rest] = cleaned.split(',');
+  const result = rest.length ? `${whole},${rest.join('').slice(0, 2)}` : whole;
+  return result.slice(0, AREA_MAX_LENGTH);
+}
+
 function dateInputToIso(value: string) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
   if (!match) return null;
@@ -124,7 +134,9 @@ function FarmForm({ farm, stillHere }: { farm?: Farm; stillHere: () => boolean }
         <FarmField
           label="Người phụ trách"
           placeholder="Nhập họ và tên"
-          maxLength={120}
+          maxLength={50}
+          multiline={false}
+          numberOfLines={1}
           value={values.manager}
           onChangeText={value => field('manager', value)}
           editable={!workspace.busy}
@@ -283,9 +295,11 @@ function PlotForm({
           label={plot ? 'Diện tích (ha)' : 'Diện tích (ha) *'}
           placeholder={plot ? 'Để trống nếu chưa có' : 'Ví dụ: 1,5'}
           keyboardType="decimal-pad"
-          maxLength={20}
+          maxLength={AREA_MAX_LENGTH}
+          multiline={false}
+          numberOfLines={1}
           value={area}
-          onChangeText={setArea}
+          onChangeText={value => setArea(sanitizeAreaInput(value))}
           editable={!workspace.busy}
           error={
             submitted && !validArea ? 'Diện tích phải lớn hơn 0 và tối đa 1.000.000 ha.' : undefined
