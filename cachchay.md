@@ -10,32 +10,21 @@ Tài liệu này hướng dẫn chạy toàn bộ hệ thống **AEGIS** trên *
 
 ---
 
-## Chạy hàng ngày: Dán 1 lệnh chạy cả Backend + Web Admin + Android
+## Chạy hàng ngày: 1 dòng lệnh chạy cả Backend + Web Admin + Android
 
-Sau khi đã cài đặt lần đầu ở **Phần 1**, mỗi lần mở máy bạn chỉ cần mở **1 cửa sổ PowerShell** tại thư mục gốc `AEGIS`, dán toàn bộ khối lệnh dưới đây và nhấn **Enter**:
+Sau khi đã cài đặt lần đầu ở **Phần 1**, mỗi lần mở máy bạn chỉ cần mở PowerShell tại thư mục gốc `AEGIS` và chạy **đúng 1 dòng lệnh** này *(không copy dấu `` ``` ``)*:
 
 ```powershell
-$root = (Get-Location).Path
-& "$root\backend\.venv\Scripts\python.exe" backend\database\native_db.py start --only mysql
-if (Get-Command adb -ErrorAction SilentlyContinue) {
-  adb reverse tcp:5000 tcp:5000 2>$null
-  adb reverse tcp:8081 tcp:8081 2>$null
-}
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root'; & '.\backend\.venv\Scripts\python.exe' -u -X utf8 -B backend\serve_mobile.py --pilot-dir pilot_data\forecast-midterm"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\web_admin'; npm run dev -- --host 127.0.0.1"
-Start-Sleep -Seconds 2
-Start-Process "http://127.0.0.1:5173"
-$env:EXPO_PUBLIC_API_URL = 'http://127.0.0.1:5000/api'
-Set-Location "$root\mobile"
-npm start
+powershell -ExecutionPolicy Bypass -File .\run_all.ps1
 ```
 
-Lệnh trên sẽ tự động:
-1. Bật **MySQL nội bộ** (`127.0.0.1:3308`).
-2. Tự chạy `adb reverse` cho cổng `5000` và `8081` (nếu đã bật máy ảo / cắm cáp Android).
-3. Mở 1 cửa sổ riêng chạy **Backend** (`http://127.0.0.1:5000`).
-4. Mở 1 cửa sổ riêng chạy **Web Admin** và tự bật trình duyệt tại **http://127.0.0.1:5173**.
-5. Chạy **Expo** ngay tại cửa sổ hiện tại để mở app Android:
+Lệnh trên (`run_all.ps1`) sẽ tự động:
+1. Kiểm tra đủ môi trường (`backend\.venv`, `mobile\node_modules`, `web_admin\node_modules`).
+2. Bật **MySQL nội bộ** (`127.0.0.1:3308`).
+3. Tự chạy `adb reverse` cho cổng `5000` và `8081` (nếu đã bật máy ảo / cắm cáp Android).
+4. Mở 1 cửa sổ riêng chạy **Backend** (`http://127.0.0.1:5000`).
+5. Mở 1 cửa sổ riêng chạy **Web Admin** và tự bật trình duyệt tại **http://127.0.0.1:5173**.
+6. Chạy **Expo** ngay tại cửa sổ hiện tại để mở app Android:
    - **Android Studio Emulator**: bấm phím **`a`** ngay trong cửa sổ Expo.
    - **LDPlayer hoặc điện thoại cắm cáp**: mở app **Expo Go (SDK 57)** rồi quét mã QR, hoặc mở thêm 1 PowerShell khác chạy:
      ```powershell
@@ -46,21 +35,11 @@ Lệnh trên sẽ tự động:
 
 *(Nếu cần chạy thêm AI nhận diện ảnh ở cổng `8000`, mở thêm 1 PowerShell chạy `.\ai_service\.venv\Scripts\python.exe -u -X utf8 -B ai_service\api\app.py` — yêu cầu đã có checkpoint YOLO V4 và cài `ai_service\.venv`).*
 
-### Biến thể chạy qua Wi-Fi (điện thoại thật không cắm cáp)
-Đảm bảo điện thoại và máy tính dùng **cùng Wi-Fi**, sau đó chạy khối lệnh sau tại thư mục gốc `AEGIS` (lệnh tự lấy IPv4 của máy):
+### Chạy qua Wi-Fi (điện thoại thật không cắm cáp)
+Đảm bảo điện thoại và máy tính dùng **cùng Wi-Fi**, sau đó chạy:
 
 ```powershell
-$root = (Get-Location).Path
-$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback|vEthernet' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress)
-Write-Host "IP may tinh: $ip" -ForegroundColor Green
-& "$root\backend\.venv\Scripts\python.exe" backend\database\native_db.py start --only mysql
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root'; & '.\backend\.venv\Scripts\python.exe' -u -X utf8 -B backend\serve_mobile.py --host 0.0.0.0 --pilot-dir pilot_data\forecast-midterm"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\web_admin'; npm run dev -- --host 127.0.0.1"
-Start-Sleep -Seconds 2
-Start-Process "http://127.0.0.1:5173"
-$env:EXPO_PUBLIC_API_URL = "http://${ip}:5000/api"
-Set-Location "$root\mobile"
-npm start
+powershell -ExecutionPolicy Bypass -File .\run_all.ps1 -Wifi
 ```
 
 ---
