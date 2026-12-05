@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef } f
 import { ApiError, exchangeGoogleCode, login, logout, me, register } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import { pushRegistry } from '../features/push/pushClient';
+import { readGoogleAvatar, saveGoogleAvatar } from '../features/profile/profileStorage';
 import type { Session } from '../types/domain';
 
 type AuthState = {
@@ -41,8 +42,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const token = await tokenStorage.get();
         if (token) {
           const result = await me(token);
+          const googleAvatar = result.user.avatar_url ?? (await readGoogleAvatar(result.user.id));
           if (active) {
-            currentSession.current = { access_token: token, user: result.user };
+            currentSession.current = {
+              access_token: token,
+              user: { ...result.user, avatar_url: googleAvatar },
+            };
             setSession(currentSession.current);
           }
         }
@@ -77,13 +82,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function signInWithGoogleCode(code: string) {
     if (!ready) throw new Error('Đang khôi phục phiên. Vui lòng đợi.');
     const result = await exchangeGoogleCode(code);
+    await saveGoogleAvatar(result.user.id, result.user.avatar_url).catch(() => {});
     const setupToken =
       result.is_new_user && result.password_setup_token ? result.password_setup_token : null;
-    await completeSession({
-      access_token: result.access_token,
-      expires_at: result.expires_at,
-      user: result.user,
-    }, setupToken);
+    await completeSession(
+      {
+        access_token: result.access_token,
+        expires_at: result.expires_at,
+        user: result.user,
+      },
+      setupToken,
+    );
     return { isNewUser: setupToken !== null };
   }
   async function signUp(email: string, password: string) {

@@ -14,6 +14,22 @@ export const profileRepository = createProfileRepository({
   set: SecureStore.setItemAsync,
 });
 
+const googleAvatarKey = (userId: string) => `aegis.google_avatar.v1.${profileNamespace(userId)}`;
+
+export async function readGoogleAvatar(userId: string): Promise<string | null> {
+  try {
+    const value = await SecureStore.getItemAsync(googleAvatarKey(userId));
+    return value && value.startsWith('https://') ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveGoogleAvatar(userId: string, url: string | null | undefined) {
+  if (!url || !url.startsWith('https://')) return;
+  await SecureStore.setItemAsync(googleAvatarKey(userId), url);
+}
+
 type ProfileResponse = { profile: ServerProfile };
 
 /** Server half of the profile; a rejected token signs the user out like other screens do. */
