@@ -129,7 +129,9 @@ def write_settings():
                   AEGIS_MYSQL_MIGRATION_PASSWORD=secrets.token_hex(24),
                   AEGIS_MYSQL_RUNTIME_PASSWORD=secrets.token_hex(24),
                   AEGIS_MONGO_ROOT_PASSWORD=secrets.token_hex(24), AEGIS_MONGO_PASSWORD=secrets.token_hex(24),
-                  AEGIS_JWT_SECRET=secrets.token_hex(32), AEGIS_MQTT_BACKEND_PASSWORD=secrets.token_hex(24))
+                  AEGIS_JWT_SECRET=secrets.token_hex(32), AEGIS_MQTT_BACKEND_PASSWORD=secrets.token_hex(24),
+                  # No SMTP here to receive a sign-up OTP: test accounts use the one-step register.
+                  AEGIS_REGISTER_REQUIRE_OTP='0')
     ENV_FILE.write_text(''.join(f'{key}={value}\n' for key, value in values.items()), encoding='utf-8')
 
 

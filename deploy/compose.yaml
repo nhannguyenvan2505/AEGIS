@@ -144,6 +144,8 @@ services:
       AEGIS_SMTP_USER: ${AEGIS_SMTP_USER:-}
       AEGIS_SMTP_PASSWORD: ${AEGIS_SMTP_PASSWORD:-}
       AEGIS_SMTP_FROM: ${AEGIS_SMTP_FROM:-}
+      # 1: sign-up must verify the email by OTP (needs SMTP); the one-step /api/auth/register is refused.
+      AEGIS_REGISTER_REQUIRE_OTP: ${AEGIS_REGISTER_REQUIRE_OTP:-1}
       # Empty: no other web origin may call the admin API.
       AEGIS_ADMIN_ALLOWED_ORIGINS: ${AEGIS_ADMIN_ALLOWED_ORIGINS:-}
     volumes:
