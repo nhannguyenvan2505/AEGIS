@@ -10,6 +10,11 @@ export class ApiError extends Error {
     super(message);
   }
 }
+export function apiBaseUrl(): string {
+  const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '');
+  if (!baseUrl) throw new Error('Chưa cấu hình EXPO_PUBLIC_API_URL.');
+  return baseUrl;
+}
 export async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -17,8 +22,7 @@ export async function request<T>(
   timeout = 15000,
   timeoutMessage = 'Hết thời gian chờ. Kiểm tra lịch sử trước khi gửi lại ảnh.',
 ): Promise<T> {
-  const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '');
-  if (!baseUrl) throw new Error('Chưa cấu hình EXPO_PUBLIC_API_URL.');
+  const baseUrl = apiBaseUrl();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
@@ -64,6 +68,30 @@ export const login = (email: string, password: string) =>
     method: 'POST',
     body: JSON.stringify({ email: email.trim(), password }),
   });
+export type GoogleExchangeResult = Session & {
+  is_new_user?: boolean;
+  password_setup_token?: string;
+};
+export const googleStartUrl = (redirectUri: string) =>
+  `${apiBaseUrl()}/auth/google/start?redirect_uri=${encodeURIComponent(redirectUri)}`;
+export const exchangeGoogleCode = (code: string) =>
+  request<GoogleExchangeResult>('/auth/google/exchange', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+export const setInitialGooglePassword = (
+  token: string,
+  setupToken: string,
+  newPassword: string,
+) =>
+  request<{ success: boolean }>(
+    '/auth/google/initial-password',
+    {
+      method: 'POST',
+      body: JSON.stringify({ setup_token: setupToken, new_password: newPassword }),
+    },
+    token,
+  );
 export const register = (email: string, password: string) =>
   request('/auth/register', {
     method: 'POST',

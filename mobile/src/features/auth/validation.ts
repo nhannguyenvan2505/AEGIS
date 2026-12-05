@@ -7,6 +7,10 @@ export type ChangePasswordValues = {
   newPassword: string;
   confirmPassword: string;
 };
+export type InitialPasswordValues = {
+  newPassword: string;
+  confirmPassword: string;
+};
 export type OtpChangePasswordValues = {
   otp: string;
   newPassword: string;
@@ -54,17 +58,31 @@ export function validateRegister(values: RegisterValues): FieldErrors<RegisterVa
   };
 }
 
+function validateConfirmPassword(
+  password: string,
+  confirmPassword: string,
+  label = 'mật khẩu mới',
+): string | undefined {
+  if (!confirmPassword.trim()) return `Vui lòng xác nhận ${label}.`;
+  return confirmPassword !== password ? `Mật khẩu ${label === 'mật khẩu' ? 'xác nhận' : 'mới xác nhận'} không trùng khớp.` : undefined;
+}
+
 export function validateChangePassword(
   values: ChangePasswordValues,
 ): FieldErrors<ChangePasswordValues> {
   return {
     currentPassword: validatePassword(values.currentPassword, 'mật khẩu hiện tại'),
     newPassword: validatePassword(values.newPassword, 'mật khẩu mới', true),
-    confirmPassword: !values.confirmPassword.trim()
-      ? 'Vui lòng xác nhận mật khẩu mới.'
-      : values.confirmPassword !== values.newPassword
-        ? 'Mật khẩu mới xác nhận không trùng khớp.'
-        : undefined,
+    confirmPassword: validateConfirmPassword(values.newPassword, values.confirmPassword),
+  };
+}
+
+export function validateInitialPassword(
+  values: InitialPasswordValues,
+): FieldErrors<InitialPasswordValues> {
+  return {
+    newPassword: validatePassword(values.newPassword, 'mật khẩu mới', true),
+    confirmPassword: validateConfirmPassword(values.newPassword, values.confirmPassword),
   };
 }
 
@@ -86,10 +104,6 @@ export function validateOtpChangePassword(
   return {
     otp: validateOtpCode(values.otp),
     newPassword: validatePassword(values.newPassword, 'mật khẩu mới', true),
-    confirmPassword: !values.confirmPassword.trim()
-      ? 'Vui lòng xác nhận mật khẩu mới.'
-      : values.confirmPassword !== values.newPassword
-        ? 'Mật khẩu mới xác nhận không trùng khớp.'
-        : undefined,
+    confirmPassword: validateConfirmPassword(values.newPassword, values.confirmPassword),
   };
 }

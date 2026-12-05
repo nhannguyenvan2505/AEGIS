@@ -155,6 +155,17 @@ class MySQLRepository:
     def email_exists(self, email):
         return self.one('SELECT 1 FROM users WHERE email=%s', (email,)) is not None
 
+    def user_auth_by_email(self, email):
+        return self.one("""SELECT u.external_id id,u.email,u.full_name,u.status,r.role_name role
+            FROM users u JOIN roles r ON r.role_id=u.role_id WHERE u.email=%s""", (email,))
+
+    def user_auth_by_id(self, identifier):
+        return self.one("""SELECT u.external_id id,u.email,u.full_name,r.role_name role
+            FROM users u JOIN roles r ON r.role_id=u.role_id WHERE u.external_id=%s AND u.status='active'""", (identifier,))
+
+    def set_user_full_name(self, identifier, full_name):
+        self.execute('UPDATE users SET full_name=%s WHERE external_id=%s', (full_name, identifier))
+
     def user_by_email(self, email):
         return self.one("""SELECT u.external_id id,u.email,u.password_hash,r.role_name role
             FROM users u JOIN roles r ON r.role_id=u.role_id WHERE u.email=%s AND u.status='active'""", (email,))

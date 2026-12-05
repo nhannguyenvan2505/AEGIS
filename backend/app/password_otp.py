@@ -262,13 +262,13 @@ def rollback_issued_otp(db, config, token_id, now):
     _consume_token(db, _is_mysql(config), token_id, now)
 
 
-def _load_local_smtp_env(config):
-    """Read local SMTP settings from ignored .env files outside automated tests."""
+def load_local_env(config, filenames=('.env.smtp',)):
+    """Read local settings from ignored .env files outside automated tests."""
     if config.get('TESTING'):
         return {}
     base = Path(__file__).resolve().parents[1]
     values = {}
-    for path in (base / 'database' / '.env', base / '.env.smtp'):
+    for path in (base / 'database' / '.env', *(base / name for name in filenames)):
         if not path.exists():
             continue
         for raw_line in path.read_text(encoding='utf-8-sig').splitlines():
@@ -285,12 +285,17 @@ def _load_local_smtp_env(config):
     return values
 
 
-def _smtp_setting(config, local_env, config_key, env_key, default=''):
+def env_setting(config, local_env, config_key, env_key, default=''):
+    """Read a setting with priority: Flask config -> os.environ -> ignored local .env."""
     if config_key in config and config[config_key] is not None:
         return config[config_key]
     if env_key in os.environ and os.environ[env_key] is not None:
         return os.environ[env_key]
     return local_env.get(env_key, default)
+
+
+_load_local_smtp_env = load_local_env
+_smtp_setting = env_setting
 
 
 _EMAIL_TEMPLATES = {

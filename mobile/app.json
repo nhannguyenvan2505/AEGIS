@@ -30,7 +30,8 @@
       "expo-router",
       "expo-font",
       "expo-sharing",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-web-browser"
     ]
   }
 }
