@@ -54,7 +54,8 @@ export const profilePhone = (phone: string) =>
     ? `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}`
     : 'Chưa cập nhật';
 const validAvatar = (uri: unknown) =>
-  uri === null || (typeof uri === 'string' && uri.startsWith('file://'));
+  uri === null ||
+  (typeof uri === 'string' && (uri.startsWith('file://') || uri.startsWith('https://')));
 
 export function createProfileRepository(storage: ProfileStorage) {
   async function read(userId: string, loginEmail: string): Promise<PersonalProfile> {

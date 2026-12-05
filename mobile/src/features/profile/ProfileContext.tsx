@@ -17,7 +17,12 @@ import {
   type PersonalProfile,
   type EditableProfileValues,
 } from './profileModel';
-import { persistProfileAvatar, profileApi, profileRepository } from './profileStorage';
+import {
+  persistProfileAvatar,
+  profileApi,
+  profileRepository,
+  readGoogleAvatar,
+} from './profileStorage';
 
 type ProfileState = {
   profile: PersonalProfile;
@@ -35,11 +40,13 @@ function ScopedProfileProvider({
   userId,
   token,
   loginEmail,
+  sessionAvatarUrl,
   children,
 }: {
   userId?: string;
   token?: string;
   loginEmail: string;
+  sessionAvatarUrl?: string | null;
   children: ReactNode;
 }) {
   const { expireSession } = useAuth();
@@ -69,12 +76,19 @@ function ScopedProfileProvider({
     const request = ++sequence.current;
     setLoading(true);
     setError('');
-    void repository
-      .read(userId, loginEmail)
-      .then(value => {
+    void Promise.all([
+      repository.read(userId, loginEmail),
+      sessionAvatarUrl ? Promise.resolve(sessionAvatarUrl) : readGoogleAvatar(userId),
+    ])
+      .then(([value, googleAvatar]) => {
         if (active.current && request === sequence.current) {
-          current.current = value;
-          setProfile(value);
+          const avatarUri =
+            value.avatarUri && value.avatarUri.startsWith('file://')
+              ? value.avatarUri
+              : (googleAvatar ?? value.avatarUri ?? null);
+          const merged = { ...value, avatarUri };
+          current.current = merged;
+          setProfile(merged);
         }
       })
       .catch(() => {
@@ -84,7 +98,7 @@ function ScopedProfileProvider({
       .finally(() => {
         if (active.current && request === sequence.current) setLoading(false);
       });
-  }, [userId, loginEmail, repository]);
+  }, [userId, loginEmail, sessionAvatarUrl, repository]);
   useEffect(reload, [reload]);
 
   async function save(values: EditableProfileValues, avatarUri: string | null) {
@@ -99,7 +113,7 @@ function ScopedProfileProvider({
     setSaving(true);
     try {
       const savedAvatar =
-        avatarUri && avatarUri !== current.current.avatarUri
+        avatarUri && avatarUri.startsWith('file://') && avatarUri !== current.current.avatarUri
           ? await persistProfileAvatar(userId, avatarUri)
           : avatarUri;
       const saved = await repository.save(
@@ -144,6 +158,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       userId={session?.user.id}
       token={session?.access_token}
       loginEmail={session?.user.email ?? ''}
+      sessionAvatarUrl={session?.user.avatar_url}
     >
       {children}
     </ScopedProfileProvider>
