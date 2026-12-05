@@ -683,23 +683,23 @@ class MySQLCoreTests(unittest.TestCase):
         plot,uid = self.new_device()
         def kinds():
             return [(r['alert_type'],r['severity']) for r in self.alert_rows(plot)]
-        def silence(minutes):
+        def silence(seconds):
             with repository(self.config) as repo:
-                repo.execute('''UPDATE esp32_telemetry_readings SET created_at=created_at-INTERVAL %s MINUTE
-                    WHERE plot_id=%s''',(minutes,plot))
+                repo.execute('''UPDATE esp32_telemetry_readings SET created_at=created_at-INTERVAL %s SECOND
+                    WHERE plot_id=%s''',(seconds,plot))
                 # Alerts age with the readings; the extra minute keeps them older than the last reading.
                 repo.execute('''UPDATE alerts a JOIN farm_fields f ON f.field_id=a.field_id
-                    SET a.generated_at=a.generated_at-INTERVAL %s MINUTE WHERE f.external_id=%s''',(minutes+1,plot))
+                    SET a.generated_at=a.generated_at-INTERVAL %s SECOND WHERE f.external_id=%s''',(seconds+60,plot))
         # The first reading the account receives from a device is listed once.
         self.reading(uid,26.0,60.0)
         self.reading(uid,26.0,61.0)
         self.assertEqual(kinds(),[('device_online','info')])
-        # The board sends every 60 s, so one lost packet is not an outage.
-        silence(2)
+        # A gap shorter than the 30 s limit, such as one lost packet, is not an outage.
+        silence(10)
         self.reading(uid,26.0,61.5)
         self.assertEqual(kinds(),[('device_online','info')])
         # Nobody opened the list during the outage, so it is added with the return.
-        silence(30)
+        silence(30*60)
         self.reading(uid,26.0,62.0)
         self.assertEqual(kinds(),[('device_online','info'),('device_offline','warning'),('device_online','info')])
         self.reading(uid,26.0,63.0)
@@ -708,7 +708,7 @@ class MySQLCoreTests(unittest.TestCase):
         with repository(self.config) as repo:
             repo.execute('''UPDATE alerts a JOIN farm_fields f ON f.field_id=a.field_id
                 SET a.generated_at=a.generated_at-INTERVAL 2 HOUR WHERE f.external_id=%s''',(plot,))
-        silence(30)
+        silence(30*60)
         listed = self.alerts(0,'?plot_id='+plot).json['items']
         self.assertEqual(listed[0]['alert_type'],'device_offline')
         self.reading(uid,26.0,64.0)
