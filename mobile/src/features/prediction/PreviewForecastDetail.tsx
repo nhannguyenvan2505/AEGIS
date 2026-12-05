@@ -17,9 +17,9 @@ import {
   ForecastDetailPage,
   detailColors,
 } from './components/ForecastDetailUI';
-import { ModelForecastCard } from './components/ModelForecastCard';
+import { Esp32RiskCard } from './components/Esp32RiskCard';
 
-// Sensor microclimate warning for the plot, then the model's saved forecast when the backend has one.
+// Sensor microclimate warning for the plot, then the risk assessment over its recent ESP32 hours.
 export function PreviewForecastDetail({
   token,
   farm,
@@ -33,9 +33,7 @@ export function PreviewForecastDetail({
 }) {
   const { readings, forecast, refresh, liveIot } = usePlotIot(plot.id);
   const season = currentSeason(seasons);
-  const model = (
-    <ModelForecastCard key={season?.id ?? plot.id} token={token} plot={plot} season={season} />
-  );
+  const risk = <Esp32RiskCard key={plot.id} token={token} plotId={plot.id} />;
   if (!forecast)
     return (
       <ForecastDetailPage onRefresh={refresh}>
@@ -51,7 +49,7 @@ export function PreviewForecastDetail({
         />
         <DetailReadingsHeader onRefresh={refresh} />
         <DetailReadings readings={readings} />
-        {model}
+        {risk}
       </ForecastDetailPage>
     );
   const { status } = forecast;
@@ -116,7 +114,7 @@ export function PreviewForecastDetail({
         </Text>
       </View>
 
-      {model}
+      {risk}
 
       <Text accessibilityRole="header" style={s.forecastDetailSectionTitle}>
         Khuyến nghị hành động

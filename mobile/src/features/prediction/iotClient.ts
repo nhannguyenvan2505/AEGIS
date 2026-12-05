@@ -41,3 +41,20 @@ export function fetchLatestEsp32(token: string, plotId?: string, limit = 24) {
   if (plotId) params.set('plot_id', plotId);
   return request<Esp32TelemetryResponse>(`/iot/latest?${params.toString()}`, {}, token, 8000);
 }
+
+export type Esp32DiseaseRisk = {
+  risk_level: 'low' | 'medium' | 'high' | 'critical';
+  reasons: string[];
+};
+
+export type Esp32HourlyRisk = {
+  status: 'forecast_ready' | 'insufficient_data';
+  message: string;
+  coverage: { window_hours: number; complete_hours: number; window_end: string };
+  diseases: Partial<Record<'rice_blast' | 'sheath_blight' | 'brown_spot', Esp32DiseaseRisk>>;
+};
+
+export function fetchEsp32HourlyRisk(token: string, plotId: string) {
+  const params = new URLSearchParams({ plot_id: plotId });
+  return request<Esp32HourlyRisk>(`/iot/hourly-forecast?${params.toString()}`, {}, token, 8000);
+}
