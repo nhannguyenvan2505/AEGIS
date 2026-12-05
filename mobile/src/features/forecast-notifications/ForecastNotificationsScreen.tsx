@@ -6,7 +6,6 @@ import { BottomNavigation } from '../../components/BottomNavigation';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
 import { PageBackdrop } from '../../components/PageBackdrop';
 import { Icon } from '../../components/Design';
-import { farmClient } from '../farms/client';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
 import { s } from '../../styles/generated/styles';
@@ -95,39 +94,21 @@ function ConnectedNotifications({ token }: { token: string }) {
     setUnreadCount(count => Math.max(0, count - saved.length));
   }
 
-  // Alerts carry the plot only; the forecast page also needs the farm that holds it.
-  async function openPlotForecast(plotId: string) {
-    for (const farm of await farmClient.farms(token)) {
-      const plots = await farmClient.plots(token, farm.id);
-      if (plots.some(plot => plot.id === plotId)) {
-        router.push({ pathname: '/analysis/[plotId]', params: { plotId, farmId: farm.id } });
-        return;
-      }
-    }
-    setError('Không tìm thấy ruộng của thông báo này.');
-  }
-
+  // Every alert opens its own page: the readings that raised it, why, and what to do.
   async function openAlert(alert: FarmAlert) {
     if (busy !== undefined) return;
     setBusy(alert.id);
     setError('');
-    try {
-      if (alert.status === 'open') {
-        // A failed receipt must not stop the farmer from seeing the forecast.
-        try {
-          applySaved([await acknowledgeAlert(alert.id, token)]);
-        } catch (reason) {
-          fail(reason, 'Chưa đánh dấu đã đọc được.');
-        }
+    if (alert.status === 'open') {
+      // A failed receipt must not stop the farmer from opening the alert.
+      try {
+        applySaved([await acknowledgeAlert(alert.id, token)]);
+      } catch (reason) {
+        fail(reason, 'Chưa đánh dấu đã đọc được.');
       }
-      // Thông báo IoT (mất/khôi phục kết nối) chỉ đánh dấu đã đọc, không chuyển sang trang chi tiết dự báo.
-      if (alert.alert_type === 'device_online' || alert.alert_type === 'device_offline') return;
-      await openPlotForecast(alert.plot_id);
-    } catch (reason) {
-      fail(reason, 'Chưa mở được dự báo của ruộng.');
-    } finally {
-      setBusy(undefined);
     }
+    setBusy(undefined);
+    router.push({ pathname: '/notifications/[alertId]', params: { alertId: String(alert.id) } });
   }
 
   async function markAllRead() {
