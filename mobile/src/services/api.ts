@@ -69,6 +69,40 @@ export const register = (email: string, password: string) =>
     method: 'POST',
     body: JSON.stringify({ email: email.trim(), password }),
   });
+export type RegisterOtpRequestResult = {
+  success: boolean;
+  challenge_token: string;
+  masked_email: string;
+  expires_in: number;
+  resend_after: number;
+  delivery_mode: 'smtp' | 'dev_log' | 'test';
+};
+export type RegisterOtpConfirmResult = {
+  success: boolean;
+  user: {
+    id: string;
+    email: string;
+    role: 'farmer';
+    full_name?: string;
+  };
+};
+export const requestRegisterOtp = (fullName: string, email: string, password: string) =>
+  request<RegisterOtpRequestResult>('/auth/register/otp/request', {
+    method: 'POST',
+    body: JSON.stringify({
+      full_name: fullName.trim() || undefined,
+      email: email.trim(),
+      password,
+    }),
+  });
+export const confirmRegisterOtp = (challengeToken: string, otp: string) =>
+  request<RegisterOtpConfirmResult>('/auth/register/otp/confirm', {
+    method: 'POST',
+    body: JSON.stringify({
+      challenge_token: challengeToken,
+      otp: otp.trim(),
+    }),
+  });
 export const me = (token: string) => request<{ user: Session['user'] }>('/auth/me', {}, token);
 export const logout = (token: string) => request('/auth/logout', { method: 'POST' }, token);
 export const changePassword = (

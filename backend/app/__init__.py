@@ -84,6 +84,8 @@ def create_app(config=None):
     app.register_blueprint(auth)
     from .password_reset import password_reset
     app.register_blueprint(password_reset)
+    from .register_otp import register_otp
+    app.register_blueprint(register_otp)
     from .rbac_admin import admin, register_admin_cli
     app.register_blueprint(admin)
     register_admin_cli(app)
