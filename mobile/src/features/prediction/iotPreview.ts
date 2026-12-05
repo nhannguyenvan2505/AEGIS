@@ -39,11 +39,8 @@ function assessment(readings: IotReadings): PreviewForecast {
   // Presentation scenario, not a validated disease model. Weather alone cannot confirm infection.
   // Agronomic context: https://ipm.ucanr.edu/agriculture/rice/rice-blast/
   const high =
-    readings.humidity! >= 90 &&
-    readings.temperature! >= 24 &&
-    readings.temperature! <= 30 &&
-    readings.rainfall! > 0;
-  const conditions = `Độ ẩm không khí ${forecastNumber(readings.humidity!)}%, nhiệt độ ${forecastNumber(readings.temperature!)} °C và lượng mưa ${forecastNumber(readings.rainfall!)} mm trong 24 giờ`;
+    readings.humidity! >= 90 && readings.temperature! >= 24 && readings.temperature! <= 30;
+  const conditions = `Độ ẩm không khí ${forecastNumber(readings.humidity!)}%, nhiệt độ ${forecastNumber(readings.temperature!)} °C`;
   const horizonHours = 72;
   return {
     status: { label: high ? 'Nguy cơ cao' : 'Nguy cơ thấp', tone: high ? 'high' : 'low' },
@@ -54,10 +51,10 @@ function assessment(readings: IotReadings): PreviewForecast {
     horizonHours,
     title: high ? 'Ưu tiên · Nguy cơ đạo ôn lá cao' : 'Nguy cơ đạo ôn lá thấp',
     explanation: high
-      ? `${conditions}. Độ ẩm cao cùng mưa làm tăng khả năng lá giữ ẩm, tạo điều kiện thuận lợi cho bệnh đạo ôn lá. Cần kiểm tra lá và theo dõi diễn biến tại ruộng.`
+      ? `${conditions}. Độ ẩm cao làm tăng khả năng lá giữ ẩm, tạo điều kiện thuận lợi cho bệnh đạo ôn lá. Cần kiểm tra lá và theo dõi diễn biến tại ruộng.`
       : `${conditions}. Độ ẩm hiện tại thấp hơn nhóm điều kiện ẩm cao thuận lợi cho đạo ôn lá. Ruộng được xếp mức nguy cơ thấp và vẫn cần theo dõi khi thời tiết thay đổi.`,
     outlook: high
-      ? 'Trong 72 giờ tới, nếu điều kiện ẩm và mưa tiếp diễn, nguy cơ đạo ôn lá ở mức cao. Ưu tiên kiểm tra lá trong 24 giờ, chú ý vùng lá giữ ẩm sau mưa. Đây là nguy cơ phát sinh bệnh, chưa phải kết luận lúa đã nhiễm bệnh.'
+      ? 'Trong 72 giờ tới, nếu điều kiện ẩm tiếp diễn, nguy cơ đạo ôn lá ở mức cao. Ưu tiên kiểm tra lá trong 24 giờ, chú ý vùng lá giữ ẩm lâu. Đây là nguy cơ phát sinh bệnh, chưa phải kết luận lúa đã nhiễm bệnh.'
       : 'Trong 72 giờ tới, nguy cơ đạo ôn lá ở mức thấp nếu điều kiện môi trường duy trì như hiện tại. Tiếp tục quan sát lá và kiểm tra lại số đo khi có mưa hoặc độ ẩm tăng.',
   };
 }
