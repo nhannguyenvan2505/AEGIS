@@ -37,7 +37,7 @@ EXPOSE 5000
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "16", "--timeout", "90", "app:create_app()"]
 
 
-# Loads the pinned synthetic models and answers on 127.0.0.1 of the backend's network.
+# Loads the pinned synthetic models. Answers on 127.0.0.1 unless --host says otherwise.
 FROM python:3.11-slim-bookworm AS forecast
 WORKDIR /app/forecast_demo
 COPY forecast_demo/requirements.txt ./
