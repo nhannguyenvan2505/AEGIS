@@ -52,9 +52,9 @@ def create_app(config=None):
         OTP_SEND_LIMIT=int(os.environ.get('AEGIS_OTP_SEND_LIMIT', '5')),
         OTP_VERIFY_LIMIT=int(os.environ.get('AEGIS_OTP_VERIFY_LIMIT', '10')),
         # On: the legacy one-step POST /api/auth/register is refused; sign-up must verify the email by OTP.
-        # Off by default under TESTING so fixtures and internal tools can still create users directly.
-        REGISTER_REQUIRE_OTP=os.environ.get('AEGIS_REGISTER_REQUIRE_OTP',
-                                            '0' if config and config.get('TESTING') else '1') == '1',
+        # Off unless set, so tests, the pilot app and internal tools can still create users directly;
+        # deploy/compose.yaml turns it on. The mobile app always uses the OTP endpoints.
+        REGISTER_REQUIRE_OTP=os.environ.get('AEGIS_REGISTER_REQUIRE_OTP', '0') == '1',
         # A reservation still 'running' after this is reported 'uncertain'; AI is never re-run for it.
         IDEMPOTENCY_RUNNING_TTL_SECONDS=int(os.environ.get('AEGIS_IDEMPOTENCY_RUNNING_TTL', '300')),
         # Reverse proxies in front of this server whose X-Forwarded-For/-Proto may be believed.
