@@ -3,6 +3,7 @@ import json
 import math
 import re
 import sqlite3
+import unicodedata
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
@@ -92,7 +93,9 @@ def body(required, optional=()):
 
 
 def text(value, maximum=120, allow_empty=False):
-    if not isinstance(value, str) or len(value.strip()) > maximum or (not allow_empty and not value.strip()):
+    # Zero-width and other format characters show nothing, so a text made only of them is empty.
+    visible = isinstance(value, str) and any(unicodedata.category(c)[0] not in 'ZC' for c in value)
+    if not isinstance(value, str) or len(value.strip()) > maximum or (not allow_empty and not visible):
         raise FarmError('invalid_fields', 'Chuỗi rỗng, sai kiểu hoặc quá dài.')
     if any(ord(c) < 32 for c in value):
         raise FarmError('invalid_fields', 'Không chấp nhận ký tự điều khiển.')

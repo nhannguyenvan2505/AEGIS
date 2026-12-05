@@ -20,7 +20,7 @@ from .esp32_hourly_forecast import (
     assess_hourly_disease_risk,
 )
 from .farm import FarmError, LimitResponse, body, limit_response, owned
-from .iot_alerts import raise_reading_alerts, raise_reconnect_alerts
+from .iot_alerts import CLOCK_SKEW_SECONDS, raise_reading_alerts, raise_reconnect_alerts
 from .iot_sensor_readings import is_sensor_payload, save_sensor_reading
 from .mqtt_settings import identify_device, load_mqtt_settings, secure_client
 from .mqtt_status import read_status
@@ -256,6 +256,8 @@ def validate_esp32_payload(payload):
             parsed = parsed.replace(tzinfo=timezone.utc)
         if not 2000 <= parsed.year <= 9998:
             raise ValueError('observed_at year is out of range')
+        if parsed > datetime.now(timezone.utc) + timedelta(seconds=CLOCK_SKEW_SECONDS):
+            raise ValueError('observed_at is in the future')
         observed_at = parsed.astimezone(timezone.utc).isoformat(timespec='seconds')
 
     return {
@@ -643,10 +645,14 @@ class MqttTelemetryService:
                 return
 
             ensure_iot_schema(self.config)
+            # A fixed client id keeps the broker session, so QoS 1 readings sent while this listener
+            # restarts are delivered afterwards. Only one process may use a given id.
+            client_id = os.environ.get('AEGIS_MQTT_CLIENT_ID', '').strip()
+            session = dict(client_id=client_id, clean_session=False) if client_id else {}
             if hasattr(mqtt, 'CallbackAPIVersion'):
-                client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+                client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, **session)
             else:
-                client = mqtt.Client()
+                client = mqtt.Client(**session)
             client.reconnect_delay_set(min_delay=2, max_delay=30)
             client.on_connect = self._on_connect
             client.on_disconnect = self._on_disconnect
@@ -683,7 +689,7 @@ class MqttTelemetryService:
             else:
                 self._last_error = f'MQTT connect failed ({reason_code})'
         if ok:
-            client.subscribe(self.settings.topic)
+            client.subscribe(self.settings.topic, qos=1)
 
     def _on_disconnect(self, client, userdata, *args):
         with self._lock:

@@ -204,6 +204,8 @@ services:
       AEGIS_MQTT_PORT: "8883"
       AEGIS_MQTT_TOPIC: aegis/devices/+/telemetry
       AEGIS_MQTT_USERNAME: aegis-backend
+      # Keeps the broker session across a restart of this service.
+      AEGIS_MQTT_CLIENT_ID: aegis-listener
       AEGIS_MQTT_PASSWORD: ${AEGIS_MQTT_BACKEND_PASSWORD:?Set it in deploy/.env}
       AEGIS_MQTT_CA_CERT: /app/mqtt-ca.crt
       AEGIS_MQTT_STATUS_FILE: /app/run/mqtt-status.json
