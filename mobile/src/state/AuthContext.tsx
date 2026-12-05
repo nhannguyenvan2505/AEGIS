@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { ApiError, login, logout, me, register } from '../services/api';
+import { ApiError, exchangeGoogleCode, login, logout, me, register } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import { pushRegistry } from '../features/push/pushClient';
 import type { Session } from '../types/domain';
@@ -8,7 +8,10 @@ type AuthState = {
   session: Session | null;
   ready: boolean;
   error: string;
+  pendingPasswordSetupToken: string | null;
+  clearPendingPasswordSetup: () => void;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogleCode: (code: string) => Promise<{ isNewUser: boolean }>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   expireSession: (token: string) => Promise<void>;
@@ -19,10 +22,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const currentSession = useRef<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const [pendingPasswordSetupToken, setPendingPasswordSetupToken] = useState<string | null>(null);
+  const clearPendingPasswordSetup = useCallback(() => {
+    setPendingPasswordSetupToken(null);
+  }, []);
   const expireSession = useCallback(async (token: string) => {
     if (currentSession.current?.access_token !== token) return;
     currentSession.current = null;
     setSession(null);
+    setPendingPasswordSetupToken(null);
     setError('Phiên đã hết hiệu lực. Vui lòng đăng nhập lại.');
     await tokenStorage.clear();
   }, []);
@@ -49,9 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, []);
-  async function signIn(email: string, password: string) {
-    if (!ready) throw new Error('Đang khôi phục phiên. Vui lòng đợi.');
-    const result = await login(email, password);
+  async function completeSession(result: Session, setupToken: string | null = null) {
     try {
       await tokenStorage.set(result.access_token);
     } catch (err) {
@@ -59,8 +65,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw err;
     }
     currentSession.current = result;
+    setPendingPasswordSetupToken(setupToken);
     setError('');
     setSession(result);
+  }
+  async function signIn(email: string, password: string) {
+    if (!ready) throw new Error('Đang khôi phục phiên. Vui lòng đợi.');
+    const result = await login(email, password);
+    await completeSession(result, null);
+  }
+  async function signInWithGoogleCode(code: string) {
+    if (!ready) throw new Error('Đang khôi phục phiên. Vui lòng đợi.');
+    const result = await exchangeGoogleCode(code);
+    const setupToken =
+      result.is_new_user && result.password_setup_token ? result.password_setup_token : null;
+    await completeSession({
+      access_token: result.access_token,
+      expires_at: result.expires_at,
+      user: result.user,
+    }, setupToken);
+    return { isNewUser: setupToken !== null };
   }
   async function signUp(email: string, password: string) {
     await register(email, password);
@@ -79,11 +103,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (currentSession.current !== departing) return;
     await tokenStorage.clear();
     currentSession.current = null;
+    setPendingPasswordSetupToken(null);
     setSession(null);
     setError('');
   }
   return (
-    <Context.Provider value={{ session, ready, error, signIn, signUp, signOut, expireSession }}>
+    <Context.Provider
+      value={{
+        session,
+        ready,
+        error,
+        pendingPasswordSetupToken,
+        clearPendingPasswordSetup,
+        signIn,
+        signInWithGoogleCode,
+        signUp,
+        signOut,
+        expireSession,
+      }}
+    >
       {children}
     </Context.Provider>
   );
