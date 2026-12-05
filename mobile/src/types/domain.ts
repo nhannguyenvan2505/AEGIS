@@ -2,7 +2,7 @@ export type Role = 'farmer' | 'admin';
 export interface Session {
   access_token: string;
   expires_at?: number;
-  user: { id: string; email: string };
+  user: { id: string; email: string; avatar_url?: string | null };
 }
 export interface Plot {
   id: string;

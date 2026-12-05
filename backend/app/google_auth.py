@@ -112,6 +112,18 @@ def _decode_token(config, token, expected_type, required_fields, now):
     return claims
 
 
+def _safe_avatar_url(value):
+    if not isinstance(value, str):
+        return None
+    url = value.strip()
+    if not url or len(url) > 512 or any(ch.isspace() or ord(ch) < 32 for ch in url):
+        return None
+    parsed = urlparse(url)
+    if parsed.scheme.lower() != 'https' or not parsed.netloc:
+        return None
+    return url
+
+
 def _verify_google_id_token(config, id_token, client_id, expected_nonce):
     hook = config.get('GOOGLE_ID_TOKEN_VERIFIER')
     if callable(hook):
@@ -136,7 +148,8 @@ def _verify_google_id_token(config, id_token, client_id, expected_nonce):
         raise ValueError('Invalid Google email')
     raw_name = claims.get('name')
     full_name = ' '.join(str(raw_name).split())[:120] if isinstance(raw_name, str) and raw_name.strip() else None
-    return email, full_name
+    avatar_url = _safe_avatar_url(claims.get('picture'))
+    return email, full_name, avatar_url
 
 
 def _exchange_auth_code(config, settings, code, code_verifier, callback_uri):
@@ -277,7 +290,7 @@ def callback():
 
     try:
         id_token = _exchange_auth_code(config, settings, auth_code, state_claims['code_verifier'], state_claims['callback_uri'])
-        email, full_name = _verify_google_id_token(config, id_token, settings['client_id'], state_claims['nonce'])
+        email, full_name, avatar_url = _verify_google_id_token(config, id_token, settings['client_id'], state_claims['nonce'])
     except Exception:
         current_app.logger.exception('Google OAuth callback failed request_id=%s', getattr(g, 'request_id', '-'))
         return redirect(_append_query(app_redirect, {'error': 'google_auth_failed'}))
@@ -286,9 +299,17 @@ def callback():
     if user_err is not None:
         return redirect(_append_query(app_redirect, {'error': user_err}))
 
+    exchange_payload = {
+        'typ': 'google_exchange',
+        'jti': secrets.token_urlsafe(18),
+        'sub': user_id,
+        'is_new': is_new_user,
+    }
+    if avatar_url is not None:
+        exchange_payload['avatar_url'] = avatar_url
     exchange_code = _sign_token(
         config,
-        {'typ': 'google_exchange', 'jti': secrets.token_urlsafe(18), 'sub': user_id, 'is_new': is_new_user},
+        exchange_payload,
         _EXCHANGE_TTL_SECONDS,
         now,
     )
@@ -333,6 +354,7 @@ def exchange():
         )
 
     is_new_user = bool(claims.get('is_new'))
+    avatar_url = _safe_avatar_url(claims.get('avatar_url'))
     setup_token = (
         _sign_token(
             config,
@@ -343,12 +365,15 @@ def exchange():
         if is_new_user
         else None
     )
+    user_payload = {'id': user['id'], 'email': user['email'], 'role': user['role']}
+    if avatar_url is not None:
+        user_payload['avatar_url'] = avatar_url
     body = dict(
         success=True,
         access_token=token,
         token_type='Bearer',
         expires_at=expires_at,
-        user={'id': user['id'], 'email': user['email'], 'role': user['role']},
+        user=user_payload,
         is_new_user=is_new_user,
     )
     if setup_token is not None:
