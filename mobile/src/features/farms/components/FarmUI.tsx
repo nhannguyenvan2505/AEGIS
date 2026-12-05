@@ -171,7 +171,11 @@ export function FarmField({
         autoCapitalize={props.autoCapitalize ?? 'none'}
         {...props}
         textAlignVertical={props.textAlignVertical ?? (props.multiline ? 'top' : 'center')}
-        style={[s.farmInput, props.multiline && s.farmTextArea, !!error && s.farmInputInvalid]}
+        style={[
+          s.farmInput,
+          props.multiline ? s.farmTextArea : s.farmInputSingle,
+          !!error && s.farmInputInvalid,
+        ]}
       />
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={s.farmFieldError}>

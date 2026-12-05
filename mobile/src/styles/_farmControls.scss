@@ -96,6 +96,10 @@
   font-size: 14px;
   line-height: 20px;
 }
+.farmInputSingle {
+  height: $controlHeight;
+  max-height: $controlHeight;
+}
 .farmTextArea {
   min-height: 80px;
   padding-top: 12px;

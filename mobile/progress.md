@@ -463,3 +463,10 @@
 - Các file đã chỉnh sửa: `src/features/push/pushClient.ts`, `src/features/profile/profileStorage.ts`, `scripts/api-paths.test.mjs`, `progress.md`.
 - Kết quả kiểm tra: `tsc --noEmit` đạt; `eslint` ba file mã đạt; test mới không đạt trước khi sửa và đạt sau khi sửa; 79/82 test chạy trực tiếp đạt, 3 test cần server: 2 đạt qua `backend/checks/mobile_http.py` (bộ này 3/3), `followup-http.test.mjs` chưa chạy.
 - # Vấn đề còn tồn tại: chưa thử trên điện thoại (lưu hồ sơ, đăng ký push token).
+
+## 2026-12-05 — Giới hạn ô nhập diện tích ruộng và người phụ trách
+
+- Công việc: ô "Diện tích (ha)" chỉ nhận số và một dấu phẩy thập phân (gõ "." tự đổi thành ","), tối đa 2 chữ số sau dấu phẩy và 10 ký tự. Ô "Người phụ trách" giới hạn 50 ký tự, một dòng. Ô nhập một dòng của form nông trại/ruộng/mùa vụ có chiều cao cố định 48px, không còn tự giãn cao. Nhánh `nvn/fix-giao-dien-mobile`.
+- Các file đã chỉnh sửa: `src/features/farms/FarmForms.tsx`, `src/features/farms/components/FarmUI.tsx`, `src/styles/_farmControls.scss`, `src/styles/generated/farmControls.ts`, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` đạt; chưa chạy lint và test.
+- # Vấn đề còn tồn tại: chưa thử trên LDPlayer. `FarmForms.tsx` vượt 500 dòng từ trước (nay khoảng 650 dòng), cần tách sau.

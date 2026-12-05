@@ -122,6 +122,10 @@ export const farmControls = StyleSheet.create({
     "fontSize": 14,
     "lineHeight": 20
   },
+  farmInputSingle: {
+    "height": 48,
+    "maxHeight": 48
+  },
   farmTextArea: {
     "minHeight": 80,
     "paddingTop": 12,
