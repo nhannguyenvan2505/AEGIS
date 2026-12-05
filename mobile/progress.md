@@ -463,3 +463,10 @@
 - Các file đã chỉnh sửa: `src/features/push/pushClient.ts`, `src/features/profile/profileStorage.ts`, `scripts/api-paths.test.mjs`, `progress.md`.
 - Kết quả kiểm tra: `tsc --noEmit` đạt; `eslint` ba file mã đạt; test mới không đạt trước khi sửa và đạt sau khi sửa; 79/82 test chạy trực tiếp đạt, 3 test cần server: 2 đạt qua `backend/checks/mobile_http.py` (bộ này 3/3), `followup-http.test.mjs` chưa chạy.
 - # Vấn đề còn tồn tại: chưa thử trên điện thoại (lưu hồ sơ, đăng ký push token).
+
+## 2026-12-05 — Hồ sơ hiện họ tên đã nhập lúc đăng ký
+
+- Công việc: trang hồ sơ chỉ dùng dữ liệu server khi có cả họ tên và số điện thoại, mà đăng ký không có ô số điện thoại nên tài khoản mới luôn hiện "Chưa cập nhật". Nay chỉ cần có họ tên hoặc số điện thoại, phần thiếu để trống. Nhánh `nvn/fix-ho-so`.
+- Các file đã chỉnh sửa: `src/features/profile/profileModel.ts`, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` đạt; chưa chạy lint và test.
+- # Vấn đề còn tồn tại: chưa thử đăng nhập trên LDPlayer bằng tài khoản mới đăng ký. Chưa có test cho trường hợp có họ tên nhưng không có số điện thoại.

@@ -123,10 +123,11 @@ export function createSyncedProfileRepository(local: LocalProfiles, remote: Prof
       throw reason;
     }
     const avatarUri = copy?.avatarUri ?? null;
-    if (server.full_name && server.phone) {
+    // Registration saves only the name (no phone), so either field alone counts as a server profile.
+    if (server.full_name || server.phone) {
       const value: PersonalProfile = {
-        fullName: server.full_name,
-        phone: server.phone,
+        fullName: server.full_name ?? '',
+        phone: server.phone ?? '',
         email: loginEmail,
         avatarUri,
       };
