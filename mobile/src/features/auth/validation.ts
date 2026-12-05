@@ -65,16 +65,17 @@ export function validateChangePassword(
   };
 }
 
+export function validateOtp(value: string): string | undefined {
+  const otp = value.trim();
+  if (!otp) return 'Vui lòng nhập mã OTP.';
+  if (!/^\d{6}$/.test(otp)) return 'Mã OTP phải gồm đúng 6 chữ số.';
+}
+
 export function validateOtpChangePassword(
   values: OtpChangePasswordValues,
 ): FieldErrors<OtpChangePasswordValues> {
-  const otp = values.otp.trim();
   return {
-    otp: !otp
-      ? 'Vui lòng nhập mã OTP.'
-      : /^\d{6}$/.test(otp)
-        ? undefined
-        : 'Mã OTP phải gồm đúng 6 chữ số.',
+    otp: validateOtp(values.otp),
     newPassword: validatePassword(values.newPassword, 'mật khẩu mới', true),
     confirmPassword: !values.confirmPassword.trim()
       ? 'Vui lòng xác nhận mật khẩu mới.'

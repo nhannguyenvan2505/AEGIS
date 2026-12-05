@@ -227,8 +227,11 @@ def _smtp_setting(config, local_env, config_key, env_key, default=''):
     return local_env.get(env_key, default)
 
 
-def send_otp_email(config, to_email, otp):
-    """Deliver the 6-digit OTP via custom hook, SMTP when configured, or local dev console."""
+def send_otp_email(config, to_email, otp, subject=None, body=None):
+    """Deliver the 6-digit OTP via custom hook, SMTP when configured, or local dev console.
+
+    `subject`/`body` override the password-change wording; `body` may use {otp}, {ttl_min}, {max_attempts}.
+    """
     sender = config.get('OTP_EMAIL_SENDER')
     if callable(sender):
         sender(to_email, otp, config['OTP_TTL_SECONDS'])
@@ -253,15 +256,18 @@ def send_otp_email(config, to_email, otp):
     use_tls = str(_smtp_setting(config, local_env, 'SMTP_TLS', 'AEGIS_SMTP_TLS', '1')) != '0'
 
     msg = EmailMessage()
-    msg['Subject'] = '[AEGIS] Mã xác thực đổi mật khẩu'
+    msg['Subject'] = subject or '[AEGIS] Mã xác thực đổi mật khẩu'
     msg['From'] = sender_addr
     msg['To'] = to_email
     ttl_min = max(1, config['OTP_TTL_SECONDS'] // 60)
-    msg.set_content(
-        f'Mã OTP xác thực đổi mật khẩu tài khoản AEGIS của bạn là: {otp}\n'
-        f'Mã có hiệu lực trong {ttl_min} phút và tối đa {config["OTP_MAX_ATTEMPTS"]} lần nhập sai.\n'
-        'Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email này và đổi mật khẩu ngay.'
-    )
+    if body:
+        msg.set_content(body.format(otp=otp, ttl_min=ttl_min, max_attempts=config['OTP_MAX_ATTEMPTS']))
+    else:
+        msg.set_content(
+            f'Mã OTP xác thực đổi mật khẩu tài khoản AEGIS của bạn là: {otp}\n'
+            f'Mã có hiệu lực trong {ttl_min} phút và tối đa {config["OTP_MAX_ATTEMPTS"]} lần nhập sai.\n'
+            'Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email này và đổi mật khẩu ngay.'
+        )
 
     if use_ssl:
         with smtplib.SMTP_SSL(host, port, timeout=15) as client:

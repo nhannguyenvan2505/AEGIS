@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { ApiError, login, logout, me, register } from '../services/api';
+import { ApiError, login, logout, me } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import { pushRegistry } from '../features/push/pushClient';
 import type { Session } from '../types/domain';
@@ -9,7 +9,6 @@ type AuthState = {
   ready: boolean;
   error: string;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   expireSession: (token: string) => Promise<void>;
 };
@@ -62,9 +61,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError('');
     setSession(result);
   }
-  async function signUp(email: string, password: string) {
-    await register(email, password);
-  }
   async function signOut() {
     const departing = currentSession.current;
     if (departing) {
@@ -83,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError('');
   }
   return (
-    <Context.Provider value={{ session, ready, error, signIn, signUp, signOut, expireSession }}>
+    <Context.Provider value={{ session, ready, error, signIn, signOut, expireSession }}>
       {children}
     </Context.Provider>
   );

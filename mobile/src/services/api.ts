@@ -69,6 +69,32 @@ export const register = (email: string, password: string) =>
     method: 'POST',
     body: JSON.stringify({ email: email.trim(), password }),
   });
+export type RegisterForm = { email: string; password: string; fullName: string };
+export type RegisterOtpRequestResult = {
+  success: boolean;
+  ticket: string;
+  masked_email: string;
+  expires_in: number;
+  resend_after: number;
+  delivery_mode: 'smtp' | 'dev_log' | 'test';
+};
+const registerBody = (form: RegisterForm) => ({
+  email: form.email.trim(),
+  password: form.password,
+  full_name: form.fullName.trim(),
+});
+/** Step 1 of sign-up: email a 6-digit OTP proving the address is real. Creates nothing yet. */
+export const requestRegisterOtp = (form: RegisterForm) =>
+  request<RegisterOtpRequestResult>('/auth/register/otp/request', {
+    method: 'POST',
+    body: JSON.stringify(registerBody(form)),
+  });
+/** Step 2: create the account once the OTP matches. It does not sign in. */
+export const confirmRegister = (form: RegisterForm, otp: string, ticket: string) =>
+  request<{ success: boolean; user: Session['user'] }>('/auth/register/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ ...registerBody(form), otp: otp.trim(), ticket }),
+  });
 export const me = (token: string) => request<{ user: Session['user'] }>('/auth/me', {}, token);
 export const logout = (token: string) => request('/auth/logout', { method: 'POST' }, token);
 export const changePassword = (

@@ -463,3 +463,32 @@
 - Các file đã chỉnh sửa: `src/features/push/pushClient.ts`, `src/features/profile/profileStorage.ts`, `scripts/api-paths.test.mjs`, `progress.md`.
 - Kết quả kiểm tra: `tsc --noEmit` đạt; `eslint` ba file mã đạt; test mới không đạt trước khi sửa và đạt sau khi sửa; 79/82 test chạy trực tiếp đạt, 3 test cần server: 2 đạt qua `backend/checks/mobile_http.py` (bộ này 3/3), `followup-http.test.mjs` chưa chạy.
 - # Vấn đề còn tồn tại: chưa thử trên điện thoại (lưu hồ sơ, đăng ký push token).
+
+## 2026-12-04 — Trang chủ nhớ ruộng chọn lần cuối
+
+- Công việc: ruộng chọn ở trang chủ trước đây chỉ nằm trong state của màn hình nên đổi tab rồi quay lại là về ruộng đầu tiên. Nay lưu `{farmId, plotId}` theo từng tài khoản (SecureStore + bộ nhớ đệm), quay lại trang chủ hoặc mở lại app sẽ hiện đúng ruộng đó; nếu ruộng đã bị xoá thì về ruộng đầu tiên. Nhánh `fix/nho-ruong-trang-chu`.
+- Các file đã chỉnh sửa: `src/features/dashboard/homePlotStorage.ts` (mới), `src/features/dashboard/DashboardScreen.tsx`, `progress.md`.
+- Kết quả kiểm tra: chưa chạy typecheck, lint, test.
+- # Vấn đề còn tồn tại: chưa thử trên điện thoại; nếu đổi nông trại ở tab Nông trại thì trang chủ hiện ruộng đầu tiên của nông trại đó.
+
+## 2026-12-05 — Sửa lỗi sập trang chủ khi chưa có ruộng chọn
+
+- Công việc: lúc mới mở app, chưa có ruộng chọn và nông trại chưa tải xong, nên `selectedPlot?.farm_id === farmId` thành `undefined === undefined` (đúng) và đọc `selectedPlot.id` bị `TypeError: Cannot read property 'id' of undefined`; `saved?.farmId === farmId` cũng lỗi y hệt với `saved.plotId`. Nay chỉ dùng ruộng đang chọn / ruộng đã lưu khi nó có thật. Đã gộp `origin/develop` (13 commit, fast-forward, không xung đột) vào nhánh `fix/nho-ruong-trang-chu`.
+- Các file đã chỉnh sửa: `src/features/dashboard/DashboardScreen.tsx`, `progress.md`.
+- Kết quả kiểm tra: chưa chạy typecheck, lint, test; mở app trên điện thoại thật (Realme, Expo Go): trang chủ không còn lỗi, tải được thông báo từ backend.
+- # Vấn đề còn tồn tại: không có.
+
+## 2026-12-05 — Đăng ký tài khoản xác thực email bằng OTP
+
+- Công việc: đăng ký trước đây tạo tài khoản ngay, không kiểm tra email có thật. Nay chia 3 bước: điền thông tin → nhập mã OTP 6 số gửi tới email → tạo tài khoản rồi về đăng nhập. OTP chỉ để xác nhận email, không phải bước đăng nhập; đăng nhập vẫn là email + mật khẩu. Gửi lại mã sau 60 giây, tối đa 5 lần nhập sai, mã hết hạn sau 5 phút. Họ và tên nay được lưu vào hồ sơ. Backend thêm `POST /api/auth/register/otp/request` và `/api/auth/register/confirm` (không thêm bảng, không migration); `/api/auth/register` cũ bị chặn khi `AEGIS_REGISTER_REQUIRE_OTP=1` (mặc định). Nhánh `feature/otp-dang-ky-tai-khoan`.
+- Các file đã chỉnh sửa: `src/features/auth/RegisterScreen.tsx`, `src/features/auth/components/RegisterOtpStep.tsx` (mới), `src/features/auth/validation.ts`, `src/services/api.ts`, `src/state/AuthContext.tsx` (bỏ `signUp`), `progress.md`; backend: `backend/app/registration_otp.py` (mới), `backend/app/password_otp.py`, `backend/app/auth.py`, `backend/app/__init__.py`.
+- Kết quả kiểm tra: `npx tsc --noEmit` thành công; biên dịch Python các file backend thành công. Chưa chạy lint, test, chưa gọi thử endpoint.
+- # Vấn đề còn tồn tại: chưa thử trên điện thoại và chưa gửi mail thật; `scripts/*.test.mjs` và các tool gọi `/auth/register` cũ sẽ bị 403 nếu backend bật cờ.
+
+## 2026-12-05 — Thu gọn giao diện bước nhập OTP đăng ký
+
+- Công việc: bỏ dòng "Đã gửi mã…" và đoạn hướng dẫn dài; mô tả còn "Nhập mã 6 số đã gửi tới email của bạn."; nút "Xác nhận", "Gửi lại sau Ns", "Sửa thông tin"; màn thành công chỉ còn "Email đã được xác thực" + nút Đăng nhập.
+- Các file đã chỉnh sửa: `src/features/auth/components/RegisterOtpStep.tsx`, `src/features/auth/RegisterScreen.tsx`, `progress.md`.
+- Kết quả kiểm tra: `npx tsc --noEmit` và `eslint` hai file trên không lỗi.
+- # Vấn đề còn tồn tại: chưa xem trên điện thoại.
+- Bổ sung: nút 'Gửi lại' thu nhỏ đặt bên trái, nút 'Xác nhận' bên phải cùng một hàng (style cục bộ trong `RegisterOtpStep.tsx`, không sinh lại SCSS). tsc + eslint không lỗi.

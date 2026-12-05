@@ -51,6 +51,10 @@ def create_app(config=None):
         OTP_MAX_ATTEMPTS=int(os.environ.get('AEGIS_OTP_MAX_ATTEMPTS', '5')),
         OTP_SEND_LIMIT=int(os.environ.get('AEGIS_OTP_SEND_LIMIT', '5')),
         OTP_VERIFY_LIMIT=int(os.environ.get('AEGIS_OTP_VERIFY_LIMIT', '10')),
+        # On: the legacy one-step POST /api/auth/register is refused; sign-up must verify the email by OTP.
+        # Off by default under TESTING so fixtures and internal tools can still create users directly.
+        REGISTER_REQUIRE_OTP=os.environ.get('AEGIS_REGISTER_REQUIRE_OTP',
+                                            '0' if config and config.get('TESTING') else '1') == '1',
         # A reservation still 'running' after this is reported 'uncertain'; AI is never re-run for it.
         IDEMPOTENCY_RUNNING_TTL_SECONDS=int(os.environ.get('AEGIS_IDEMPOTENCY_RUNNING_TTL', '300')),
         # Reverse proxies in front of this server whose X-Forwarded-For/-Proto may be believed.
@@ -84,6 +88,8 @@ def create_app(config=None):
     app.register_blueprint(auth)
     from .password_reset import password_reset
     app.register_blueprint(password_reset)
+    from .registration_otp import registration
+    app.register_blueprint(registration)
     from .rbac_admin import admin, register_admin_cli
     app.register_blueprint(admin)
     register_admin_cli(app)

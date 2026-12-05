@@ -87,6 +87,9 @@ def credentials():
 @auth.post('/register')
 @limit_auth('register')
 def register():
+    if current_app.config.get('REGISTER_REQUIRE_OTP'):
+        # Public sign-up goes through /register/otp/request and /register/confirm (registration_otp.py).
+        return error('otp_required', 'Vui lòng xác thực email bằng mã OTP khi đăng ký.', 403)
     creds = credentials()
     if creds is None:
         return error('invalid_credentials', 'Cần email hợp lệ và mật khẩu từ 12 đến 128 ký tự.', 400)
