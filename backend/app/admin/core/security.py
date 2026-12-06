@@ -71,6 +71,14 @@ def optional_text(data, key, limit):
     return value
 
 
+def strict_bool(data, key, default=True):
+    """Trường bật/tắt phải là true/false thật; chuỗi như "false" bị từ chối thay vì bị hiểu thành bật."""
+    value = data.get(key, default)
+    if not isinstance(value, bool):
+        raise ApiError('invalid_field', f'{key} phải là true hoặc false.', 422)
+    return value
+
+
 def pick(data, allowed):
     return {k: data[k] for k in allowed if k in data}
 

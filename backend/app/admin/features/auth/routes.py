@@ -62,6 +62,8 @@ def change_password():
     old, new = data.get('old_password'), data.get('new_password')
     if not isinstance(old, str) or not isinstance(new, str) or not 12 <= len(new) <= 128:
         raise ApiError('invalid_password', 'Mật khẩu mới cần từ 12 đến 128 ký tự.', 422)
+    if new == old:
+        raise ApiError('invalid_password', 'Mật khẩu mới phải khác mật khẩu hiện tại.', 422)
     if not check_password_hash(repo.password_hash(g.user['user_id']), old):
         raise ApiError('invalid_login', 'Mật khẩu hiện tại không đúng.', 401)
     repo.set_password(g.user['user_id'], generate_password_hash(new), g.token_hash)

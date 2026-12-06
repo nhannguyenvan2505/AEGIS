@@ -24,6 +24,11 @@ def setting_value(key):
     return row['v'] if row else None
 
 
+def setting_type(key):
+    row = db.one('SELECT value_type t FROM system_settings WHERE setting_key=%s', (key,))
+    return row['t'] if row else None
+
+
 def upsert_setting(key, value, value_type, description, user_id):
     db.execute('''INSERT INTO system_settings(setting_key,setting_value,value_type,description,updated_by)
                   VALUES (%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),

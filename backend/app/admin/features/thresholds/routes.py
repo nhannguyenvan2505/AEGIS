@@ -2,7 +2,7 @@ import math
 
 from flask import Blueprint, g, request
 
-from app.admin.core.security import ApiError, audit, body, ok, require_role
+from app.admin.core.security import ApiError, audit, body, ok, require_role, strict_bool
 
 from . import repository as repo
 
@@ -11,6 +11,8 @@ METRICS = ('temperature', 'humidity', 'soil_moisture', 'soil_ph', 'risk_probabil
 OPERATORS = ('gt', 'gte', 'lt', 'lte', 'between')
 SEVERITIES = ('info', 'warning', 'high', 'critical')
 MAX_VALUE = 999999.9999  # DECIMAL(10,4)
+# Khoảng có nghĩa của từng chỉ số có đơn vị rõ; risk_probability và confidence chỉ chịu giới hạn cột.
+METRIC_RANGES = {'temperature': (-50, 80), 'humidity': (0, 100), 'soil_moisture': (0, 100), 'soil_ph': (0, 14)}
 
 
 def _validated(data):
@@ -28,6 +30,9 @@ def _validated(data):
     if any(isinstance(v, bool) for v in raw) or any(
             v is not None and not (math.isfinite(v) and abs(v) <= MAX_VALUE) for v in (v1, v2)):
         raise ApiError('invalid_value', f'threshold_value phải là số trong khoảng ±{MAX_VALUE}.', 422)
+    low, high = METRIC_RANGES.get(data['metric'], (-MAX_VALUE, MAX_VALUE))
+    if any(v is not None and not low <= v <= high for v in (v1, v2)):
+        raise ApiError('invalid_value', f'Ngưỡng {data["metric"]} phải nằm trong khoảng {low} đến {high}.', 422)
     if (data['operator'] == 'between') != (v2 is not None) or (v2 is not None and v2 < v1):
         raise ApiError('invalid_value', 'between cần threshold_value_2 >= threshold_value; toán tử khác thì không có.', 422)
     farm_pk = plot_pk = None
@@ -40,7 +45,7 @@ def _validated(data):
         if farm_pk is None:
             raise ApiError('not_found', 'Không tìm thấy nông trại.', 404)
     return (farm_pk, plot_pk, data['metric'], data['operator'], v1, v2, data.get('severity', 'warning'),
-            bool(data.get('is_active', True)))
+            strict_bool(data, 'is_active'))
 
 
 @bp.get('')

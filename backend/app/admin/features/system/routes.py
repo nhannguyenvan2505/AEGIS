@@ -24,6 +24,26 @@ def _probe(url):
     return {'status': status, 'latency_ms': round((time.time() - started) * 1000)}
 
 
+# Cài đặt mà hệ thống đang đọc: kiểu bắt buộc và khoảng hợp lệ.
+SETTING_RULES = {
+    'iot_online_threshold_minutes': (('integer', 'decimal'), 0, 100_000),  # lớn hơn 0
+    'iot_online_threshold_seconds': (('integer',), 5, 6_000_000),
+}
+
+
+def _check_setting(key, value_type, text):
+    rule = SETTING_RULES.get(key)
+    if rule is None:
+        return
+    types, low, high = rule
+    if value_type not in types:
+        raise ApiError('invalid_value', f'{key} phải có kiểu {" hoặc ".join(types)}.', 422)
+    number = float(text)
+    below = number <= low if low == 0 else number < low
+    if below or number > high:
+        raise ApiError('invalid_value', f'{key} nằm ngoài khoảng cho phép.', 422)
+
+
 def _text_value(value, value_type):
     text = value if isinstance(value, str) else json.dumps(value)
     try:
@@ -66,7 +86,11 @@ def put_setting(key):
     if value_type not in TYPES or 'value' not in data or len(key) > 150:
         raise ApiError('invalid_field', 'Cần value và value_type hợp lệ.', 422)
     text = _text_value(data['value'], value_type)
+    _check_setting(key, value_type, text)
     description = optional_text(data, 'description', 500)
+    old_type = repo.setting_type(key)
+    if old_type is not None and old_type != value_type:
+        raise ApiError('invalid_field', f'Cài đặt đang có kiểu {old_type}; không đổi sang {value_type}.', 422)
     old = repo.setting_value(key)
     repo.upsert_setting(key, text, value_type, description, g.user['user_id'])
     audit('setting.update', 'setting', key, {'before': old, 'after': text})
