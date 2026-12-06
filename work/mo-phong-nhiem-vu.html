@@ -1,0 +1,298 @@
+<div id="aegis-task-preview" class="viz-dotted-background">
+  <main class="task-app" aria-label="Nhiệm vụ AEGIS">
+    <header class="task-header">
+      <div class="task-brand"><i data-lucide="sprout" aria-hidden="true"></i> AEGIS</div>
+      <div class="task-heading">
+        <h1>Nhiệm vụ</h1>
+        <button type="button" class="task-primary" data-add aria-expanded="false" aria-controls="aegis-task-form">
+          <i data-lucide="plus" aria-hidden="true"></i> Thêm nhiệm vụ
+        </button>
+      </div>
+    </header>
+
+    <div class="task-body">
+      <form id="aegis-task-form" class="task-form" hidden>
+        <label>Tên công việc
+          <input name="taskName" type="text" required maxlength="120" placeholder="Ví dụ: Kiểm tra mực nước ruộng A">
+        </label>
+        <label>Ngày dự kiến
+          <input name="dueDate" type="date" required max="9999-12-31">
+        </label>
+        <p class="task-error" data-error role="alert" hidden></p>
+        <div class="task-buttons">
+          <button type="button" class="task-secondary" data-cancel>Hủy</button>
+          <button type="submit" class="task-primary">Lưu nhiệm vụ</button>
+        </div>
+      </form>
+
+      <section class="task-section" aria-labelledby="aegis-task-open">
+        <h2 id="aegis-task-open">Chưa hoàn thành <span data-open-count></span></h2>
+        <ul data-open-list></ul>
+        <p data-open-empty class="task-empty" hidden>Chưa có nhiệm vụ cần làm.</p>
+      </section>
+
+      <section class="task-section" aria-labelledby="aegis-task-done">
+        <h2 id="aegis-task-done">Đã hoàn thành <span data-done-count></span></h2>
+        <ul data-done-list></ul>
+        <p data-done-empty class="task-empty" hidden>Chưa có nhiệm vụ hoàn thành.</p>
+      </section>
+      <p class="task-sr" data-status role="status" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <template data-row-template>
+    <li class="task-row">
+      <label class="task-item">
+        <input type="checkbox" data-complete>
+        <span class="task-item-text">
+          <span data-task-name></span>
+          <span class="task-date"><i data-lucide="calendar-days" aria-hidden="true"></i><time></time></span>
+        </span>
+      </label>
+      <button class="task-delete" type="button" data-delete>Xóa</button>
+      <div class="task-confirm" data-confirm hidden>
+        <p data-confirm-label></p>
+        <div class="task-buttons">
+          <button type="button" class="task-secondary" data-keep>Giữ lại</button>
+          <button type="button" class="task-danger" data-remove>Xóa nhiệm vụ</button>
+        </div>
+      </div>
+    </li>
+  </template>
+</div>
+
+<style>
+  #aegis-task-preview {
+    display: grid;
+    justify-items: center;
+    padding: clamp(8px, 2.8vw, 22px);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  #aegis-task-preview .task-app {
+    --aegis-page: light-dark(#f6f7f5, #16231e);
+    --aegis-surface: light-dark(#fff, #1d2e26);
+    --aegis-ink: light-dark(#12332b, #e9f5ee);
+    --aegis-muted: light-dark(#4b6157, #aec7b7);
+    --aegis-line: light-dark(#dfe9e3, #354c40);
+    --aegis-green: light-dark(#0b7a54, #73d5a8);
+    --aegis-on-green: light-dark(#fff, #10271b);
+    --aegis-tint: light-dark(#eaf6ef, #243e30);
+    --aegis-danger: light-dark(#a32532, #ffadb8);
+    --aegis-on-danger: light-dark(#fff, #380a12);
+    color-scheme: light dark;
+    box-sizing: border-box;
+    width: min(100%, 460px);
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--aegis-line);
+    border-radius: 24px;
+    background: var(--aegis-page);
+    color: var(--aegis-ink);
+  }
+
+  #aegis-task-preview .task-app *, #aegis-task-preview .task-app *::before { box-sizing: border-box; }
+  #aegis-task-preview [hidden] { display: none !important; }
+  #aegis-task-preview .task-header { padding: 18px 18px 16px; background: var(--aegis-surface); border-bottom: 1px solid var(--aegis-line); }
+  #aegis-task-preview .task-brand { display: flex; align-items: center; gap: 6px; color: var(--aegis-green); font-weight: 700; }
+  #aegis-task-preview .task-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  #aegis-task-preview h1 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.025em; }
+  #aegis-task-preview .task-body { display: grid; gap: 20px; padding: 16px 18px 20px; }
+  #aegis-task-preview h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 700; }
+  #aegis-task-preview h2 span { display: grid; place-items: center; min-width: 23px; min-height: 23px; border-radius: 50%; background: var(--aegis-tint); color: var(--aegis-green); font-size: 12px; }
+  #aegis-task-preview ul { list-style: none; margin: 0; padding: 0; }
+  #aegis-task-preview p { margin: 0; }
+  #aegis-task-preview .task-section, #aegis-task-preview .task-item-text { min-width: 0; }
+  #aegis-task-preview .task-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; border-bottom: 1px solid var(--aegis-line); }
+  #aegis-task-preview .task-item { display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 7px 4px 7px 0; }
+  #aegis-task-preview .task-item input { margin: 0; width: 20px; height: 20px; flex: 0 0 20px; accent-color: var(--aegis-green); }
+  #aegis-task-preview .task-item-text { display: grid; gap: 3px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  #aegis-task-preview .task-item input:checked + .task-item-text > span:first-child { color: var(--aegis-muted); }
+  #aegis-task-preview .task-date { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--aegis-muted); }
+  #aegis-task-preview .task-date svg { width: 14px; height: 14px; }
+  #aegis-task-preview .task-empty { margin: 12px 0 4px; color: var(--aegis-muted); font-size: 14px; }
+  #aegis-task-preview .task-form { display: grid; gap: 11px; padding: 13px; border: 1px solid var(--aegis-line); border-radius: 15px; background: var(--aegis-surface); }
+  #aegis-task-preview .task-form label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 650; }
+  #aegis-task-preview .task-form input { width: 100%; min-width: 0; min-height: 44px; padding: 7px 10px; background: var(--aegis-page); border: 1px solid var(--aegis-line); border-radius: 10px; color: inherit; font-family: inherit; font-size: 16px; line-height: 1.3; }
+  #aegis-task-preview .task-form input::placeholder { color: var(--aegis-muted); }
+  #aegis-task-preview .task-buttons { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+  #aegis-task-preview button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 42px; padding: 7px 11px; border: 1px solid transparent; border-radius: 10px; color: inherit; background: transparent; font: inherit; font-size: 13px; font-weight: 650; }
+  #aegis-task-preview button svg { width: 16px; height: 16px; }
+  #aegis-task-preview .task-primary { background: var(--aegis-green); color: var(--aegis-on-green); }
+  #aegis-task-preview .task-secondary { border-color: var(--aegis-line); background: var(--aegis-surface); }
+  #aegis-task-preview .task-delete { color: var(--aegis-danger); min-width: 44px; }
+  #aegis-task-preview .task-danger { background: var(--aegis-danger); color: var(--aegis-on-danger); }
+  #aegis-task-preview .task-confirm { grid-column: 1 / -1; display: grid; gap: 7px; padding: 10px 8px 8px; background: var(--aegis-surface); border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+  #aegis-task-preview .task-error { color: var(--aegis-danger); font-size: 13px; }
+  #aegis-task-preview .task-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (max-width: 360px) {
+    #aegis-task-preview .task-header, #aegis-task-preview .task-body { padding-inline: 13px; }
+  }
+
+  @media (pointer: coarse) {
+    #aegis-task-preview button { min-height: 44px; }
+  }
+</style>
+
+<script>
+  (() => {
+    const root = document.getElementById('aegis-task-preview');
+    const form = root.querySelector('form');
+    const taskName = form.elements.namedItem('taskName');
+    const dueDate = form.elements.namedItem('dueDate');
+    const addButton = root.querySelector('[data-add]');
+    const status = root.querySelector('[data-status]');
+    const error = root.querySelector('[data-error]');
+    const template = root.querySelector('[data-row-template]');
+    const sections = ['open', 'done'].map((name) => ({
+      name,
+      count: root.querySelector(`[data-${name}-count]`),
+      list: root.querySelector(`[data-${name}-list]`),
+      empty: root.querySelector(`[data-${name}-empty]`),
+    }));
+
+    const clock = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    const clockParts = Object.fromEntries(clock.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+    const today = `${clockParts.year}-${clockParts.month}-${clockParts.day}`;
+    const dayFromToday = (days) => new Date(Date.parse(`${today}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+    const formatDate = new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric',
+    });
+    const initialTasks = [
+      { id: 'sample-1', name: 'Kiểm tra mực nước ruộng A', due: today, done: false },
+      { id: 'sample-2', name: 'Vệ sinh đầu đo độ ẩm', due: dayFromToday(2), done: false },
+      { id: 'sample-3', name: 'Ghi lại tình trạng lá lúa', due: dayFromToday(-1), done: true },
+    ];
+
+    let tasks = initialTasks;
+    let pendingDelete = null;
+
+    function restore(state) {
+      const saved = state?.privateContent?.tasks;
+      if (!Array.isArray(saved)) return;
+      const ids = new Set();
+      if (!saved.every((task) => {
+        if (!task || typeof task.id !== 'string' || ids.has(task.id) || typeof task.done !== 'boolean'
+          || typeof task.name !== 'string' || !task.name.trim() || task.name.length > 120
+          || typeof task.due !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(task.due)
+          || !Number.isFinite(Date.parse(`${task.due}T00:00:00Z`))) return false;
+        ids.add(task.id);
+        return true;
+      })) return;
+      tasks = saved.map(({ id, name, due, done }) => ({ id, name, due, done }));
+    }
+
+    function save() {
+      const state = { privateContent: { tasks } };
+      if (new Blob([JSON.stringify(state)]).size < 16000) {
+        window.openai?.setWidgetState?.(state)?.catch(() => {});
+      }
+    }
+
+    function makeRow(task) {
+      const row = template.content.firstElementChild.cloneNode(true);
+      row.dataset.id = task.id;
+      row.querySelector('[data-task-name]').textContent = task.name;
+      row.querySelector('[data-complete]').checked = task.done;
+      const date = row.querySelector('time');
+      date.dateTime = task.due;
+      date.textContent = `${task.due === today ? 'Hôm nay · ' : ''}${formatDate.format(new Date(`${task.due}T00:00:00Z`))}`;
+      const remove = row.querySelector('[data-delete]');
+      remove.setAttribute('aria-label', `Xóa ${task.name}`);
+      remove.setAttribute('aria-expanded', String(pendingDelete === task.id));
+      row.querySelector('[data-confirm]').hidden = pendingDelete !== task.id;
+      row.querySelector('[data-confirm-label]').textContent = `Xóa “${task.name}”?`;
+      return row;
+    }
+
+    function render() {
+      const byDueDate = [...tasks].sort((a, b) => a.due.localeCompare(b.due));
+      for (const section of sections) {
+        const items = byDueDate.filter((task) => task.done === (section.name === 'done'));
+        section.count.textContent = String(items.length);
+        section.list.replaceChildren(...items.map(makeRow));
+        section.empty.hidden = items.length !== 0;
+      }
+      window.lucide?.createIcons?.({ attrs: { width: 16, height: 16 } });
+    }
+
+    function focusRow(id, selector) {
+      const row = Array.from(root.querySelectorAll('[data-id]')).find((item) => item.dataset.id === id);
+      row?.querySelector(selector)?.focus();
+    }
+
+    function showForm(open) {
+      form.hidden = !open;
+      addButton.setAttribute('aria-expanded', String(open));
+      error.hidden = true;
+      if (open) {
+        dueDate.value ||= today;
+        taskName.focus();
+      } else {
+        form.reset();
+        addButton.focus();
+      }
+    }
+
+    addButton.addEventListener('click', () => showForm(form.hidden));
+    form.querySelector('[data-cancel]').addEventListener('click', () => showForm(false));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = taskName.value.trim();
+      if (!name || !dueDate.value) {
+        error.textContent = 'Nhập tên công việc và chọn ngày dự kiến.';
+        error.hidden = false;
+        if (!name) taskName.focus();
+        return;
+      }
+      tasks = [...tasks, { id: `task-${Date.now()}-${Math.random().toString(36).slice(2)}`, name, due: dueDate.value, done: false }];
+      showForm(false);
+      status.textContent = `Đã thêm ${name}.`;
+      save();
+      render();
+    });
+
+    root.addEventListener('change', (event) => {
+      if (!event.target.matches('[data-complete]')) return;
+      const id = event.target.closest('[data-id]').dataset.id;
+      const task = tasks.find((item) => item.id === id);
+      task.done = event.target.checked;
+      status.textContent = task.done ? `Đã hoàn thành ${task.name}.` : `Đã chuyển ${task.name} về chưa hoàn thành.`;
+      save();
+      render();
+      focusRow(id, '[data-complete]');
+    });
+
+    root.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-delete], [data-keep], [data-remove]');
+      if (!button) return;
+      const id = button.closest('[data-id]').dataset.id;
+      if (button.hasAttribute('data-remove')) {
+        const task = tasks.find((item) => item.id === id);
+        tasks = tasks.filter((item) => item.id !== id);
+        pendingDelete = null;
+        status.textContent = `Đã xóa ${task.name}.`;
+        save();
+        render();
+        addButton.focus();
+      } else {
+        pendingDelete = button.hasAttribute('data-delete') && pendingDelete !== id ? id : null;
+        render();
+        focusRow(id, pendingDelete ? '[data-keep]' : '[data-delete]');
+      }
+    });
+
+    restore(window.openai?.widgetState);
+    render();
+    window.addEventListener('openai:set_globals', (event) => {
+      const savedState = event.detail?.globals?.widgetState;
+      if (savedState) {
+        restore(savedState);
+        render();
+      }
+    });
+  })();
+</script>

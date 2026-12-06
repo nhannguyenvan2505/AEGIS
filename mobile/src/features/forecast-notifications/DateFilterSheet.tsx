@@ -6,26 +6,32 @@ import { s } from '../../styles/generated/styles';
 import { ProfileButton, ProfileSheet } from '../profile/components/ProfileUI';
 import { dayLabel, monthCells, startOfDay, weekdayLabels } from './dateFilter';
 
-/** Bottom sheet with a month calendar; nothing is filtered until "Lọc" is pressed. */
+/** Bottom sheet that applies the selected date only after confirmation. */
 export function DateFilterSheet({
   value,
   onApply,
   onClear,
   onClose,
   title = 'Lọc thông báo theo ngày',
+  allowFuture = false,
+  applyLabel,
 }: {
   title?: string;
+  allowFuture?: boolean;
+  applyLabel?: string;
   value: Date | null;
   onApply: (day: Date) => void;
-  onClear: () => void;
+  onClear?: () => void;
   onClose: () => void;
 }) {
   const today = startOfDay(new Date());
   const [selected, setSelected] = useState(value ?? today);
   const [month, setMonth] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1));
-  // Alerts cannot be dated in the future.
-  const isLatestMonth =
-    month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
+  const atMonthLimit =
+    !allowFuture &&
+    month.getFullYear() === today.getFullYear() &&
+    month.getMonth() === today.getMonth();
+  const clearSelection = value ? onClear : undefined;
 
   function moveMonth(step: number) {
     setMonth(new Date(month.getFullYear(), month.getMonth() + step, 1));
@@ -48,10 +54,10 @@ export function DateFilterSheet({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Tháng sau"
-          accessibilityState={{ disabled: isLatestMonth }}
-          disabled={isLatestMonth}
+          accessibilityState={{ disabled: atMonthLimit }}
+          disabled={atMonthLimit}
           onPress={() => moveMonth(1)}
-          style={[s.noticeMonthButton, isLatestMonth && s.noticeDayDisabled]}
+          style={[s.noticeMonthButton, atMonthLimit && s.noticeDayDisabled]}
         >
           <Icon name="chevron-right" size={20} color={colors.textPrimary} />
         </Pressable>
@@ -64,20 +70,20 @@ export function DateFilterSheet({
         ))}
         {monthCells(month).map((day, index) => {
           if (!day) return <View key={`empty-${index}`} style={s.noticeDayCell} />;
-          const future = day > today;
+          const disabled = !allowFuture && day > today;
           const active = day.getTime() === selected.getTime();
           return (
             <View key={day.getTime()} style={s.noticeDayCell}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Ngày ${dayLabel(day)}`}
-                accessibilityState={{ selected: active, disabled: future }}
-                disabled={future}
+                accessibilityState={{ selected: active, disabled }}
+                disabled={disabled}
                 onPress={() => setSelected(day)}
                 style={[
                   s.noticeDay,
                   active && s.noticeDaySelected,
-                  future && s.noticeDayDisabled,
+                  disabled && s.noticeDayDisabled,
                 ]}
               >
                 <Text style={[s.noticeDayText, active && s.noticeDayTextSelected]}>
@@ -88,11 +94,14 @@ export function DateFilterSheet({
           );
         })}
       </View>
-      <ProfileButton title={`Lọc ngày ${dayLabel(selected)}`} onPress={() => onApply(selected)} />
       <ProfileButton
-        title={value ? 'Bỏ lọc' : 'Đóng'}
+        title={applyLabel ?? `Lọc ngày ${dayLabel(selected)}`}
+        onPress={() => onApply(selected)}
+      />
+      <ProfileButton
+        title={clearSelection ? 'Bỏ lọc' : 'Đóng'}
         outline
-        onPress={value ? onClear : onClose}
+        onPress={clearSelection ?? onClose}
       />
     </ProfileSheet>
   );

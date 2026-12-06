@@ -215,7 +215,7 @@ function DashboardHome() {
                 ['camera', 'Khám lúa', '/diagnosis'],
                 ['activity', 'Dự báo', null],
                 ['bar-chart-2', 'Báo cáo', '/reports'],
-                ['check-square', 'Nhiệm vụ', '/followups'],
+                ['check-square', 'Nhiệm vụ', '/tasks'],
               ] as const
             ).map(([icon, label, path]) => (
               <Pressable
