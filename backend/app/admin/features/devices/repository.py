@@ -8,6 +8,7 @@ from app.admin.core.iot_status import connection_case, threshold_seconds
 LATEST = """LEFT JOIN esp32_telemetry_readings lr ON lr.reading_id=(SELECT MAX(r.reading_id)
            FROM esp32_telemetry_readings r WHERE r.device_uid=CONVERT(d.device_uid USING utf8mb4))"""
 SOURCE = f'''iot_devices d LEFT JOIN farm_fields p ON p.field_id=d.field_id
+            LEFT JOIN farms f ON f.farm_id=p.farm_id
             LEFT JOIN crop_cycles c ON c.crop_cycle_id=d.crop_cycle_id JOIN users u ON u.user_id=d.user_id {LATEST}'''
 
 
@@ -15,7 +16,8 @@ def _select(case):
     return f'''d.external_id id, d.device_code, d.device_uid, d.device_name, d.protocol, d.firmware_version,
             d.sensor_type, d.status, {case} connection_status, d.source, d.last_seen_at, d.installed_at, d.api_created_at created_at,
             lr.temperature last_temperature, lr.humidity last_humidity, lr.observed_at last_reading_at,
-            p.external_id plot_id, p.field_name plot_name, c.external_id season_id, c.name season_name,
+            p.external_id plot_id, p.field_name plot_name, f.external_id farm_id, f.farm_name,
+            c.external_id season_id, c.name season_name,
             u.external_id owner_id, u.email owner_email, u.full_name owner_name'''
 
 

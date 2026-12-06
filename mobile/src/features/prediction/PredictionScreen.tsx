@@ -146,26 +146,17 @@ function SourcePanel({ source }: { source: ForecastSource }) {
           <Text>Giờ gần nhất đã nhận: {date(summary.latest.start_at)}</Text>
           <Text>
             Nhiệt độ: {summary.latest.air_temperature_c ?? 'Thiếu'} °C · Độ ẩm:{' '}
-            {summary.latest.relative_humidity_pct ?? 'Thiếu'} %
-          </Text>
-          <Text>
-            Lá:{' '}
-            {summary.latest.leaf_wet === null
-              ? 'Thiếu dữ liệu'
-              : summary.latest.leaf_wet
-                ? 'Ướt'
-                : 'Khô'}{' '}
-            · Chất lượng: {summary.latest.quality}
+            {summary.latest.relative_humidity_pct ?? 'Thiếu'} % · Chất lượng:{' '}
+            {summary.latest.quality}
           </Text>
         </>
       ) : (
         <Text>Chưa có giờ dữ liệu đã hoàn tất và sẵn sàng tại mốc mô phỏng.</Text>
       )}
-      <Text style={s.label}>6 giờ cuối cửa sổ · nhiệt độ / độ ẩm / trạng thái lá</Text>
+      <Text style={s.label}>6 giờ cuối cửa sổ · nhiệt độ / độ ẩm</Text>
       {summary.recent.map(r => (
         <Text key={r.start_at}>
-          {date(r.start_at)} · {r.air_temperature_c ?? '—'}°C / {r.relative_humidity_pct ?? '—'}% /{' '}
-          {r.leaf_wet === null ? 'thiếu' : r.leaf_wet ? 'ướt' : 'khô'}
+          {date(r.start_at)} · {r.air_temperature_c ?? '—'}°C / {r.relative_humidity_pct ?? '—'}%
         </Text>
       ))}
     </Card>

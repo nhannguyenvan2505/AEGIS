@@ -4,7 +4,6 @@ import {
   alertSummary,
   DIAGNOSIS_SCOPE_NOTE,
   FORECAST_NOTE,
-  LEAF_WETNESS_NOTE,
   REPORT_PROVENANCE,
   reportConclusion,
   reportDate,
@@ -72,7 +71,7 @@ export function renderReportHtml(report: ReportData) {
           ])
         : [['—', 0, 'Chưa có số đo', 'Chưa có số đo']],
     )}
-    ${list(whole)}<p class="muted">Bảng trình bày tối đa 7 ngày đại diện; số liệu cả kỳ tính trên mọi ngày có số đo. ${e(LEAF_WETNESS_NOTE)}</p>
+    ${list(whole)}<p class="muted">Bảng trình bày tối đa 7 ngày đại diện; số liệu cả kỳ tính trên mọi ngày có số đo.</p>
     <h2>Nguồn dữ liệu</h2>${list(reportSourceLines(report))}${environment.devices.length ? `<p>Thiết bị: ${e(environment.devices.join(', '))}</p>` : ''}${footer(1)}</section>
     <section class="page">${header}<h2>Khám lúa bằng AI</h2><p class="muted">${e(DIAGNOSIS_SCOPE_NOTE)}</p>${table(
       ['Kết quả', 'Số ảnh'],
@@ -119,7 +118,6 @@ export function buildReportWorkbook(report: ReportData): Uint8Array {
         ['Chưa đọc', alerts ? alerts.unread : 'Chưa có dữ liệu'],
         ['Ảnh chẩn đoán (cả tài khoản)', diagnoses.total],
         ['Dự báo nguy cơ', FORECAST_NOTE],
-        ['Độ ướt lá', LEAF_WETNESS_NOTE],
         ['Kết luận theo dõi', reportConclusion(report)],
       ],
     },
