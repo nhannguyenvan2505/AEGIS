@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from app.admin.core.security import ApiError, audit, body, ok, optional_text, require_role
+from app.admin.core.security import ApiError, audit, body, ok, optional_text, require_role, strict_bool
 
 from . import repository as repo
 
@@ -21,7 +21,7 @@ def _text(data, key, limit, required=False):
 
 def _disease_values(data):
     return (_text(data, 'disease_name', 150, True), _text(data, 'crop_type', 100, True),
-            _text(data, 'scientific_name', 150), optional_text(data, 'description', LONG_TEXT), bool(data.get('active', True)))
+            _text(data, 'scientific_name', 150), optional_text(data, 'description', LONG_TEXT), strict_bool(data, 'active'))
 
 
 def _rec_values(data):
@@ -31,7 +31,7 @@ def _rec_values(data):
     if not repo.disease_exists(identifier):
         raise ApiError('not_found', 'Không tìm thấy bệnh (disease_id).', 404)
     return (data['disease_id'], _text(data, 'title', 200, True), _text(data, 'recommendation_text', 20000, True),
-            optional_text(data, 'precautions', LONG_TEXT), _text(data, 'source_reference', 500), bool(data.get('active', True)))
+            optional_text(data, 'precautions', LONG_TEXT), _text(data, 'source_reference', 500), strict_bool(data, 'active'))
 
 
 # ---- Bệnh ----
