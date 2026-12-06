@@ -3,8 +3,11 @@ import { api } from '../../../core/api/client';
 import { ApiError } from '../../../core/api/errors';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { formatDateTime } from '../../../core/utils/format';
+import { ConnectionBadge } from '../../../shared/status/Badges';
 import { Card } from '../../../shared/ui/Card';
 import type { Esp32DeviceSummary } from '../types';
+
+const ESP32_ONLINE_WINDOW_MS = 15_000;
 
 type SerialPortLike = {
   open(options: { baudRate: number }): Promise<void>;
@@ -36,10 +39,16 @@ export function Esp32WifiSetupCard({ liveDevices, mqttConnected, onRefresh, onRe
 
   const [usbConnected, setUsbConnected] = useState(false);
   const [usbReading, setUsbReading] = useState<{ device_uid: string; temperature: number; humidity: number; at: string } | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const portRef = useRef<SerialPortLike | null>(null);
   const readerCancelRef = useRef<(() => Promise<void>) | null>(null);
 
   const hasWebSerial = typeof navigator !== 'undefined' && Boolean((navigator as NavigatorWithSerial).serial);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 2000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (liveDevices.length > 0 && deviceUid === 'ESP32_NODE_01' && !liveDevices.some((d) => d.device_uid === deviceUid)) {
@@ -265,41 +274,51 @@ export function Esp32WifiSetupCard({ liveDevices, mqttConnected, onRefresh, onRe
             Chưa nhận được gói tin nào từ ESP32. Sau khi mạch kết nối Wi-Fi và gửi MQTT, nhiệt độ và độ ẩm sẽ tự động hiện ngay tại đây.
           </p>
         ) : (
-          liveDevices.map((d) => (
-            <div key={d.device_uid} className="measure-stats" style={{ alignItems: 'center' }}>
-              <div>
-                <span className="small muted">ID mạch ESP32</span>
-                <strong>{d.device_uid}</strong>
-              </div>
-              <div>
-                <span className="small muted">Nhiệt độ</span>
-                <strong>{d.temperature.toFixed(1)} °C</strong>
-              </div>
-              <div>
-                <span className="small muted">Độ ẩm không khí</span>
-                <strong>{d.humidity.toFixed(1)} %</strong>
-              </div>
-              <div>
-                <span className="small muted"> Đánh giá vi khí hậu</span>
-                <span className="small" style={{ fontWeight: 600 }}>{d.alert.title}</span>
-                <span className="small muted">{formatDateTime(d.observed_at)}</span>
-              </div>
-              {can('admin') && (
-                <div style={{ display: 'flex', gap: 8, background: 'transparent', border: 0, padding: 0, minWidth: 'auto' }}>
-                  <button type="button" className="btn small secondary" onClick={() => setDeviceUid(d.device_uid)}>
-                    Đổi Wi-Fi mạch này
-                  </button>
-                  {!d.plot_id && (
-                    <button type="button" className="btn small" onClick={() => onRegisterUid(d.device_uid)}>
-                      Đăng ký vào ruộng
-                    </button>
-                  )}
+          liveDevices.map((d) => {
+            const seenMs = Date.parse(d.observed_at);
+            const isOnline = Number.isFinite(seenMs) && nowMs - seenMs <= ESP32_ONLINE_WINDOW_MS;
+            return (
+              <div key={d.device_uid} className="measure-stats" style={{ alignItems: 'center', opacity: isOnline ? 1 : 0.72 }}>
+                <div>
+                  <span className="small muted">ID mạch ESP32</span>
+                  <strong>{d.device_uid}</strong>
+                  <div style={{ marginTop: 4 }}>
+                    <ConnectionBadge value={isOnline ? 'online' : 'offline'} />
+                  </div>
                 </div>
-              )}
-            </div>
-          ))
+                <div>
+                  <span className="small muted">{isOnline ? 'Nhiệt độ trực tiếp' : 'Nhiệt độ (số đo cuối)'}</span>
+                  <strong>{isOnline ? `${d.temperature.toFixed(1)} °C` : `${d.temperature.toFixed(1)} °C (Đã ngắt)`}</strong>
+                </div>
+                <div>
+                  <span className="small muted">{isOnline ? 'Độ ẩm trực tiếp' : 'Độ ẩm (số đo cuối)'}</span>
+                  <strong>{isOnline ? `${d.humidity.toFixed(1)} %` : `${d.humidity.toFixed(1)} % (Đã ngắt)`}</strong>
+                </div>
+                <div>
+                  <span className="small muted">{isOnline ? 'Đánh giá vi khí hậu' : 'Trạng thái kết nối'}</span>
+                  <span className="small" style={{ fontWeight: 600 }}>
+                    {isOnline ? d.alert.title : 'Mạch ESP32 đã mất nguồn / ngắt kết nối'}
+                  </span>
+                  <span className="small muted">Gói cuối: {formatDateTime(d.observed_at)}</span>
+                </div>
+                {can('admin') && (
+                  <div style={{ display: 'flex', gap: 8, background: 'transparent', border: 0, padding: 0, minWidth: 'auto' }}>
+                    <button type="button" className="btn small secondary" onClick={() => setDeviceUid(d.device_uid)}>
+                      Đổi Wi-Fi mạch này
+                    </button>
+                    {!d.plot_id && (
+                      <button type="button" className="btn small" onClick={() => onRegisterUid(d.device_uid)}>
+                        Đăng ký vào ruộng
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </Card>
   );
 }
+

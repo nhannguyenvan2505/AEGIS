@@ -35,8 +35,8 @@ function MqttStatus({ data, error }: { data?: Esp32TelemetryResponse; error: unk
   const { mqtt } = data;
   return (
     <p className="small muted">
-      MQTT: <strong>{mqtt.connected ? 'Đã kết nối' : mqtt.enabled ? 'Chưa kết nối' : 'Đang tắt'}</strong>
-      {` · ${mqtt.broker}:${mqtt.port} (${mqtt.topic}) · đã nhận ${mqtt.received_count} gói · gói gần nhất: ${mqtt.last_message_at ? formatDateTime(mqtt.last_message_at) : 'chưa có'}`}
+      Máy chủ MQTT Broker: <strong>{mqtt.connected ? 'Đã kết nối' : mqtt.enabled ? 'Chưa kết nối' : 'Đang tắt'}</strong>
+      {` · ${mqtt.broker}:${mqtt.port} (${mqtt.topic}) · đã nhận ${mqtt.received_count} gói · gói ESP32 gần nhất: ${mqtt.last_message_at ? formatDateTime(mqtt.last_message_at) : 'chưa có'}`}
       {!mqtt.connected && mqtt.last_error && ` · lỗi: ${mqtt.last_error}`}
     </p>
   );
@@ -45,7 +45,7 @@ function MqttStatus({ data, error }: { data?: Esp32TelemetryResponse; error: unk
 export function DeviceListPage() {
   const { can } = useAuth();
   const { filters, page, setFilter, setPage } = useUrlFilters(KEYS);
-  const devices = useQuery({ queryKey: ['devices', 'all'], queryFn: ({ signal }) => allDevices(signal), refetchInterval: 10_000 });
+  const devices = useQuery({ queryKey: ['devices', 'all'], queryFn: ({ signal }) => allDevices(signal), refetchInterval: 5_000 });
   const [creating, setCreating] = useState<{ prefill?: RegisterPrefill } | null>(null);
   const create = useAction((body: Record<string, unknown>) => api('/devices', { method: 'POST', body }),
     { invalidate: ['devices', 'stats', 'farms'], success: 'Đã đăng ký thiết bị.' });
