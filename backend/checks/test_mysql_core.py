@@ -1571,7 +1571,7 @@ class MySQLUpgradeTests(unittest.TestCase):
         config = dict(STORAGE_BACKEND='mysql',MYSQL=self.mysql)
         with self.connection() as connection, connection.cursor() as cursor:
             apply_schema(connection,through=6)
-            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20\] are not applied'):
+            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21\] are not applied'):
                 check_schema(config)
             cursor.execute("ALTER TABLE iot_devices ADD COLUMN sensor_type "
                            "ENUM('temperature','humidity','soil_ph','rainfall') NULL, "
