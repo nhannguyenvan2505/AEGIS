@@ -220,4 +220,52 @@ export const farmControls = StyleSheet.create({
     "lineHeight": 18,
     "marginBottom": 12
   },
+  farmContentWithFab: {
+    "paddingBottom": 158
+  },
+  farmFabWrap: {
+    "position": "absolute",
+    "left": 16,
+    "right": 16,
+    "alignItems": "center",
+    "zIndex": 6
+  },
+  farmFabInner: {
+    "width": "100%",
+    "maxWidth": 600,
+    "alignItems": "flex-end"
+  },
+  farmFab: {
+    "minHeight": 48,
+    "borderTopLeftRadius": 24,
+    "borderTopRightRadius": 24,
+    "borderBottomRightRadius": 24,
+    "borderBottomLeftRadius": 24,
+    "backgroundColor": "#0b7a54",
+    "flexDirection": "row",
+    "alignItems": "center",
+    "justifyContent": "center",
+    "gap": 8,
+    "paddingTop": 12,
+    "paddingRight": 20,
+    "paddingBottom": 12,
+    "paddingLeft": 16,
+    "shadowOffset": {
+      "width": 0,
+      "height": 4
+    },
+    "shadowRadius": 12,
+    "shadowColor": "rgba(18, 51, 43, 0.22)",
+    "shadowOpacity": 1,
+    "elevation": 4
+  },
+  farmFabPressed: {
+    "opacity": 0.84
+  },
+  farmFabText: {
+    "color": "#ffffff",
+    "fontSize": 14,
+    "lineHeight": 20,
+    "fontWeight": "700"
+  },
 });

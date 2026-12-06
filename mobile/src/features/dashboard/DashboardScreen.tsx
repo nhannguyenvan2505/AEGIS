@@ -27,7 +27,7 @@ import { HomePlotPicker } from './components/HomePlotPicker';
 import { simulatedSensors } from './simulatedSensors';
 import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
-const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất (mô phỏng)', 'Lượng mưa (mô phỏng)'];
+const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất', 'Lượng mưa'];
 // The API has no device presence flag, so a recent reading is what counts as online.
 const ONLINE_WINDOW_MS = 30 * 1000;
 
@@ -307,7 +307,6 @@ function DashboardHome() {
               accent={theme.info}
               min={4}
               max={9}
-              simulated
             />
             <HomeMetric
               label="Lượng mưa"
@@ -318,7 +317,6 @@ function DashboardHome() {
               accent={theme.info}
               min={0}
               max={50}
-              simulated
             />
           </View>
 

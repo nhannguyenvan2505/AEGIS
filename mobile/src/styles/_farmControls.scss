@@ -171,3 +171,39 @@
   line-height: 18px;
   margin-bottom: 12px;
 }
+.farmContentWithFab {
+  padding-bottom: 158px;
+}
+.farmFabWrap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  align-items: center;
+  z-index: 6;
+}
+.farmFabInner {
+  width: 100%;
+  max-width: 600px;
+  align-items: flex-end;
+}
+.farmFab {
+  min-height: 48px;
+  border-radius: 24px;
+  background-color: $primary;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px 12px 16px;
+  box-shadow: 0px 4px 12px rgba(18, 51, 43, 0.22);
+  elevation: 4;
+}
+.farmFabPressed {
+  opacity: 0.84;
+}
+.farmFabText {
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}

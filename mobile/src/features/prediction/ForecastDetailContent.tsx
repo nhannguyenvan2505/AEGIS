@@ -171,7 +171,7 @@ function ApiForecastDetailContent({ token, farm, plot, seasons }: ForecastDetail
           </DetailCard>
 
           <DetailReadingsHeader onRefresh={resource.reload} busy={resource.loading || !!busy} />
-          <DetailReadings readings={readings} />
+          <DetailReadings readings={readings} plotId={plot.id} />
           <Text style={s.forecastDetailFootnote}>
             Đo lúc {detailDate(readings.observedAt)} · dấu — là chưa có số đo.
           </Text>
