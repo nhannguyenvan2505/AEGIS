@@ -5,13 +5,14 @@ import uuid
 from flask import Blueprint, g, request
 from werkzeug.security import generate_password_hash
 
-from app.admin.core.security import ApiError, audit, body, ok, pick, require_role
+from app.admin.core.security import ApiError, audit, body, ok, optional_text, pick, require_role
 
 from . import repository as repo
 
 bp = Blueprint('admin_users', __name__, url_prefix='/api/admin/users')
 EMAIL = re.compile(r'[^\s@]+@[^\s@]+\.[^\s@]+')
 STATUSES = ('active', 'inactive', 'locked')
+PROFILE_LIMITS = {'full_name': 120, 'phone': 30}  # tên như hồ sơ nông dân; phone theo cột users.phone
 
 
 def _target(identifier):
@@ -58,9 +59,10 @@ def create_user():
         raise ApiError('invalid_email', 'Email không hợp lệ.', 422)
     if not isinstance(password, str) or not 12 <= len(password) <= 128:
         raise ApiError('invalid_password', 'Mật khẩu cần từ 12 đến 128 ký tự.', 422)
+    profile = {key: optional_text(data, key, limit) for key, limit in PROFILE_LIMITS.items()}
     external = str(uuid.uuid4())
     repo.create(external, _role_id(role), email, generate_password_hash(password),
-                data.get('full_name'), data.get('phone'))
+                profile['full_name'], profile['phone'])
     audit('user.create', 'user', external, {'email': email, 'role': role})
     return ok(id=external), 201
 
@@ -84,6 +86,8 @@ def update_user(identifier):
         raise ApiError('invalid_body', 'Không có trường nào để cập nhật.', 400)
     if 'status' in data and data['status'] not in STATUSES:
         raise ApiError('invalid_status', 'status phải là active, inactive hoặc locked.', 422)
+    for key, limit in PROFILE_LIMITS.items():
+        optional_text(data, key, limit)
     _guard_last_admin(target, data.get('role'), data.get('status'))
     fields = {k: data[k] for k in ('full_name', 'phone', 'status') if k in data}
     if 'role' in data:

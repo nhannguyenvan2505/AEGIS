@@ -1,3 +1,5 @@
+import math
+
 from flask import Blueprint, g, request
 
 from app.admin.core.security import ApiError, audit, body, ok, require_role
@@ -8,6 +10,7 @@ bp = Blueprint('admin_thresholds', __name__, url_prefix='/api/admin/thresholds')
 METRICS = ('temperature', 'humidity', 'soil_moisture', 'soil_ph', 'risk_probability', 'confidence')
 OPERATORS = ('gt', 'gte', 'lt', 'lte', 'between')
 SEVERITIES = ('info', 'warning', 'high', 'critical')
+MAX_VALUE = 999999.9999  # DECIMAL(10,4)
 
 
 def _validated(data):
@@ -21,6 +24,10 @@ def _validated(data):
         v2 = float(data['threshold_value_2']) if data.get('threshold_value_2') is not None else None
     except (KeyError, TypeError, ValueError):
         raise ApiError('invalid_value', 'threshold_value phải là số.', 422)
+    raw = (data['threshold_value'], data.get('threshold_value_2'))
+    if any(isinstance(v, bool) for v in raw) or any(
+            v is not None and not (math.isfinite(v) and abs(v) <= MAX_VALUE) for v in (v1, v2)):
+        raise ApiError('invalid_value', f'threshold_value phải là số trong khoảng ±{MAX_VALUE}.', 422)
     if (data['operator'] == 'between') != (v2 is not None) or (v2 is not None and v2 < v1):
         raise ApiError('invalid_value', 'between cần threshold_value_2 >= threshold_value; toán tử khác thì không có.', 422)
     farm_pk = plot_pk = None
