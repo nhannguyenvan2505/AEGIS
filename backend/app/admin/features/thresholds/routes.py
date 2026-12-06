@@ -11,8 +11,9 @@ METRICS = ('temperature', 'humidity', 'soil_moisture', 'soil_ph', 'risk_probabil
 OPERATORS = ('gt', 'gte', 'lt', 'lte', 'between')
 SEVERITIES = ('info', 'warning', 'high', 'critical')
 MAX_VALUE = 999999.9999  # DECIMAL(10,4)
-# Khoảng có nghĩa của từng chỉ số có đơn vị rõ; risk_probability và confidence chỉ chịu giới hạn cột.
-METRIC_RANGES = {'temperature': (-50, 80), 'humidity': (0, 100), 'soil_moisture': (0, 100), 'soil_ph': (0, 14)}
+# Khoảng có nghĩa của từng chỉ số; risk_probability và confidence là xác suất nên nằm trong 0..1.
+METRIC_RANGES = {'temperature': (-50, 80), 'humidity': (0, 100), 'soil_moisture': (0, 100), 'soil_ph': (0, 14),
+                 'risk_probability': (0, 1), 'confidence': (0, 1)}
 
 
 def _validated(data):

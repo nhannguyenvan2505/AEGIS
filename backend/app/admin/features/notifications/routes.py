@@ -35,6 +35,8 @@ def get_notification(notification_id):
 def resend(notification_id):
     """Đặt lại về pending; việc gửi thật do tiến trình đẩy thông báo (database/deliver_push.py) xử lý."""
     if not repo.requeue_failed(notification_id):
+        if repo.detail(notification_id) is None:
+            raise ApiError('not_found', 'Không tìm thấy thông báo.', 404)
         raise ApiError('not_resendable', 'Chỉ gửi lại được thông báo ở trạng thái failed.', 409)
     audit('notification.resend', 'notification', notification_id)
     return ok()
