@@ -11,6 +11,7 @@ import { Card } from '../../../shared/ui/Card';
 import { Icon } from '../../../shared/ui/Icon';
 import { DeviceSummary } from '../components/DeviceSummary';
 import { DeviceTable } from '../components/DeviceTable';
+import { Esp32WifiSetupCard } from '../components/Esp32WifiSetupCard';
 import { RegisterDeviceDialog, type RegisterPrefill } from '../components/RegisterDeviceDialog';
 import { UnregisteredHardwareCard } from '../components/UnregisteredHardware';
 import type { Device, Esp32Alert, Esp32TelemetryResponse } from '../types';
@@ -77,6 +78,12 @@ export function DeviceListPage() {
     <>
       <PageHeader title="Thiết bị IoT" subtitle="Theo dõi kết nối và số đo mới nhất của toàn bộ cảm biến"
         actions={<><button type="button" className="btn secondary" onClick={() => { void devices.refetch(); void esp32.refetch(); }} disabled={devices.isFetching || esp32.isFetching}><Icon name="refresh" /> {devices.isFetching ? 'Đang làm mới…' : 'Làm mới'}</button>{can('admin') && <button className="btn" onClick={() => setCreating({})}>Đăng ký thiết bị</button>}</>} />
+      <Esp32WifiSetupCard
+        liveDevices={esp32.data?.devices ?? []}
+        mqttConnected={Boolean(esp32.data?.mqtt.connected)}
+        onRefresh={() => { void esp32.refetch(); void devices.refetch(); }}
+        onRegisterUid={(uid) => setCreating({ prefill: { deviceUid: uid } })}
+      />
       <UnregisteredHardwareCard onRegister={(d) => setCreating({ prefill: { farmId: d.farm_id, plotId: d.plot_id, seasonId: d.season_id, deviceUid: d.device_uid, deviceName: d.device_name } })} />
       {devices.isLoading && <LoadingState rows={4} />}
       {devices.isError && <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />}
