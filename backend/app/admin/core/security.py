@@ -63,6 +63,14 @@ def body():
     return data
 
 
+def optional_text(data, key, limit):
+    """Trường chữ không bắt buộc: None hoặc chuỗi vừa với cột lưu."""
+    value = data.get(key)
+    if value is not None and (not isinstance(value, str) or len(value) > limit):
+        raise ApiError('invalid_field', f'{key} phải là chuỗi tối đa {limit} ký tự.', 422)
+    return value
+
+
 def pick(data, allowed):
     return {k: data[k] for k in allowed if k in data}
 

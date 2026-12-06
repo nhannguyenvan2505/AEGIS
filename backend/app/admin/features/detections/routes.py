@@ -1,7 +1,9 @@
+import math
 from pathlib import Path
 
 from flask import Blueprint, current_app, request, send_file
 
+from app.admin.core.filters import time_arg
 from app.admin.core.security import ApiError, ok, require_role
 
 from . import repository as repo
@@ -14,9 +16,12 @@ def _number(name):
     if raw is None or raw == '':
         return None
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
         raise ApiError('invalid_filter', f'{name} phải là số.', 422)
+    return value
 
 
 @bp.get('')
@@ -25,7 +30,7 @@ def list_detections():
     a = request.args
     items, page, size, total = repo.list_page(a.get('disease') or None,
                                               a.get('user_id') or None, _number('min_confidence'),
-                                              _number('max_confidence'), a.get('from') or None, a.get('to') or None,
+                                              _number('max_confidence'), time_arg('from'), time_arg('to'),
                                               a.get('user') or None)
     return ok(items=items, page=page, page_size=size, total=total)
 

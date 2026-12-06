@@ -1,4 +1,21 @@
 """Bộ lọc dùng chung cho nhiều danh sách."""
+from datetime import datetime
+
+from flask import request
+
+from .security import ApiError
+
+
+def time_arg(name):
+    """Mốc thời gian ISO 8601 trên query string, giữ nguyên chuỗi cho SQL; rỗng là không lọc."""
+    raw = request.args.get(name)
+    if not raw:
+        return None
+    try:
+        datetime.fromisoformat(raw.replace('Z', '+00:00'))
+    except ValueError:
+        raise ApiError('invalid_filter', f'{name} phải là ngày hoặc thời điểm ISO 8601.', 422)
+    return raw
 
 
 def like(value):

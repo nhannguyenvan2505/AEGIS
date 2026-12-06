@@ -4,7 +4,8 @@ import urllib.request
 
 from flask import Blueprint, current_app, g, request
 
-from app.admin.core.security import ApiError, audit, body, ok, require_role
+from app.admin.core.filters import time_arg
+from app.admin.core.security import ApiError, audit, body, ok, optional_text, require_role
 
 from . import repository as repo
 
@@ -65,8 +66,9 @@ def put_setting(key):
     if value_type not in TYPES or 'value' not in data or len(key) > 150:
         raise ApiError('invalid_field', 'Cần value và value_type hợp lệ.', 422)
     text = _text_value(data['value'], value_type)
+    description = optional_text(data, 'description', 500)
     old = repo.setting_value(key)
-    repo.upsert_setting(key, text, value_type, data.get('description'), g.user['user_id'])
+    repo.upsert_setting(key, text, value_type, description, g.user['user_id'])
     audit('setting.update', 'setting', key, {'before': old, 'after': text})
     return ok(), (200 if old is not None else 201)
 
@@ -75,5 +77,7 @@ def put_setting(key):
 @require_role('admin')
 def audit_logs():
     filters = {k: request.args[k] for k in AUDIT_FILTERS if request.args.get(k)}
+    for key in ('from', 'to'):
+        time_arg(key)
     items, page, size, total = repo.audit_page(filters)
     return ok(items=items, page=page, page_size=size, total=total)
