@@ -76,8 +76,10 @@ def provision_pilot(migration, directory):
     """Create the pilot tables once; later runs only rewrite the store marker."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'frontend'))
     from pilot_store import prepare_pilot
-    from app.hybrid_pilot import provision
-    provision(dict(STORAGE_BACKEND='mysql', MYSQL=migration), prepare_pilot(directory))
+    from app.hybrid_pilot import ensure_meta_keys, provision
+    config, storage = dict(STORAGE_BACKEND='mysql', MYSQL=migration), prepare_pilot(directory)
+    provision(config, storage)
+    ensure_meta_keys(config, storage)  # stores created before the marker tables had a primary key
 
 
 def main():

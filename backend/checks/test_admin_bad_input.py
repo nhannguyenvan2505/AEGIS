@@ -68,7 +68,8 @@ class AdminBadInputTest(unittest.TestCase):
 
     def test_threshold_must_be_in_a_physical_range(self):
         for metric, value in (('temperature', 9999), ('temperature', -51), ('humidity', 101), ('humidity', -1),
-                              ('soil_ph', 15), ('soil_moisture', 150)):
+                              ('soil_ph', 15), ('soil_moisture', 150), ('risk_probability', 2.0),
+                              ('risk_probability', -0.5), ('confidence', 1.5)):
             self.refused('POST', '/api/admin/thresholds', dict(metric=metric, operator='gt', threshold_value=value))
         self.refused('POST', '/api/admin/thresholds',
                      dict(metric='temperature', operator='between', threshold_value=10, threshold_value_2=9999))
