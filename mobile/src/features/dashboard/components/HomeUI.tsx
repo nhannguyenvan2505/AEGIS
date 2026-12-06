@@ -85,7 +85,7 @@ export function HomeMetric({
     <View
       style={[s.homeMetric, single && s.homeMetricFull]}
       accessible
-      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}${simulated ? ' (số mô phỏng)' : ''}`}`}
+      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}`}`}
     >
       <View style={s.homeMetricHeading}>
         <Icon name={icon} size={15} color={accent} />
@@ -106,7 +106,6 @@ export function HomeMetric({
             {forecastNumber(value)}
             <Text style={s.homeMetricUnit}> {unit}</Text>
           </Text>
-          {!!simulated && <Text numberOfLines={1} style={s.homeMetricMissing}>Mô phỏng</Text>}
         </View>
       )}
       <View style={s.homeMetricBar}>

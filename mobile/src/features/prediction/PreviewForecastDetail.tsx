@@ -48,7 +48,7 @@ export function PreviewForecastDetail({
           note="Cảnh báo vi khí hậu sẽ hiển thị khi ruộng nhận được số đo từ thiết bị ESP32."
         />
         <DetailReadingsHeader onRefresh={refresh} />
-        <DetailReadings readings={readings} />
+        <DetailReadings readings={readings} plotId={plot.id} />
         {risk}
       </ForecastDetailPage>
     );
@@ -83,7 +83,7 @@ export function PreviewForecastDetail({
       </DetailCard>
 
       <DetailReadingsHeader onRefresh={refresh} />
-      <DetailReadings readings={readings} />
+      <DetailReadings readings={readings} plotId={plot.id} />
       <Text style={s.forecastDetailFootnote}>
         Đo lúc {detailDate(readings.observedAt, false, true)} · dấu — là chưa có số đo.
       </Text>

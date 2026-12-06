@@ -8,7 +8,7 @@ import { useAuth } from '../../state/AuthContext';
 import { displayDay, localToday, seasonProgress } from './seasonProgress';
 import { useFarmWorkspace } from './FarmWorkspace';
 import { useFarmData, useFarmIds } from './useFarmData';
-import { HeaderIconButton } from '../../components/AppHeader';
+import { FarmFloatingAction } from './components/FarmFloatingAction';
 import {
   CardAction,
   EditButton,
@@ -35,12 +35,14 @@ export function FarmListScreen() {
       root
       refreshing={workspace.loading}
       onRefresh={() => void workspace.load()}
-      headerRight={
-        <HeaderIconButton
-          icon="plus"
-          label="Thêm nông trại"
-          onPress={() => router.push('/farms/new')}
-        />
+      floatingAction={
+        workspace.loaded && workspace.farms.length > 0 ? (
+          <FarmFloatingAction
+            label="Thêm nông trại"
+            onPress={() => router.push('/farms/new')}
+            testID="farm-add-fab"
+          />
+        ) : undefined
       }
     >
       <View style={s.farmSearch}>
@@ -157,12 +159,12 @@ export function FarmDetailScreen() {
     <FarmPage
       title="Chi tiết nông trại"
       backTo="/farms"
-      headerRight={
-        farm ? (
-          <HeaderIconButton
-            icon="plus"
+      floatingAction={
+        farm && plots.data && plots.data.length > 0 ? (
+          <FarmFloatingAction
             label="Thêm ruộng"
             onPress={() => router.push(`/farms/${farmId}/plots/new`)}
+            testID="plot-add-fab"
           />
         ) : undefined
       }
@@ -390,12 +392,12 @@ export function PlotDetailScreen() {
     <FarmPage
       title="Chi tiết ruộng"
       backTo={`/farms/${farmId}`}
-      headerRight={
-        data && data.plot.status !== 'inactive' ? (
-          <HeaderIconButton
-            icon="plus"
+      floatingAction={
+        data && data.plot.status !== 'inactive' && data.seasons.length > 0 ? (
+          <FarmFloatingAction
             label="Thêm mùa vụ"
             onPress={() => router.push(`/farms/${farmId}/plots/${plotId}/seasons/new`)}
+            testID="season-add-fab"
           />
         ) : undefined
       }
