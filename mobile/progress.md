@@ -470,3 +470,8 @@
 - Các file đã chỉnh sửa: `src/features/farms/FarmForms.tsx`, `src/features/farms/components/FarmUI.tsx`, `src/styles/_farmControls.scss`, `src/styles/generated/farmControls.ts`, `progress.md`.
 - Kết quả kiểm tra: `tsc --noEmit` đạt; chưa chạy lint và test.
 - # Vấn đề còn tồn tại: chưa thử trên LDPlayer. `FarmForms.tsx` vượt 500 dòng từ trước (nay khoảng 650 dòng), cần tách sau.
+
+## 2026-12-06 — Trang chủ: pH đất và lượng mưa là số mô phỏng
+- Theo yêu cầu họp mentor 06/12: thêm lại hai ô pH đất và lượng mưa, giá trị ngẫu nhiên trong khoảng hợp lý (pH 5.5–7.0, mưa 0–15 mm), trôi nhẹ mỗi khi có số đo ESP32 mới. Ghi rõ nhãn "Mô phỏng" trên ô và "(mô phỏng)" ở bảng số đo.
+- Không gửi lên API, không đưa vào dự báo. ESP32 vẫn chỉ đo nhiệt độ và độ ẩm.
+- File: `dashboard/simulatedSensors.ts`, `DashboardScreen.tsx`, `HomeUI.tsx` (prop `simulated`), test `scripts/simulated-sensors.test.mjs`.
