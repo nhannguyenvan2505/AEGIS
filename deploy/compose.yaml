@@ -1,6 +1,6 @@
-# AEGIS deployment for one Linux host: HTTPS proxy, backend, AI service, MySQL, MongoDB
-# and its outbox delivery, MQTT broker and listener, push worker and the synthetic
-# forecast model (D-12, 04/12/2026). Settings and secrets: deploy/.env, README.md.
+# AEGIS deployment for one Linux host: HTTPS proxy, backend, web administration, AI service,
+# MySQL, MongoDB and its outbox delivery, MQTT broker and listener, push worker and the
+# synthetic forecast model (D-12, 04/12/2026). Settings and secrets: deploy/.env, README.md.
 name: aegis
 
 x-backend-image: &backend-image
@@ -182,6 +182,27 @@ services:
       timeout: 5s
       retries: 12
 
+  # The built web administration app. Reachable through caddy only; it has no database access.
+  web-admin:
+    <<: *hardening
+    image: aegis-web-admin:local
+    build: ../web_admin
+    # The caddy binary carries a file capability for low ports; with every capability dropped it
+    # cannot even start, so this one is added back (the app listens on 8080).
+    cap_add:
+      - NET_BIND_SERVICE
+    # The static server writes a small state file under /data and /config.
+    tmpfs:
+      - /tmp
+      - /data
+      - /config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [web]
+
   ai:
     <<: *hardening
     image: aegis-ai:local
@@ -276,6 +297,9 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+      # Started, not healthy: a broken admin app must not take the API down with it.
+      web-admin:
+        condition: service_started
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
