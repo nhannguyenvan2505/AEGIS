@@ -27,7 +27,7 @@ import { HomePlotPicker } from './components/HomePlotPicker';
 import { simulatedSensors } from './simulatedSensors';
 import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
-const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất (mô phỏng)', 'Lượng mưa (mô phỏng)'];
+const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất', 'Lượng mưa'];
 // Khớp với cấu hình iot_online_threshold_minutes (5 phút) trong hệ thống.
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
@@ -307,7 +307,6 @@ function DashboardHome() {
               accent={theme.info}
               min={4}
               max={9}
-              simulated
             />
             <HomeMetric
               label="Lượng mưa"
@@ -318,7 +317,6 @@ function DashboardHome() {
               accent={theme.info}
               min={0}
               max={50}
-              simulated
             />
           </View>
 

@@ -43,4 +43,24 @@
   strong { font-size: 20px; font-variant-numeric: tabular-nums; }
 }
 
+.esp32-wifi-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)) auto; gap: 12px; align-items: end;
+  padding: 14px; background: $surface; border: 1px solid $divider; border-radius: $radiusSm;
+  @media (max-width: 920px) { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+}
+.esp32-wifi-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)) auto; gap: 12px; align-items: end;
+  padding: 14px; background: $surface; border: 1px solid $divider; border-radius: $radiusSm;
+  @media (max-width: 920px) { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+}
+.esp32-live-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.esp32-table {
+  td { font-variant-numeric: tabular-nums; }
+  tr.is-offline td { opacity: 0.78; }
+  .esp32-uid { font-weight: 700; white-space: nowrap; }
+  .esp32-metric { font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .esp32-status-note { display: grid; gap: 2px; }
+  .esp32-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: nowrap; white-space: nowrap; }
+}
+
 @media (prefers-reduced-motion: reduce) { .type-card { transition: none; } }

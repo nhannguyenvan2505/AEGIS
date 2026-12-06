@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import {
   type ForecastFarm,
   type ForecastField,
 } from './forecastFields';
+import { simulatedSensors } from '../dashboard/simulatedSensors';
 import { IOT_PREVIEW_ENABLED } from './iotPreview';
 import { usePlotIot } from './IotPreviewContext';
 import { riskColors, riskLevel } from './riskLevel';
@@ -138,6 +139,12 @@ function IoTMetric({
 
 function FieldCard({ field, farmId }: { field: ForecastField; farmId: string }) {
   const { readings, forecast } = usePlotIot(field.plot.id, field.source);
+  const simulated = useMemo(
+    () => simulatedSensors.get(field.plot.id, readings.observedAt ?? 'none'),
+    [field.plot.id, readings.observedAt],
+  );
+  const soilPh = readings.soilPh ?? simulated.soilPh;
+  const rainfall = readings.rainfall ?? simulated.rainfall;
   const status = forecast?.status ?? fieldStatus(field);
   const risk = riskColors[riskLevel(status)];
   const area =
@@ -178,6 +185,8 @@ function FieldCard({ field, farmId }: { field: ForecastField; farmId: string }) 
       <View style={s.forecastMetrics}>
         <IoTMetric label="Nhiệt độ" value={readings.temperature} unit="°C" divided={false} />
         <IoTMetric label="Độ ẩm" value={readings.humidity} unit="%" divided />
+        <IoTMetric label="pH đất" value={soilPh} divided />
+        <IoTMetric label="Lượng mưa" value={rainfall} unit="mm" divided />
       </View>
       <View style={s.forecastFieldFooter}>
         <Text style={s.forecastTimeText}>{observed ? `Cập nhật ${stamp}` : 'Chờ dữ liệu IoT'}</Text>
