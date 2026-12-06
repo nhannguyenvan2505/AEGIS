@@ -475,3 +475,18 @@
 - Theo yêu cầu họp mentor 06/12: thêm lại hai ô pH đất và lượng mưa, giá trị ngẫu nhiên trong khoảng hợp lý (pH 5.5–7.0, mưa 0–15 mm), trôi nhẹ mỗi khi có số đo ESP32 mới. Ghi rõ nhãn "Mô phỏng" trên ô và "(mô phỏng)" ở bảng số đo.
 - Không gửi lên API, không đưa vào dự báo. ESP32 vẫn chỉ đo nhiệt độ và độ ẩm.
 - File: `dashboard/simulatedSensors.ts`, `DashboardScreen.tsx`, `HomeUI.tsx` (prop `simulated`), test `scripts/simulated-sensors.test.mjs`.
+
+## 2026-12-06 17:34 (UTC+7) — Nhiệm vụ cá nhân
+
+- Nút **Nhiệm vụ** mở màn thêm việc, chọn ngày dự kiến, đánh dấu hoặc bỏ đánh dấu hoàn thành và xóa. Danh sách được lưu theo tài khoản trên thiết bị. Mục **Theo dõi sau đánh giá** mở luồng pilot.
+- Các tệp đã chỉnh sửa gồm `src/app/tasks.tsx`, `src/features/tasks/TasksScreen.tsx`, `src/features/tasks/taskStorage.ts`, `src/features/dashboard/DashboardScreen.tsx` và `src/features/forecast-notifications/DateFilterSheet.tsx`.
+- TypeScript và lint các tệp đã sửa đều đạt. 22 kiểm thử Mobile liên quan đều đạt. Kiểm thử lưu trữ xác nhận dữ liệu tách theo tài khoản và khôi phục được bản lưu trước khi thao tác ghi bị gián đoạn.
+- Trên BlueStacks đã thử chọn ngày tháng sau, thêm nhiệm vụ, đổi trạng thái hai chiều, tải lại app, hủy xóa, xóa bản ghi thử và mở lại luồng pilot.
+- Lint toàn Mobile vẫn báo `react-hooks/set-state-in-effect` tại `AlertDetailScreen.tsx:173`. Luồng giao diện đã được kiểm trên Android qua BlueStacks.
+
+## 2026-12-06 18:04 (UTC+7) — Ghi chú nhiệm vụ
+
+- Form tạo nhiệm vụ có ô **Ghi chú (tùy chọn)** nhập nhiều dòng. Nội dung được lưu theo nhiệm vụ và hiển thị dưới ngày dự kiến. Dữ liệu đã lưu trước đây vẫn đọc được khi chưa có trường ghi chú.
+- Các tệp đã chỉnh sửa gồm `src/features/tasks/TasksScreen.tsx`, `src/features/tasks/taskStorage.ts` và `progress.md`.
+- TypeScript và lint các tệp đã sửa đều đạt. Trên BlueStacks đã thử tạo, mở lại và xóa nhiệm vụ thử có ghi chú. Kiểm thử lưu trữ đọc được nhiệm vụ cũ và giữ nguyên ghi chú nhiều dòng khi đánh dấu hoàn thành.
+- Lint toàn Mobile vẫn báo lỗi có sẵn tại `AlertDetailScreen.tsx:173`. Chưa kiểm thử thay đổi trên iOS.
