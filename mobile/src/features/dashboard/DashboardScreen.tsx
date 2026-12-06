@@ -28,8 +28,8 @@ import { simulatedSensors } from './simulatedSensors';
 import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
 const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất', 'Lượng mưa'];
-// The API has no device presence flag, so a recent reading is what counts as online.
-const ONLINE_WINDOW_MS = 30 * 1000;
+// Khớp với cấu hình iot_online_threshold_minutes (5 phút) trong hệ thống.
+const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
 function DashboardHome() {
   const { ready, session } = useAuth();
