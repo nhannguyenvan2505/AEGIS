@@ -25,7 +25,12 @@ export function DeviceTable({ devices, alertOf, page, onPage }: {
               <div><strong>{d.device_name ?? d.device_code}</strong><div className="small muted">{d.device_code} · {sensorType(d.sensor_type)?.label ?? 'Chưa rõ loại'}</div></div>
             </div>
           ) },
-          { header: 'Vị trí', cell: (d) => <><div>{d.plot_name ?? 'Chưa gán ruộng'}</div><div className="small muted">{d.owner_name || d.owner_email}</div></> },
+          { header: 'Vị trí & Tài khoản', cell: (d) => (
+            <>
+              <div>{d.plot_name ? `${d.plot_name}${d.farm_name ? ` · ${d.farm_name}` : ''}` : 'Chưa gán ruộng'}</div>
+              <div className="small muted">{d.owner_name ? `${d.owner_name} (${d.owner_email})` : d.owner_email}</div>
+            </>
+          ) },
           { header: 'Số đo mới nhất', cell: (d) => <Reading device={d} />, width: 240 },
           { header: 'Trạng thái', cell: (d) => (
             <>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { s } from '../../../styles/generated/styles';
 import {
-  LEAF_WETNESS_NOTE,
   reportDate,
   reportMetrics,
   reportNumber,
@@ -193,7 +192,7 @@ export function EnvironmentPanel({ days }: { days: ReportDay[] }) {
         {stats
           ? `Tính trên ${stats.days} ngày có số đo (${metric.unit}).`
           : 'Chưa đủ số đo để tính.'}{' '}
-        Biểu đồ vẽ trung bình từng ngày, tối đa 7 mốc. {LEAF_WETNESS_NOTE}
+        Biểu đồ vẽ trung bình từng ngày, tối đa 7 mốc.
       </Text>
     </>
   );
