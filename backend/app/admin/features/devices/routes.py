@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, g, request
 
+from app.admin.core.filters import time_arg
 from app.admin.core.sensors import SENSOR_TYPES
 from app.admin.core.security import ApiError, audit, body, ok, pick, require_role
 from app.admin.features.iot import repository as iot_repo
@@ -159,7 +160,7 @@ def update_device(identifier):
 def telemetry(identifier):
     """Số đo ESP32 thật theo device_uid. Chỉ khi thiết bị chưa có số đo thật mới trả dữ liệu mô phỏng (simulated=true)."""
     device = _device(identifier)
-    start, end = request.args.get('from'), request.args.get('to')
+    start, end = time_arg('from'), time_arg('to')
     real = repo.real_telemetry(repo.device_uid_of(device['device_id']), start, end)
     if real:
         return ok(items=real, simulated=False, source='esp32')

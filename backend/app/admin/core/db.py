@@ -35,6 +35,9 @@ def execute(sql, params=()):
         return cur.lastrowid, cur.rowcount
 
 
+MAX_PAGE = 1_000_000  # cùng giới hạn với API nông dân
+
+
 def paged(select, source, where, params, order):
     """Trả (items, page, page_size, total). `where` là danh sách điều kiện đã tham số hóa."""
     try:
@@ -42,6 +45,9 @@ def paged(select, source, where, params, order):
         size = int(request.args.get('page_size', 20))
     except ValueError:
         page, size = 1, 20
+    if page > MAX_PAGE:  # OFFSET vượt giới hạn số nguyên của MySQL
+        from .security import ApiError  # security import db, nên import tại chỗ
+        raise ApiError('invalid_pagination', f'page tối đa {MAX_PAGE}.', 422)
     size = min(max(size, 1), current_app.config['MAX_PAGE_SIZE'])
     clause = (' WHERE ' + ' AND '.join(where)) if where else ''
     total = one(f'SELECT COUNT(*) n FROM {source}{clause}', params)['n']

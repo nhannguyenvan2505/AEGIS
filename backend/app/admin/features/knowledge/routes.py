@@ -1,10 +1,11 @@
 from flask import Blueprint
 
-from app.admin.core.security import ApiError, audit, body, ok, require_role
+from app.admin.core.security import ApiError, audit, body, ok, optional_text, require_role
 
 from . import repository as repo
 
 bp = Blueprint('admin_knowledge', __name__, url_prefix='/api/admin')
+LONG_TEXT = 16000  # cột TEXT chứa 65535 byte, mỗi ký tự tối đa 4 byte
 
 
 def _text(data, key, limit, required=False):
@@ -20,14 +21,17 @@ def _text(data, key, limit, required=False):
 
 def _disease_values(data):
     return (_text(data, 'disease_name', 150, True), _text(data, 'crop_type', 100, True),
-            _text(data, 'scientific_name', 150), data.get('description'), bool(data.get('active', True)))
+            _text(data, 'scientific_name', 150), optional_text(data, 'description', LONG_TEXT), bool(data.get('active', True)))
 
 
 def _rec_values(data):
-    if not repo.disease_exists(data.get('disease_id')):
+    identifier = data.get('disease_id')
+    if type(identifier) not in (int, str) or not str(identifier).isdecimal():
+        raise ApiError('invalid_field', 'disease_id phải là số nguyên.', 422)
+    if not repo.disease_exists(identifier):
         raise ApiError('not_found', 'Không tìm thấy bệnh (disease_id).', 404)
     return (data['disease_id'], _text(data, 'title', 200, True), _text(data, 'recommendation_text', 20000, True),
-            data.get('precautions'), _text(data, 'source_reference', 500), bool(data.get('active', True)))
+            optional_text(data, 'precautions', LONG_TEXT), _text(data, 'source_reference', 500), bool(data.get('active', True)))
 
 
 # ---- Bệnh ----
