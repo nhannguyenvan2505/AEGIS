@@ -1,12 +1,13 @@
 # Triển khai AEGIS trên một máy Linux
 
 Phạm vi: một máy Linux chạy Docker Compose, gồm HTTPS, Backend, AI, MySQL, MongoDB, MQTT, push
-(chốt 25–26/11/2026) và dịch vụ forecast mô phỏng (thêm ngày 04/12/2026, D-12). **Không gồm** bản
-build web admin. Không phụ thuộc nhà cung cấp.
+(chốt 25–26/11/2026), dịch vụ forecast mô phỏng (thêm ngày 04/12/2026, D-12) và bản build web admin
+(thêm ngày 06/12/2026). Không phụ thuộc nhà cung cấp.
 
 | Service | Việc làm | Cổng mở ra ngoài |
 |---|---|---|
-| `caddy` | HTTPS, tự xin và gia hạn chứng chỉ | 80, 443 |
+| `caddy` | HTTPS, tự xin và gia hạn chứng chỉ; `/api`, `/health`, `/static` đi tới Backend, địa chỉ còn lại tới `web-admin` | 80, 443 |
+| `web-admin` | Bản build web admin (React) do một máy chủ tĩnh phục vụ; không có quyền vào database | không |
 | `backend` | API (gunicorn, mặc định 4 worker × 16 thread) | không |
 | `ai` | Nhận diện ảnh; không có xác thực, chỉ Backend gọi được | không |
 | `forecast` | Model dự báo trên **dữ liệu mô phỏng**; mạng nội bộ riêng với Backend, chỉ Backend gọi được | không |
@@ -219,6 +220,10 @@ model AI thật (service AI có workflow riêng), tên miền và chứng chỉ 
 - Khi giữ MongoDB lâu dài: `retention.py` chỉ xoá dòng đã giao trong MySQL; dữ liệu trong MongoDB
   chưa có thời hạn lưu.
 - Dự báo chỉ dùng dữ liệu mô phỏng, điểm model chưa hiệu chuẩn; chưa đánh giá trên số đo thật.
-- Web admin phải được phục vụ riêng; thêm origin của nó vào `AEGIS_ADMIN_ALLOWED_ORIGINS`.
+- Web admin nằm cùng địa chỉ với API (`https://<domain>/`), nên không cần CORS và
+  `AEGIS_ADMIN_ALLOWED_ORIGINS` để trống. Ai mở địa chỉ gốc cũng thấy trang đăng nhập admin;
+  chỉ tài khoản có quyền admin mới vào được. Muốn phục vụ riêng thì đặt origin vào biến đó.
+- Ảnh `web-admin` dựng bằng `npm ci` trong Docker nên cần mạng khi build; chưa kiểm thử giao diện
+  admin trên trình duyệt trong gói này.
 - Model phân phối theo giấy phép ghi trong Release; đọc trước khi cung cấp dịch vụ cho người ngoài
   nhóm.

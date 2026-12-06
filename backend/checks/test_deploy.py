@@ -79,6 +79,31 @@ class ForecastNetworkTests(Environment):
         self.assertIn('\n  forecast:\n    internal: true\n', compose)
 
 
+class WebAdminPackageTests(Environment):
+    """The web administration app is served beside the API on one address."""
+
+    def test_compose_serves_the_web_admin_behind_caddy_only(self):
+        compose = (ROOT.parent / 'deploy' / 'compose.yaml').read_text(encoding='utf-8')
+        web = compose.split('\n  web-admin:\n')[1].split('\n  ai:\n')[0]
+        self.assertIn('build: ../web_admin\n', web)
+        self.assertIn('networks: [web]\n', web)
+        for forbidden in ('ports:', 'AEGIS_MYSQL', 'AEGIS_MONGO', 'AEGIS_JWT_SECRET'):
+            self.assertNotIn(forbidden, web)
+        caddy = compose.split('\n  caddy:\n')[1].split('\n  push:\n')[0]
+        self.assertIn('web-admin:\n        condition: service_started', caddy)
+
+    def test_caddy_sends_only_the_api_paths_to_the_backend(self):
+        caddyfile = (ROOT.parent / 'deploy' / 'Caddyfile').read_text(encoding='utf-8')
+        self.assertIn('@backend path /api/* /health /static/*', caddyfile)
+        self.assertIn('reverse_proxy backend:5000', caddyfile)
+        self.assertIn('reverse_proxy web-admin:8080', caddyfile)
+        self.assertLess(caddyfile.index('reverse_proxy backend:5000'), caddyfile.index('reverse_proxy web-admin:8080'))
+
+    def test_admin_origin_setting_stays_empty_because_the_origin_is_shared(self):
+        compose = (ROOT.parent / 'deploy' / 'compose.yaml').read_text(encoding='utf-8')
+        self.assertIn('AEGIS_ADMIN_ALLOWED_ORIGINS: ${AEGIS_ADMIN_ALLOWED_ORIGINS:-}', compose)
+
+
 class TrustedProxyTests(Environment):
     """Behind a proxy every request comes from the proxy address unless it is trusted."""
 
