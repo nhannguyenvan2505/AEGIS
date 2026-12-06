@@ -10,6 +10,8 @@ from app.admin.core.security import ApiError, audit, body, ok, optional_text, pi
 from . import repository as repo
 
 bp = Blueprint('admin_users', __name__, url_prefix='/api/admin/users')
+PHONE = re.compile(r'0\d{9}')  # như hồ sơ nông dân: 10 chữ số, bắt đầu bằng 0
+PHONE_SEPARATORS = re.compile(r'[\s().-]')
 EMAIL = re.compile(r'[^\s@]+@[^\s@]+\.[^\s@]+')
 STATUSES = ('active', 'inactive', 'locked')
 PROFILE_LIMITS = {'full_name': 120, 'phone': 30}  # tên như hồ sơ nông dân; phone theo cột users.phone
@@ -27,6 +29,17 @@ def _role_id(name):
     if value is None:
         raise ApiError('invalid_role', f'Role "{name}" chưa tồn tại (xem bảng roles).', 422)
     return value
+
+
+def _phone(data):
+    """Số điện thoại không bắt buộc; nếu có thì đúng quy tắc của màn hồ sơ (bỏ dấu cách, chấm, gạch ngang)."""
+    value = data.get('phone')
+    if value is None:
+        return None
+    digits = PHONE_SEPARATORS.sub('', value) if isinstance(value, str) else ''
+    if not PHONE.fullmatch(digits):
+        raise ApiError('invalid_field', 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.', 422)
+    return digits
 
 
 def _guard_last_admin(target, new_role=None, new_status=None):
@@ -60,6 +73,7 @@ def create_user():
     if not isinstance(password, str) or not 12 <= len(password) <= 128:
         raise ApiError('invalid_password', 'Mật khẩu cần từ 12 đến 128 ký tự.', 422)
     profile = {key: optional_text(data, key, limit) for key, limit in PROFILE_LIMITS.items()}
+    profile['phone'] = _phone(data)
     external = str(uuid.uuid4())
     repo.create(external, _role_id(role), email, generate_password_hash(password),
                 profile['full_name'], profile['phone'])
@@ -88,6 +102,8 @@ def update_user(identifier):
         raise ApiError('invalid_status', 'status phải là active, inactive hoặc locked.', 422)
     for key, limit in PROFILE_LIMITS.items():
         optional_text(data, key, limit)
+    if 'phone' in data:
+        data['phone'] = _phone(data)
     _guard_last_admin(target, data.get('role'), data.get('status'))
     fields = {k: data[k] for k in ('full_name', 'phone', 'status') if k in data}
     if 'role' in data:

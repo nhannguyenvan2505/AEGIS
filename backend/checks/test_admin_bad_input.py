@@ -57,6 +57,48 @@ class AdminBadInputTest(unittest.TestCase):
             self.refused('POST', '/api/admin/users', dict(new, **{field: value}))
             self.refused('PUT', '/api/admin/users/u', {field: value})
 
+    def test_user_phone_follows_the_profile_rule(self):
+        new = dict(email='n@x.test', password='Long-enough-123')
+        for value in ('abc', '12', '1234567890', '0123', '01234567890', 12345):
+            self.refused('POST', '/api/admin/users', dict(new, phone=value))
+            self.refused('PUT', '/api/admin/users/u', dict(phone=value))
+        for value in ('0912345678', '091 234-5678', None):
+            with self.subTest(phone=value), self.assertRaises(Reached):
+                self.client.open('/api/admin/users', method='POST', json=dict(new, phone=value), headers=AUTH)
+
+    def test_threshold_must_be_in_a_physical_range(self):
+        for metric, value in (('temperature', 9999), ('temperature', -51), ('humidity', 101), ('humidity', -1),
+                              ('soil_ph', 15), ('soil_moisture', 150)):
+            self.refused('POST', '/api/admin/thresholds', dict(metric=metric, operator='gt', threshold_value=value))
+        self.refused('POST', '/api/admin/thresholds',
+                     dict(metric='temperature', operator='between', threshold_value=10, threshold_value_2=9999))
+
+    def test_switches_must_be_real_booleans(self):
+        for value in ('false', 'true', 0, 1, None, []):
+            self.refused('POST', '/api/admin/thresholds',
+                         dict(metric='temperature', operator='gt', threshold_value=35, is_active=value))
+            self.refused('POST', '/api/admin/diseases', dict(disease_name='D', crop_type='rice', active=value))
+
+    def test_system_settings_keep_type_and_range(self):
+        for value in (-5, 0, 100001):
+            self.refused('PUT', '/api/admin/settings/iot_online_threshold_minutes',
+                         dict(value=value, value_type='integer'))
+        self.refused('PUT', '/api/admin/settings/iot_online_threshold_minutes', dict(value='abc', value_type='string'))
+        self.refused('PUT', '/api/admin/settings/iot_online_threshold_seconds', dict(value=4, value_type='integer'))
+
+        def typed(sql, params=()):
+            if 'FROM sessions' in sql:
+                return ADMIN
+            if 'value_type' in sql:
+                return dict(t='integer')
+            raise Reached(sql)
+        with mock.patch.object(db, 'one', typed):
+            self.refused('PUT', '/api/admin/settings/site_name', dict(value='x', value_type='string'))
+
+    def test_admin_password_change_must_differ(self):
+        same = 'Long-enough-123'
+        self.refused('POST', '/api/admin/auth/change-password', dict(old_password=same, new_password=same))
+
     def test_threshold_values(self):
         base = dict(metric='temperature', operator='gt')
         for value in ('nan', 'inf', 1e300, -1e7, True):
