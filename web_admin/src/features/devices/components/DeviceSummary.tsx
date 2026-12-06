@@ -1,5 +1,5 @@
 import { Icon } from '../../../shared/ui/Icon';
-import { MEASURE_META, SENSOR_TYPES } from '../sensorMeta';
+import { MEASURE_META, SENSOR_TYPES, sensorType } from '../sensorMeta';
 import type { Device } from '../types';
 
 const STATES = [
@@ -28,14 +28,15 @@ export function DeviceSummary({ devices, alerting, status, type, onStatus, onTyp
         ))}
       </div>
       <div className="type-grid" role="group" aria-label="Lọc theo loại cảm biến">
-        {SENSOR_TYPES.map((t) => {
-          const own = devices.filter((d) => d.sensor_type === t.value);
+        {SENSOR_TYPES.filter((t) => t.value !== 'air_climate').map((t) => {
+          const measure = t.measures[0];
+          const own = devices.filter((d) => d.sensor_type === t.value || Boolean(sensorType(d.sensor_type)?.measures.includes(measure)));
           const online = own.filter((d) => d.connection_status === 'online').length;
           const offline = own.filter((d) => d.connection_status === 'offline').length;
           const unassigned = own.length - online - offline;
           return (
             <button key={t.value} type="button" className="type-card" aria-pressed={type === t.value} onClick={() => onType(type === t.value ? '' : t.value)}>
-              <span className="type-head"><span className="type-icon" style={{ color: MEASURE_META[t.measures[0]].color }}><Icon name={t.icon} /></span>{t.label}</span>
+              <span className="type-head"><span className="type-icon" style={{ color: MEASURE_META[measure].color }}><Icon name={t.icon} /></span>{t.label}</span>
               <span className="type-counts">
                 <span className="on"><strong>{online}</strong> On</span>
                 <span className="off"><strong>{offline}</strong> Off</span>

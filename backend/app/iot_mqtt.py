@@ -56,6 +56,16 @@ _SQLITE_DDL = (
         device_name TEXT,
         updated_at TEXT NOT NULL
     )''',
+    '''CREATE TABLE IF NOT EXISTS esp32_device_configs (
+        device_uid TEXT PRIMARY KEY,
+        interval_ms INTEGER,
+        desired_ssid TEXT,
+        last_ack_status TEXT,
+        last_ack_ssid TEXT,
+        last_ack_interval_ms INTEGER,
+        updated_at TEXT NOT NULL,
+        acked_at TEXT
+    )''',
 )
 
 
@@ -613,6 +623,207 @@ def query_esp32_hourly_forecast(config, *, plot_ids, plot_id=None, hours=DEFAULT
     return assess_hourly_disease_risk(hourly)
 
 
+def config_topics(topic_filter, device_uid=None):
+    """Derive (config_topic, ack_topic) from the configured telemetry topic filter."""
+    parts = [p for p in str(topic_filter or '').strip().split('/') if p]
+    target = device_uid or '+'
+    if '+' in parts:
+        idx = parts.index('+')
+        base = parts[:idx] + [target]
+    elif parts:
+        base = [parts[0], 'devices', target]
+    else:
+        base = ['aegis', 'devices', target]
+    cfg = '/'.join(base + ['config'])
+    return cfg, f'{cfg}/ack'
+
+
+def _save_esp32_config_intent(config, device_uid, interval_ms, desired_ssid, now_dt):
+    stamp = now_dt.replace(tzinfo=None)
+    with _db_cursor(config) as (cur, is_mysql):
+        if is_mysql:
+            cur.execute(
+                '''INSERT INTO esp32_device_configs(device_uid, interval_ms, desired_ssid, updated_at)
+                   VALUES (%s, %s, %s, %s)
+                   ON DUPLICATE KEY UPDATE
+                     interval_ms=COALESCE(VALUES(interval_ms), interval_ms),
+                     desired_ssid=COALESCE(VALUES(desired_ssid), desired_ssid),
+                     updated_at=VALUES(updated_at)''',
+                (device_uid, interval_ms, desired_ssid, stamp),
+            )
+        else:
+            cur.execute(
+                '''INSERT INTO esp32_device_configs(device_uid, interval_ms, desired_ssid, updated_at)
+                   VALUES (?, ?, ?, ?)
+                   ON CONFLICT(device_uid) DO UPDATE SET
+                     interval_ms=COALESCE(excluded.interval_ms, esp32_device_configs.interval_ms),
+                     desired_ssid=COALESCE(excluded.desired_ssid, esp32_device_configs.desired_ssid),
+                     updated_at=excluded.updated_at''',
+                (device_uid, interval_ms, desired_ssid, now_dt.isoformat()),
+            )
+
+
+def get_esp32_config_status(config, device_uid):
+    """Return latest remote config & device acknowledgement for one device_uid."""
+    uid = str(device_uid or '').strip()
+    if not uid:
+        return None
+    with _db_cursor(config) as (cur, is_mysql):
+        cur.execute(
+            _param(
+                '''SELECT device_uid, interval_ms, desired_ssid, last_ack_status,
+                          last_ack_ssid, last_ack_interval_ms, updated_at, acked_at
+                   FROM esp32_device_configs WHERE UPPER(device_uid)=UPPER(%s) LIMIT 1''',
+                is_mysql,
+            ),
+            (uid,),
+        )
+        row = cur.fetchone()
+    if row is None:
+        return {
+            'device_uid': uid,
+            'interval_ms': None,
+            'desired_ssid': None,
+            'last_ack_status': None,
+            'last_ack_ssid': None,
+            'last_ack_interval_ms': None,
+            'updated_at': None,
+            'acked_at': None,
+        }
+    d = dict(row)
+    return {
+        'device_uid': d['device_uid'],
+        'interval_ms': d['interval_ms'],
+        'desired_ssid': d['desired_ssid'],
+        'last_ack_status': d['last_ack_status'],
+        'last_ack_ssid': d['last_ack_ssid'],
+        'last_ack_interval_ms': d['last_ack_interval_ms'],
+        'updated_at': _iso(d['updated_at']),
+        'acked_at': _iso(d['acked_at']),
+    }
+
+
+def record_esp32_config_ack(config, payload, *, topic=''):
+    """Persist acknowledgement published by an ESP32 on .../config/ack."""
+    if not isinstance(payload, dict):
+        raise ValueError('Ack payload must be a JSON object')
+    uid = str(payload.get('device_uid') or '').strip()
+    if not uid or not _is_plain_uid(uid):
+        raise ValueError('Ack device_uid invalid')
+    status = str(payload.get('status') or 'applied').strip()[:40]
+    ssid = str(payload.get('ssid') or '').strip()[:64] or None
+    interval_raw = payload.get('interval_ms')
+    interval_ms = int(interval_raw) if isinstance(interval_raw, (int, float)) and interval_raw >= 0 else None
+    now_dt = datetime.now(timezone.utc)
+    stamp = now_dt.replace(tzinfo=None)
+    with _db_cursor(config) as (cur, is_mysql):
+        if is_mysql:
+            cur.execute(
+                '''INSERT INTO esp32_device_configs
+                       (device_uid, interval_ms, last_ack_status, last_ack_ssid, last_ack_interval_ms, updated_at, acked_at)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)
+                   ON DUPLICATE KEY UPDATE
+                     last_ack_status=VALUES(last_ack_status),
+                     last_ack_ssid=VALUES(last_ack_ssid),
+                     last_ack_interval_ms=VALUES(last_ack_interval_ms),
+                     acked_at=VALUES(acked_at)''',
+                (uid, interval_ms, status, ssid, interval_ms, stamp, stamp),
+            )
+        else:
+            cur.execute(
+                '''INSERT INTO esp32_device_configs
+                       (device_uid, interval_ms, last_ack_status, last_ack_ssid, last_ack_interval_ms, updated_at, acked_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(device_uid) DO UPDATE SET
+                     last_ack_status=excluded.last_ack_status,
+                     last_ack_ssid=excluded.last_ack_ssid,
+                     last_ack_interval_ms=excluded.last_ack_interval_ms,
+                     acked_at=excluded.acked_at''',
+                (uid, interval_ms, status, ssid, interval_ms, now_dt.isoformat(), now_dt.isoformat()),
+            )
+    return get_esp32_config_status(config, uid)
+
+
+def publish_esp32_config(app_or_config, device_uid, *, interval_ms=None, wifi_ssid=None, wifi_pass=None, restart=False):
+    """Validate, record intent (without password), and publish remote config JSON to MQTT."""
+    uid = str(device_uid or '').strip()
+    if not uid or not _is_plain_uid(uid) or _is_reserved_uid(uid):
+        raise ValueError('device_uid không hợp lệ để gửi cấu hình.')
+    message = {}
+    clean_interval = None
+    if interval_ms is not None and interval_ms != '':
+        try:
+            clean_interval = int(interval_ms)
+        except (TypeError, ValueError):
+            raise ValueError('interval_ms phải là số nguyên (ms).')
+        if not 2000 <= clean_interval <= 86_400_000:
+            raise ValueError('Chu kỳ gửi phải từ 2.000 ms (2 giây) đến 86.400.000 ms (24 giờ).')
+        message['interval_ms'] = clean_interval
+    clean_ssid = str(wifi_ssid or '').strip()
+    if clean_ssid:
+        if len(clean_ssid) > 64:
+            raise ValueError('Tên Wi-Fi tối đa 64 ký tự.')
+        clean_pass = str(wifi_pass or '')
+        if not clean_pass:
+            raise ValueError('Cần nhập mật khẩu Wi-Fi khi đổi sang mạng Wi-Fi mới.')
+        if len(clean_pass) > 128:
+            raise ValueError('Mật khẩu Wi-Fi tối đa 128 ký tự.')
+        message['wifi_ssid'] = clean_ssid
+        message['wifi_pass'] = clean_pass
+    else:
+        clean_ssid = None
+    if restart:
+        message['restart'] = True
+    if not message:
+        raise ValueError('Cần ít nhất một thay đổi cấu hình hoặc lệnh khởi động lại.')
+
+    config = getattr(app_or_config, 'config', app_or_config)
+    now_dt = datetime.now(timezone.utc)
+    _save_esp32_config_intent(config, uid, clean_interval, clean_ssid, now_dt)
+
+    settings = load_mqtt_settings(os.environ)
+    cfg_topic, _ = config_topics(settings.topic, uid)
+    published = False
+    publish_error = None
+    payload_bytes = json.dumps(message, ensure_ascii=False)
+
+    extensions = getattr(app_or_config, 'extensions', None) or {}
+    service = extensions.get('iot_mqtt')
+    if service is not None and service.started:
+        with service._lock:
+            client = service._client
+            connected = service._connected
+        if client is not None and connected:
+            info = client.publish(cfg_topic, payload_bytes, qos=1, retain=False)
+            published = getattr(info, 'rc', 1) == 0
+    if not published and settings.enabled and not settings.error:
+        try:
+            import ssl
+            import paho.mqtt.publish as mqtt_publish
+            auth = {'username': settings.username, 'password': settings.password} if settings.username else None
+            tls = {'ca_certs': settings.ca_cert or None, 'cert_reqs': ssl.CERT_REQUIRED} if settings.tls else None
+            mqtt_publish.single(
+                cfg_topic,
+                payload=payload_bytes,
+                qos=1,
+                retain=False,
+                hostname=settings.broker,
+                port=settings.port,
+                auth=auth,
+                tls=tls,
+            )
+            published = True
+        except Exception as exc:
+            publish_error = str(exc)
+
+    return {
+        'published': published,
+        'topic': cfg_topic,
+        'error': publish_error,
+        'remote_config': get_esp32_config_status(config, uid),
+    }
+
+
 class MqttTelemetryService:
     """Background paho-mqtt subscriber bridging ESP32 payloads into AEGIS storage."""
 
@@ -690,6 +901,8 @@ class MqttTelemetryService:
                 self._last_error = f'MQTT connect failed ({reason_code})'
         if ok:
             client.subscribe(self.settings.topic, qos=1)
+            _, ack_filter = config_topics(self.settings.topic)
+            client.subscribe(ack_filter, qos=1)
 
     def _on_disconnect(self, client, userdata, *args):
         with self._lock:
@@ -697,7 +910,15 @@ class MqttTelemetryService:
 
     def _on_message(self, client, userdata, msg):
         try:
-            payload = identify_device(self.settings.topic, msg.topic, json.loads(msg.payload.decode('utf-8')))
+            raw = json.loads(msg.payload.decode('utf-8'))
+            if msg.topic.endswith('/config/ack'):
+                ack_payload = dict(raw) if isinstance(raw, dict) else {}
+                parts = msg.topic.split('/')
+                if 'devices' in parts and parts.index('devices') + 1 < len(parts):
+                    ack_payload.setdefault('device_uid', parts[parts.index('devices') + 1])
+                record_esp32_config_ack(self.config, ack_payload, topic=msg.topic)
+                return
+            payload = identify_device(self.settings.topic, msg.topic, raw)
             save = save_sensor_reading if is_sensor_payload(payload) else save_esp32_reading
             saved = save(self.config, payload, topic=msg.topic, source='esp32_mqtt')
             with self._lock:

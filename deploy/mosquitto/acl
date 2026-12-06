@@ -1,6 +1,11 @@
-# The backend only reads telemetry.
+# The backend reads telemetry/config acks and writes remote config commands.
 user aegis-backend
 topic read aegis/devices/+/telemetry
+topic write aegis/devices/+/config
+topic read aegis/devices/+/config/ack
 
-# A device's username is its device_uid; it may publish only to its own topic.
+# A device's username is its device_uid; it may publish only to its own topic
+# and read remote config only on its own config topic.
 pattern write aegis/devices/%u/telemetry
+pattern read aegis/devices/%u/config
+pattern write aegis/devices/%u/config/ack

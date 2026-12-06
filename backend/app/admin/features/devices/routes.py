@@ -2,13 +2,17 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from flask import Blueprint, g, request
+from flask import Blueprint, current_app, g, request
 
 from app.admin.core.filters import time_arg
 from app.admin.core.sensors import SENSOR_TYPES
 from app.admin.core.security import ApiError, audit, body, ok, pick, require_role
 from app.admin.features.iot import repository as iot_repo
-from app.iot_mqtt import RELEASED_PREFIX
+from app.iot_mqtt import (
+    RELEASED_PREFIX,
+    get_esp32_config_status,
+    publish_esp32_config,
+)
 
 from . import repository as repo
 from . import transfers
@@ -130,6 +134,49 @@ def release_device(identifier):
     repo.release(device['device_id'], uid, RELEASED_PREFIX + identifier)
     audit('device.release', 'device', identifier, {'device_uid': uid, 'plot_id': device['plot_id']})
     return ok(released_device_uid=uid)
+
+
+@bp.get('/<identifier>/config')
+@require_role()
+def get_remote_config(identifier):
+    device = repo.registration(identifier)
+    if device is None:
+        raise ApiError('not_found', 'Không tìm thấy thiết bị.', 404)
+    uid = device['device_uid']
+    if not uid or uid == identifier or uid.lower().startswith(RESERVED_PREFIXES):
+        return ok(remote_config=None)
+    return ok(remote_config=get_esp32_config_status(current_app.config, uid))
+
+
+@bp.put('/<identifier>/config')
+@require_role('admin')
+def update_remote_config(identifier):
+    device = repo.registration(identifier)
+    if device is None:
+        raise ApiError('not_found', 'Không tìm thấy thiết bị.', 404)
+    uid = device['device_uid']
+    if not uid or uid == identifier or uid.lower().startswith(RESERVED_PREFIXES):
+        raise ApiError('no_hardware_uid', 'Thiết bị chưa có ID phần cứng ESP32 (device_uid).', 422)
+    data = body()
+    try:
+        result = publish_esp32_config(
+            current_app,
+            uid,
+            interval_ms=data.get('interval_ms'),
+            wifi_ssid=data.get('wifi_ssid'),
+            wifi_pass=data.get('wifi_pass'),
+            restart=bool(data.get('restart', False)),
+        )
+    except ValueError as exc:
+        raise ApiError('invalid_remote_config', str(exc), 422)
+    audit('device.remote_config', 'device', identifier, {
+        'device_uid': uid,
+        'interval_ms': data.get('interval_ms'),
+        'wifi_ssid': (str(data.get('wifi_ssid') or '').strip() or None),
+        'restart': bool(data.get('restart', False)),
+        'published': result['published'],
+    })
+    return ok(**result)
 
 
 @bp.put('/<identifier>')

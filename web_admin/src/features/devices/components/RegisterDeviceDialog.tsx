@@ -13,7 +13,7 @@ const EMPTY: Values = { device_code: '', device_uid: '', device_name: '', firmwa
  * Đăng ký thiết bị theo trình tự: nông trại → ruộng → mùa vụ → loại cảm biến còn thiếu.
  * Người dùng không phải tự gõ ID mùa vụ; chỉ các loại cảm biến ruộng đó chưa có mới được chọn.
  */
-export interface RegisterPrefill { farmId: string; plotId: string; seasonId?: string | null; deviceUid: string; deviceName?: string | null }
+export interface RegisterPrefill { farmId?: string; plotId?: string; seasonId?: string | null; deviceUid: string; deviceName?: string | null }
 const CODE_OK = /^[A-Za-z0-9._-]{1,64}$/;
 // Mạch SHT30 đo cả nhiệt độ lẫn độ ẩm là một thiết bị tích hợp: mặc định đăng ký theo loại tích hợp `air_climate`.
 const SUGGESTED_SENSOR = 'air_climate';

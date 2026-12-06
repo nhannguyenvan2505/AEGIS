@@ -5,6 +5,7 @@ from app.admin.core.security import ApiError, audit, body, ok, require_role
 from app.iot_mqtt import (
     bind_device_to_plot,
     get_mqtt_status,
+    publish_esp32_config,
     query_esp32_telemetry,
     save_esp32_reading,
 )
@@ -63,6 +64,32 @@ def bind_esp32():
         raise ApiError('invalid_binding', str(exc), 422)
     audit('iot.bind', 'esp32', item['device_uid'], {'plot_id': item['plot_id']})
     return ok(item=item)
+
+
+@bp.put('/config')
+@require_role('admin')
+def push_esp32_config():
+    """Push Wi-Fi / interval config directly by hardware device_uid (even before registration)."""
+    payload = body()
+    uid = str(payload.get('device_uid', '')).strip()
+    try:
+        result = publish_esp32_config(
+            current_app,
+            uid,
+            interval_ms=payload.get('interval_ms'),
+            wifi_ssid=payload.get('wifi_ssid'),
+            wifi_pass=payload.get('wifi_pass'),
+            restart=bool(payload.get('restart', False)),
+        )
+    except ValueError as exc:
+        raise ApiError('invalid_remote_config', str(exc), 422)
+    audit('iot.remote_config', 'esp32', uid, {
+        'interval_ms': payload.get('interval_ms'),
+        'wifi_ssid': (str(payload.get('wifi_ssid') or '').strip() or None),
+        'restart': bool(payload.get('restart', False)),
+        'published': result['published'],
+    })
+    return ok(**result)
 
 
 

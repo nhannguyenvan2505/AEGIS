@@ -11,8 +11,10 @@ import { Card } from '../../../shared/ui/Card';
 import { Icon } from '../../../shared/ui/Icon';
 import { DeviceSummary } from '../components/DeviceSummary';
 import { DeviceTable } from '../components/DeviceTable';
+import { Esp32WifiSetupCard } from '../components/Esp32WifiSetupCard';
 import { RegisterDeviceDialog, type RegisterPrefill } from '../components/RegisterDeviceDialog';
 import { UnregisteredHardwareCard } from '../components/UnregisteredHardware';
+import { sensorType, type Measure } from '../sensorMeta';
 import type { Device, Esp32Alert, Esp32TelemetryResponse } from '../types';
 
 const KEYS = ['q', 'user', 'sensor_type', 'connection_status', 'plot'] as const;
@@ -34,8 +36,8 @@ function MqttStatus({ data, error }: { data?: Esp32TelemetryResponse; error: unk
   const { mqtt } = data;
   return (
     <p className="small muted">
-      MQTT: <strong>{mqtt.connected ? 'Đã kết nối' : mqtt.enabled ? 'Chưa kết nối' : 'Đang tắt'}</strong>
-      {` · ${mqtt.broker}:${mqtt.port} (${mqtt.topic}) · đã nhận ${mqtt.received_count} gói · gói gần nhất: ${mqtt.last_message_at ? formatDateTime(mqtt.last_message_at) : 'chưa có'}`}
+      Máy chủ MQTT Broker: <strong>{mqtt.connected ? 'Đã kết nối' : mqtt.enabled ? 'Chưa kết nối' : 'Đang tắt'}</strong>
+      {` · ${mqtt.broker}:${mqtt.port} (${mqtt.topic}) · đã nhận ${mqtt.received_count} gói · gói ESP32 gần nhất: ${mqtt.last_message_at ? formatDateTime(mqtt.last_message_at) : 'chưa có'}`}
       {!mqtt.connected && mqtt.last_error && ` · lỗi: ${mqtt.last_error}`}
     </p>
   );
@@ -44,7 +46,7 @@ function MqttStatus({ data, error }: { data?: Esp32TelemetryResponse; error: unk
 export function DeviceListPage() {
   const { can } = useAuth();
   const { filters, page, setFilter, setPage } = useUrlFilters(KEYS);
-  const devices = useQuery({ queryKey: ['devices', 'all'], queryFn: ({ signal }) => allDevices(signal), refetchInterval: 10_000 });
+  const devices = useQuery({ queryKey: ['devices', 'all'], queryFn: ({ signal }) => allDevices(signal), refetchInterval: 5_000 });
   const [creating, setCreating] = useState<{ prefill?: RegisterPrefill } | null>(null);
   const create = useAction((body: Record<string, unknown>) => api('/devices', { method: 'POST', body }),
     { invalidate: ['devices', 'stats', 'farms'], success: 'Đã đăng ký thiết bị.' });
@@ -66,7 +68,7 @@ export function DeviceListPage() {
   const status = filters.connection_status;
   const shown = items
     .filter((d) => (!status || (status === 'alert' ? Boolean(alertOf(d)) : d.connection_status === status))
-      && (!filters.sensor_type || d.sensor_type === filters.sensor_type)
+      && (!filters.sensor_type || d.sensor_type === filters.sensor_type || Boolean(sensorType(d.sensor_type)?.measures.includes(filters.sensor_type as Measure)))
       && (!filters.plot || d.plot_id === filters.plot)
       && contains(filters.q, d.device_name, d.device_code, d.device_uid, d.plot_name, d.owner_name, d.owner_email)
       && contains(filters.user, d.owner_name, d.owner_email))
@@ -77,6 +79,12 @@ export function DeviceListPage() {
     <>
       <PageHeader title="Thiết bị IoT" subtitle="Theo dõi kết nối và số đo mới nhất của toàn bộ cảm biến"
         actions={<><button type="button" className="btn secondary" onClick={() => { void devices.refetch(); void esp32.refetch(); }} disabled={devices.isFetching || esp32.isFetching}><Icon name="refresh" /> {devices.isFetching ? 'Đang làm mới…' : 'Làm mới'}</button>{can('admin') && <button className="btn" onClick={() => setCreating({})}>Đăng ký thiết bị</button>}</>} />
+      <Esp32WifiSetupCard
+        liveDevices={esp32.data?.devices ?? []}
+        mqttConnected={Boolean(esp32.data?.mqtt.connected)}
+        onRefresh={() => { void esp32.refetch(); void devices.refetch(); }}
+        onRegisterUid={(uid) => setCreating({ prefill: { deviceUid: uid } })}
+      />
       <UnregisteredHardwareCard onRegister={(d) => setCreating({ prefill: { farmId: d.farm_id, plotId: d.plot_id, seasonId: d.season_id, deviceUid: d.device_uid, deviceName: d.device_name } })} />
       {devices.isLoading && <LoadingState rows={4} />}
       {devices.isError && <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />}
