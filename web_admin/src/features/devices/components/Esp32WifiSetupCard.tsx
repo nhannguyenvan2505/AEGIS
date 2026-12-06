@@ -130,7 +130,12 @@ export function Esp32WifiSetupCard({ liveDevices, mqttConnected, onRefresh, onRe
         })();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không mở được cổng USB của ESP32.');
+      const msg = e instanceof Error ? e.message : '';
+      if (msg.toLowerCase().includes('failed to open serial port') || msg.toLowerCase().includes('access')) {
+        setError('Cổng COM của ESP32 đang bị phần mềm khác chiếm (hãy tắt Serial Monitor ở Arduino IDE hoặc tab trình duyệt khác rồi bấm lại).');
+      } else {
+        setError(msg || 'Không mở được cổng USB của ESP32.');
+      }
     }
   }
 
