@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import {
   Image,
@@ -24,9 +24,10 @@ import { forecastNumber } from '../prediction/forecastFields';
 import { usePlotIot } from '../prediction/IotPreviewContext';
 import { HomeMetric, HomeSheet, homeColors as colors } from './components/HomeUI';
 import { HomePlotPicker } from './components/HomePlotPicker';
+import { simulatedSensors } from './simulatedSensors';
 import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
-const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí'];
+const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất (mô phỏng)', 'Lượng mưa (mô phỏng)'];
 // The API has no device presence flag, so a recent reading is what counts as online.
 const ONLINE_WINDOW_MS = 30 * 1000;
 
@@ -89,6 +90,13 @@ function DashboardHome() {
   const date = new Date(nowMs);
   const day = date.toLocaleDateString('vi-VN', { weekday: 'long' });
   const shortDate = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+  // pH đất và lượng mưa: số mô phỏng (ESP32 không đo hai đại lượng này).
+  const plotId = plot?.id;
+  const observedAt = readings.observedAt;
+  const simulated = useMemo(
+    () => (plotId ? simulatedSensors.get(plotId, observedAt ?? 'none') : null),
+    [plotId, observedAt],
+  );
   const measured = readings.observedAt ? new Date(readings.observedAt) : null;
   const stamp = measured
     ? `${measured.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · ${measured.toLocaleDateString('vi-VN')}`
@@ -290,6 +298,28 @@ function DashboardHome() {
               min={0}
               max={100}
             />
+            <HomeMetric
+              label="pH đất"
+              value={simulated?.soilPh ?? null}
+              unit="pH"
+              icon="activity"
+              single={single}
+              accent={theme.info}
+              min={4}
+              max={9}
+              simulated
+            />
+            <HomeMetric
+              label="Lượng mưa"
+              value={simulated?.rainfall ?? null}
+              unit="mm"
+              icon="cloud-rain"
+              single={single}
+              accent={theme.info}
+              min={0}
+              max={50}
+              simulated
+            />
           </View>
 
           <Pressable
@@ -347,8 +377,8 @@ function DashboardHome() {
           <Text style={s.homePlotChoiceTitle}>{plot?.name ?? 'Ruộng đang xem'}</Text>
           {!!liveIot && <Text style={s.homeUpdated}>Thiết bị ESP32 · {liveIot.deviceUid}</Text>}
           {sensorLabels.map((label, index) => {
-            const value = [readings.temperature, readings.humidity][index];
-            const unit = ['°C', '%'][index];
+            const value = [readings.temperature, readings.humidity, simulated?.soilPh ?? null, simulated?.rainfall ?? null][index];
+            const unit = ['°C', '%', ' pH', ' mm'][index];
             return (
               <View key={label} style={s.homeSensorRow}>
                 <Text style={s.homeSensorName}>{label}</Text>

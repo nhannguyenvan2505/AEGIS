@@ -67,6 +67,7 @@ export function HomeMetric({
   accent,
   min,
   max,
+  simulated,
 }: {
   label: string;
   value: number | null;
@@ -76,6 +77,7 @@ export function HomeMetric({
   accent: string;
   min: number;
   max: number;
+  simulated?: boolean;
 }) {
   const ratio = value === null ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min)));
   const missing = value === null ? 'Chưa có số đo' : '';
@@ -83,7 +85,7 @@ export function HomeMetric({
     <View
       style={[s.homeMetric, single && s.homeMetricFull]}
       accessible
-      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}`}`}
+      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}${simulated ? ' (số mô phỏng)' : ''}`}`}
     >
       <View style={s.homeMetricHeading}>
         <Icon name={icon} size={15} color={accent} />
@@ -104,6 +106,7 @@ export function HomeMetric({
             {forecastNumber(value)}
             <Text style={s.homeMetricUnit}> {unit}</Text>
           </Text>
+          {!!simulated && <Text numberOfLines={1} style={s.homeMetricMissing}>Mô phỏng</Text>}
         </View>
       )}
       <View style={s.homeMetricBar}>
