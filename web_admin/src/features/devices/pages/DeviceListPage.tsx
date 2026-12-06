@@ -14,6 +14,7 @@ import { DeviceTable } from '../components/DeviceTable';
 import { Esp32WifiSetupCard } from '../components/Esp32WifiSetupCard';
 import { RegisterDeviceDialog, type RegisterPrefill } from '../components/RegisterDeviceDialog';
 import { UnregisteredHardwareCard } from '../components/UnregisteredHardware';
+import { sensorType, type Measure } from '../sensorMeta';
 import type { Device, Esp32Alert, Esp32TelemetryResponse } from '../types';
 
 const KEYS = ['q', 'user', 'sensor_type', 'connection_status', 'plot'] as const;
@@ -67,7 +68,7 @@ export function DeviceListPage() {
   const status = filters.connection_status;
   const shown = items
     .filter((d) => (!status || (status === 'alert' ? Boolean(alertOf(d)) : d.connection_status === status))
-      && (!filters.sensor_type || d.sensor_type === filters.sensor_type)
+      && (!filters.sensor_type || d.sensor_type === filters.sensor_type || Boolean(sensorType(d.sensor_type)?.measures.includes(filters.sensor_type as Measure)))
       && (!filters.plot || d.plot_id === filters.plot)
       && contains(filters.q, d.device_name, d.device_code, d.device_uid, d.plot_name, d.owner_name, d.owner_email)
       && contains(filters.user, d.owner_name, d.owner_email))
