@@ -41,4 +41,4 @@ def users_by_week():
 @bp.get('/risk')
 @require_role()
 def risk_distribution():
-    return ok(**repo.risk_distribution(_days()))
+    return ok(**repo.risk_distribution())

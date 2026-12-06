@@ -21,7 +21,7 @@ export default function DashboardPage() {
   const detections = useStat('detections', days);
   const diseases = useStat('diseases', days);
   const users = useStat('users', days);
-  const risk = useQuery({ queryKey: ['stats', 'risk', days], queryFn: ({ signal }) => api<RiskDistribution>('/stats/risk', { params: { days }, signal }) });
+  const risk = useQuery({ queryKey: ['stats', 'risk'], queryFn: ({ signal }) => api<RiskDistribution>('/stats/risk', { signal }) });
   const o = overview.data;
 
   return (
@@ -52,12 +52,12 @@ export default function DashboardPage() {
         <Card title="Người dùng mới theo tuần">
           {users.isLoading ? <LoadingState rows={2} /> : users.isError ? <ErrorState error={users.error} /> : <SimpleBar data={users.data?.items ?? []} x="week" y="count" label="Người dùng mới theo tuần" />}
         </Card>
-        <Card title="Phân bố mức rủi ro (dự báo)">
+        <Card title="Mức nguy cơ theo ruộng (72 giờ gần nhất)">
           {risk.isLoading && <LoadingState rows={2} />}
           {risk.isError && <ErrorState error={risk.error} onRetry={() => void risk.refetch()} />}
           {risk.data && (
             <>
-              {risk.data.simulated && <p className="small muted">[Dữ liệu mẫu] Mới có {risk.data.real_total} dự báo thật trong khoảng này, biểu đồ dưới là số liệu minh họa.</p>}
+              <p className="small muted">Tính từ số đo ESP32, chưa kiểm chứng ngoài đồng. Đã đánh giá {risk.data.assessed_fields} ruộng; {risk.data.insufficient_fields} ruộng chưa đủ {risk.data.min_hours} giờ có số đo.</p>
               <RiskBar data={risk.data.items} label="Phân bố mức rủi ro" />
             </>
           )}

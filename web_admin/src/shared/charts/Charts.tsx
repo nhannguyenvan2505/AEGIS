@@ -70,12 +70,12 @@ const RISK_COLORS: Record<string, string> = { low: '#0e8a5f', medium: '#d98b1b',
 
 /** Cột theo mức rủi ro: màu cố định theo mức, nhãn tiếng Việt từ backend. */
 export function RiskBar({ data, label }: { data: { risk_level: string; label: string; count: number }[]; label: string }) {
-  if (data.every((d) => d.count === 0)) return <EmptyState>Chưa có dự báo trong khoảng này.</EmptyState>;
+  if (data.every((d) => d.count === 0)) return <EmptyState>Chưa ruộng nào đủ số đo để đánh giá.</EmptyState>;
   return (
     <div role="img" aria-label={label} style={{ height: 240 }}>
       <ResponsiveContainer>
         <BarChart data={data}><CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="label" fontSize={12} tickLine={false} axisLine={false} /><YAxis allowDecimals={false} fontSize={12} tickLine={false} axisLine={false} /><Tooltip contentStyle={TOOLTIP} />
-          <Bar dataKey="count" name="Số dự báo" radius={[6, 6, 0, 0]}>{data.map((d) => <Cell key={d.risk_level} fill={RISK_COLORS[d.risk_level] ?? '#8a9b94'} />)}</Bar></BarChart>
+          <Bar dataKey="count" name="Số ruộng" radius={[6, 6, 0, 0]}>{data.map((d) => <Cell key={d.risk_level} fill={RISK_COLORS[d.risk_level] ?? '#8a9b94'} />)}</Bar></BarChart>
       </ResponsiveContainer>
     </div>
   );

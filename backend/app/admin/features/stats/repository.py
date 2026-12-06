@@ -2,13 +2,12 @@ from datetime import datetime, timedelta, timezone
 
 from app.admin.core import db
 from app.admin.core.iot_status import threshold_seconds
+from app.esp32_hourly_forecast import (DEFAULT_WINDOW_HOURS, MIN_COMPLETE_HOURS, aggregate_esp32_hourly,
+                                       assess_hourly_disease_risk)
 
 VN = timezone(timedelta(hours=7))
 RISK_LEVELS = ('low', 'medium', 'high', 'critical')
 RISK_LABELS = {'low': 'Thấp', 'medium': 'Trung bình', 'high': 'Cao', 'critical': 'Nghiêm trọng'}
-MIN_REAL_RISK_ROWS = 5
-# Dữ liệu minh họa chỉ trả về khi dữ liệu thật quá ít; không bao giờ ghi vào DB.
-SAMPLE_RISK = {'low': 12, 'medium': 7, 'high': 3, 'critical': 1}
 
 
 def _count(sql, params=()):
@@ -66,13 +65,51 @@ def users_by_week(days):
                        WHERE created_at>=UTC_TIMESTAMP()-INTERVAL %s DAY GROUP BY week ORDER BY week''', (days,))
 
 
-def risk_distribution(days):
-    """Luôn trả đủ 4 mức theo thứ tự thấp→nghiêm trọng. Thiếu dữ liệu thật thì trả mẫu có cờ simulated."""
-    rows = db.query('''SELECT risk_level, COUNT(*) count FROM risk_predictions
-                       WHERE predicted_at>=UTC_TIMESTAMP()-INTERVAL %s DAY GROUP BY risk_level''', (days,))
-    real = {r['risk_level']: int(r['count']) for r in rows}
-    real_total = sum(real.values())
-    simulated = real_total < MIN_REAL_RISK_ROWS
-    source = SAMPLE_RISK if simulated else real
-    items = [{'risk_level': k, 'label': RISK_LABELS[k], 'count': source.get(k, 0)} for k in RISK_LEVELS]
-    return {'items': items, 'simulated': simulated, 'real_total': real_total}
+def hourly_by_field(end_at):
+    """Gộp số đo ESP32 theo (ruộng, giờ) ngay trong MySQL để không phải tải số đo thô về backend.
+
+    Trả {plot_id: kết quả cùng dạng aggregate_esp32_hourly}; cùng cửa sổ giờ và cùng bộ lọc giá trị.
+    """
+    window = aggregate_esp32_hourly([], end_at=end_at)
+    start, end = (datetime.fromisoformat(window[k]).replace(tzinfo=None) for k in ('window_start', 'window_end'))
+    rows = db.query('''SELECT plot_id, DATE_FORMAT(observed_at,'%%Y-%%m-%%dT%%H:00:00+00:00') hour, COUNT(*) samples,
+                       AVG(temperature) avg_t, MIN(temperature) min_t, MAX(temperature) max_t, AVG(humidity) avg_h
+                       FROM esp32_telemetry_readings
+                       WHERE observed_at>=%s AND observed_at<%s AND plot_id IS NOT NULL
+                         AND temperature BETWEEN -50 AND 60 AND humidity BETWEEN 0 AND 100
+                       GROUP BY plot_id, hour''', (start, end))
+    found = {}
+    for row in rows:
+        found.setdefault(row['plot_id'], {})[row['hour']] = {
+            'start_at': row['hour'], 'status': 'complete', 'sample_count': int(row['samples']),
+            'avg_temperature_c': round(float(row['avg_t']), 2), 'min_temperature_c': round(float(row['min_t']), 2),
+            'max_temperature_c': round(float(row['max_t']), 2), 'avg_humidity_pct': round(float(row['avg_h']), 2)}
+    result = {}
+    for plot_id, hours in found.items():
+        series = [hours.get(slot['start_at'], slot) for slot in window['hourly_series']]
+        complete = sum(slot['status'] == 'complete' for slot in series)
+        result[plot_id] = dict(window, hourly_series=series, complete_hours=complete,
+                               missing_hours=window['window_hours'] - complete,
+                               coverage_ratio=round(complete / window['window_hours'], 4))
+    return result
+
+
+def risk_distribution():
+    """Đếm ruộng đang hoạt động theo mức nguy cơ cao nhất, tính từ số đo ESP32 thật (cùng cách tính với app).
+
+    Ruộng chưa đủ số giờ đo không được xếp mức, chỉ đếm vào insufficient_fields.
+    """
+    fields = db.query("SELECT external_id FROM farm_fields WHERE status='active'")
+    hourly = hourly_by_field(datetime.now(timezone.utc))
+    counts = dict.fromkeys(RISK_LEVELS, 0)
+    for field in fields:
+        if field['external_id'] not in hourly:
+            continue
+        result = assess_hourly_disease_risk(hourly[field['external_id']])
+        if result['status'] == 'forecast_ready':
+            worst = max(result['diseases'].values(), key=lambda d: d['risk_score'])
+            counts[worst['risk_level']] += 1
+    assessed = sum(counts.values())
+    items = [{'risk_level': k, 'label': RISK_LABELS[k], 'count': counts[k]} for k in RISK_LEVELS]
+    return {'items': items, 'assessed_fields': assessed, 'insufficient_fields': len(fields) - assessed,
+            'window_hours': DEFAULT_WINDOW_HOURS, 'min_hours': MIN_COMPLETE_HOURS}
