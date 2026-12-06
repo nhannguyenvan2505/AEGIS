@@ -28,7 +28,7 @@ import uuid
 HERE = Path(__file__).resolve().parent
 PROJECT = 'aegis-acceptance'
 ENV_FILE, SECRETS, BACKUPS = HERE / '.env', HERE / 'secrets', HERE / 'backups' / 'acceptance'
-SERVICES = ['backend', 'forecast', 'caddy', 'mqtt-listener', 'mosquitto', 'mongo-outbox', 'ai']
+SERVICES = ['backend', 'forecast', 'web-admin', 'caddy', 'mqtt-listener', 'mosquitto', 'mongo-outbox', 'ai']
 UPLOADS = '/app/backend/mysql-instance/uploads'
 # Not a decodable picture: the stand-in AI never looks, and the backend only needs the signature.
 IMAGE = b'\x89PNG\r\n\x1a\n' + b'acceptance'
@@ -168,7 +168,7 @@ def https_api():
 
 
 def checks():
-    compose('build', 'backend', 'forecast', 'tools', show=True)
+    compose('build', 'backend', 'forecast', 'web-admin', 'tools', show=True)
     owner = run(['docker', 'run', '--rm', 'aegis-tools:local', 'stat', '-c', '%u',
                  '/app/backend/mysql-instance/uploads']).stdout.strip()
     check('a fresh uploads volume created by the tools image stays writable', owner == '10001', owner)
@@ -176,6 +176,11 @@ def checks():
     api = https_api()
     headers = api.call('GET', '/health')[2]
     check('HSTS header', 'max-age' in headers.get('Strict-Transport-Security', ''))
+    page, route = api.download('/', ''), api.download('/users', '')
+    check('the web administration app is served at the root address',
+          page[0] == 200 and b'<div id="root">' in page[1], page[0])
+    check('an app route without a file gets the app shell', route == page, route[0])
+    check('the admin API answers on the same address', api.call('GET', '/api/admin/ping')[0] == 200)
     plain = http.client.HTTPConnection('localhost', 80, timeout=10)
     plain.request('GET', '/health')
     answer = plain.getresponse()

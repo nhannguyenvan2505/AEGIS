@@ -5,9 +5,17 @@
 {$AEGIS_DOMAIN} {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
-	# The backend accepts images up to 8 MiB plus form overhead.
-	request_body {
-		max_size 9MB
+	# The API, the health check and the backend's static files go to the backend; every other
+	# address is the web administration app. Both share one origin, so no CORS setting is needed.
+	@backend path /api/* /health /static/*
+	handle @backend {
+		# The backend accepts images up to 8 MiB plus form overhead.
+		request_body {
+			max_size 9MB
+		}
+		reverse_proxy backend:5000
 	}
-	reverse_proxy backend:5000
+	handle {
+		reverse_proxy web-admin:8080
+	}
 }
