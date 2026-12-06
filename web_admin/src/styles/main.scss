@@ -25,10 +25,10 @@ h3 { font-size: 15px; font-weight: 700; }
 .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 // ---- Bố cục ----
-.shell { display: grid; grid-template-columns: $sidebarWidth 1fr; min-height: 100%; @include bp-tablet { grid-template-columns: 1fr; } }
+.shell { display: grid; grid-template-columns: $sidebarWidth minmax(0, 1fr); min-height: 100%; @include bp-tablet { grid-template-columns: minmax(0, 1fr); } }
 .sidebar {
   background: linear-gradient(180deg, #0f2f26 0%, #0a211b 100%); color: #cfe3d9; padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow: auto;
-  display: flex; flex-direction: column;
+  display: flex; flex-direction: column; min-width: 0;
   @include bp-tablet { position: static; height: auto; padding: 12px; }
   .brand { display: flex; gap: 12px; align-items: center; padding: 6px 8px 18px; color: #fff; }
   .brand-mark {
@@ -60,7 +60,7 @@ h3 { font-size: 15px; font-weight: 700; }
     background: linear-gradient(135deg, $primary, $primaryMid);
   }
 }
-.content { padding: 28px; display: grid; gap: 22px; align-content: start; max-width: 1440px; width: 100%; @include bp-tablet { padding: 16px; } }
+.content { padding: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; max-width: 1440px; width: 100%; @include bp-tablet { padding: 16px; } }
 .page-header { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; .sub { color: $muted; margin-top: 4px; } }
 .back-button {
   display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; padding: 5px 12px 5px 8px; border-radius: 999px;

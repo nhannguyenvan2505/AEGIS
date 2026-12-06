@@ -225,6 +225,25 @@ def _ddl(sql,key,scope,indexed):
     return tree.sql(dialect='mysql')
 
 
+def _meta_keys(repo,key):
+    """Schema-marker tables hold one row; give each a primary key (idempotent, also repairs older stores)."""
+    for filename,layout in LAYOUT.items():
+        scope=SCOPES[filename]
+        for name in layout['meta']:
+            table=table_name(key,scope,name)
+            has=repo.one("SELECT 1 AS ok FROM information_schema.table_constraints WHERE table_schema=DATABASE() "
+                         "AND table_name=%s AND constraint_type='PRIMARY KEY'",(table,))
+            if has is None: repo.execute(f'ALTER TABLE `{table}` MODIFY `kind` VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, ADD PRIMARY KEY (`kind`)')
+
+
+def ensure_meta_keys(config,storage):
+    """Run with the schema-owner account (deploy init); the runtime account cannot ALTER."""
+    db=open_connection(config);repo=MySQLRepository(db)
+    try:
+        _meta_keys(repo,store_key(storage));db.commit()
+    finally: db.close()
+
+
 def provision(config,storage):
     key=store_key(storage)
     db=open_connection(config);repo=MySQLRepository(db)
@@ -267,6 +286,7 @@ def provision(config,storage):
                 for name,rows in layout['meta'].items():
                     for item in rows:
                         repo.execute(f'INSERT INTO `{table_name(key,scope,name)}` (kind) VALUES (%s)',(item['kind'],))
+                    repo.execute(f'ALTER TABLE `{table_name(key,scope,name)}` MODIFY `kind` VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, ADD PRIMARY KEY (`kind`)')
                 repo.execute('INSERT INTO pilot_scope_locks VALUES (%s,%s)',(key,scope))
                 db.commit()
             repo.execute("UPDATE pilot_stores SET schema_status='complete' WHERE store_key=%s",(key,));db.commit()
