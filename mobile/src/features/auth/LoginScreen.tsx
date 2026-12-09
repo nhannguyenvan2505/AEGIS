@@ -1,16 +1,28 @@
-import { useRef } from 'react';
-import { Link, router } from 'expo-router';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useRef } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import { useAuth } from '../../state/AuthContext';
-import { authThemes } from './authTheme';
-import { AuthField } from './components/AuthField';
-import { AuthLayout, AuthSecurityNote, AuthSubmitButton } from './components/AuthLayout';
 import { GoogleLoginButton } from './components/GoogleLoginButton';
+import { LoginField } from './components/LoginField';
+import { LoginHero } from './components/LoginHero';
 import { useAuthForm } from './useAuthForm';
 import { validateLogin, type LoginValues } from './validation';
 
 const initialValues: LoginValues = { email: '', password: '' };
+const linkColor = '#033d28';
 
 export function LoginScreen({ onDemo }: { onDemo: () => void }) {
   const passwordRef = useRef<TextInput>(null);
@@ -23,81 +35,132 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
       router.replace('/');
     },
   );
+  const disabled = busy || !ready;
+  const submitTitle = busy ? 'Đang xử lý…' : 'Đăng nhập';
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  // A bit over a third of the screen, within limits for short and very tall phones.
+  const heroHeight = Math.round(Math.min(390, Math.max(250, windowHeight * 0.36)));
+
+  // Light status bar icons over the photo; the rest of the app uses dark ones.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
 
   return (
-    <AuthLayout
-      variant="login"
-      title="Đăng nhập"
-      description="Theo dõi ruộng bằng IoT, nhận cảnh báo sớm từ AI."
-      onDemo={onDemo}
-    >
-      <View>
-        <AuthField
-          variant="login"
-          label="Email"
-          icon="mail"
-          placeholder="Nhập email"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={values.email}
-          error={errors.email}
-          onChangeText={value => setField('email', value)}
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-        />
-        <AuthField
-          ref={passwordRef}
-          variant="login"
-          label="Mật khẩu"
-          icon="lock"
-          placeholder="Nhập mật khẩu"
-          password
-          value={values.password}
-          error={errors.password}
-          onChangeText={value => setField('password', value)}
-          returnKeyType="done"
-          onSubmitEditing={submit}
-        />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/forgot-password')}
-          style={({ pressed }) => [s.authForgotPassword, pressed && s.authPagePressed]}
+    <SafeAreaView style={s.loginPage} edges={['bottom']}>
+      <KeyboardAvoidingView
+        style={s.loginKeyboard}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={s.loginContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          bounces={false}
         >
-          <Text style={[s.authForgotPasswordText, { color: authThemes.login.link }]}>
-            Quên mật khẩu?
-          </Text>
-        </Pressable>
-        {!!(error || restoreError) && (
-          <Text accessibilityRole="alert" style={s.error}>
-            {error || restoreError}
-          </Text>
-        )}
-        <AuthSubmitButton
-          variant="login"
-          title={busy ? 'Đang xử lý…' : 'Đăng nhập'}
-          disabled={busy || !ready}
-          onPress={() => void submit()}
-        />
-        <GoogleLoginButton />
-        <Link href="/register" asChild>
-          <Pressable accessibilityRole="link" style={s.authPageSwitch}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-              maxFontSizeMultiplier={1.15}
-              style={[s.authPageSwitchText, { color: authThemes.login.muted }]}
-            >
-              Chưa có tài khoản?{' '}
-              <Text style={[s.authPageSwitchEmphasis, { color: authThemes.login.link }]}>
-                Đăng ký
+          <LoginHero height={heroHeight} topInset={insets.top} />
+          <View style={s.loginSheet}>
+            <View>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={s.loginTitle}>
+                Đăng nhập
               </Text>
-            </Text>
-          </Pressable>
-        </Link>
-        <AuthSecurityNote variant="login" />
-      </View>
-    </AuthLayout>
+              <Text maxFontSizeMultiplier={1.2} style={s.loginSubtitle}>
+                Chào mừng bạn trở lại với ruộng lúa của mình.
+              </Text>
+              <LoginField
+                label="Email"
+                icon="mail"
+                placeholder="Nhập email"
+                keyboardType="email-address"
+                autoComplete="email"
+                textContentType="emailAddress"
+                value={values.email}
+                error={errors.email}
+                onChangeText={value => setField('email', value)}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+              <LoginField
+                ref={passwordRef}
+                label="Mật khẩu"
+                placeholder="Nhập mật khẩu"
+                password
+                value={values.password}
+                error={errors.password}
+                onChangeText={value => setField('password', value)}
+                returnKeyType="done"
+                onSubmitEditing={submit}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/forgot-password')}
+                style={({ pressed }) => [s.loginForgot, pressed && s.loginPressed]}
+              >
+                <Text maxFontSizeMultiplier={1.2} style={s.loginLinkText}>
+                  Quên mật khẩu?
+                </Text>
+              </Pressable>
+            </View>
+            <View>
+              {!!(error || restoreError) && (
+                <Text accessibilityRole="alert" style={s.loginError}>
+                  {error || restoreError}
+                </Text>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={submitTitle}
+                accessibilityState={{ disabled, busy }}
+                disabled={disabled}
+                onPress={() => void submit()}
+                style={({ pressed }) => [
+                  s.loginPrimaryButton,
+                  pressed && s.loginPressed,
+                  disabled && s.loginDisabled,
+                ]}
+              >
+                <Icon name="log-in" size={20} color="#ffffff" />
+                <Text maxFontSizeMultiplier={1.2} style={s.loginPrimaryText}>
+                  {submitTitle}
+                </Text>
+              </Pressable>
+              <GoogleLoginButton />
+            </View>
+            <View style={s.loginFooter}>
+              <Text maxFontSizeMultiplier={1.2} style={s.loginFooterText}>
+                Chưa có tài khoản?
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/register')}
+                style={({ pressed }) => [s.loginTonalButton, pressed && s.loginPressed]}
+              >
+                <Icon name="user-plus" size={20} color={linkColor} />
+                <Text maxFontSizeMultiplier={1.2} style={s.loginTonalText}>
+                  Tạo tài khoản
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Xem ruộng mẫu và thử quét lá mà không cần đăng nhập"
+                onPress={onDemo}
+                style={({ pressed }) => [s.loginGuest, pressed && s.loginPressed]}
+              >
+                <Icon name="arrow-right" size={20} color={linkColor} />
+                <Text maxFontSizeMultiplier={1.2} style={s.loginLinkText}>
+                  Tiếp tục với tư cách khách
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
