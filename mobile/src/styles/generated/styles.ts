@@ -20,6 +20,7 @@ import { notifications } from './notifications';
 import { alertDetail } from './alertDetail';
 import { home } from './home';
 import { homeSheet } from './homeSheet';
+import { homeDashboard } from './homeDashboard';
 import { profile } from './profile';
 import { profile2 } from './profile2';
 import { reports } from './reports';
@@ -46,6 +47,7 @@ export const s = {
   ...alertDetail,
   ...home,
   ...homeSheet,
+  ...homeDashboard,
   ...profile,
   ...profile2,
   ...reports,
