@@ -178,12 +178,11 @@ test('the PDF states the data source and model version and never invents missing
     'yolo-v4',
     'ab12ab12ab12',
     'cả tài khoản',
-    'độ ướt lá',
     'chưa lưu dự báo',
     'Điều kiện thuận lợi cho đạo ôn',
   ])
     assert.ok(html.includes(text), text);
-  for (const text of ['pH đất', 'Lượng mưa', 'minh họa']) assert.ok(!html.includes(text), text);
+  for (const text of ['pH đất', 'Lượng mưa', 'độ ướt lá', 'minh họa']) assert.ok(!html.includes(text), text);
 });
 
 test('a plot without readings is still reportable when there are alerts or diagnoses', () => {

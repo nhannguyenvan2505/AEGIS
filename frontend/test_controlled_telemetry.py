@@ -171,7 +171,9 @@ class ControlledTelemetryTests(unittest.TestCase):
 
     def test_raw_source_cannot_enter_temporal_pipeline_or_hourly_replay(self):
         import sys
-        ai=Path(__file__).resolve().parents[2]/'AEGIS-AI/temporal_warning';sys.path.insert(0,str(ai))
+        ai=Path(__file__).resolve().parents[2]/'AEGIS-AI/temporal_warning'
+        if not ai.is_dir():self.skipTest('needs the AEGIS-AI checkout beside this repository')
+        sys.path.insert(0,str(ai))
         from fixtures import example
         from pipeline import build
         from research_bridge import compile_replay
