@@ -1,29 +1,41 @@
-# Static server inside the web-admin image. HTTPS and the /api routes are handled by the
-# caddy service in deploy/; this one only answers on the private "web" network.
 {
-	admin off
-	auto_https off
+    admin off
+    auto_https off
 }
 
 :8080 {
-	root * /srv
-	encode gzip
-	header {
-		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
-		Referrer-Policy no-referrer
-	}
-	# Built files carry a content hash in their name; index.html must always be fetched again.
-	@assets path /assets/*
-	header @assets Cache-Control "public, max-age=31536000, immutable"
-	@page not path /assets/*
-	header @page Cache-Control "no-cache"
-	# Client-side routes (/users, /devices ...) have no file: give them the app shell. A missing
-	# file under /assets stays a 404 instead of an HTML page where a script was expected.
-	@shell {
-		not path /assets/*
-		not file
-	}
-	rewrite @shell /index.html
-	file_server
+    encode gzip
+
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+    }
+
+    @backend path /api/* /health /static/*
+
+    handle @backend {
+        request_body {
+            max_size 9MB
+        }
+        reverse_proxy {$BACKEND_UPSTREAM}
+    }
+
+    handle {
+        root * /srv
+
+        @assets path /assets/*
+        header @assets Cache-Control "public, max-age=31536000, immutable"
+
+        @page not path /assets/*
+        header @page Cache-Control "no-cache"
+
+        @shell {
+            not path /assets/*
+            not file
+        }
+
+        rewrite @shell /index.html
+        file_server
+    }
 }
