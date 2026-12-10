@@ -1,0 +1,68 @@
+// Forecast list summary and the "why" card of the forecast detail.
+@use 'tokens' as *;
+
+.fcTiles {
+  flex-direction: row;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.fcTile {
+  flex: 1;
+  border-radius: 20px;
+  border-width: 1px;
+  padding: 12px;
+}
+.fcTileAlert {
+  background-color: #fff0b8;
+  border-color: #f0b800;
+}
+.fcTileSafe {
+  background-color: #d6f5df;
+  border-color: #8fd6a8;
+}
+.fcTileNone {
+  background-color: #eef1ee;
+  border-color: #d3ddd6;
+}
+.fcTileTop {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.fcTileCount {
+  font-size: 28px;
+  line-height: 35px;
+  font-weight: 800;
+}
+.fcTileLabel {
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 700;
+}
+.fcFarm {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.fcFarmName {
+  flex: 1;
+  color: #132b23;
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 800;
+}
+.fcFarmAddress {
+  color: #52645a;
+  font-size: 13px;
+  font-weight: 400;
+}
+.fcBody {
+  color: #132b23;
+  font-size: 14px;
+  line-height: 21px;
+}
+.fcOutlook {
+  margin-top: 10px;
+  margin-bottom: 0px;
+}

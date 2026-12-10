@@ -26,7 +26,8 @@ const levels: Record<Esp32DiseaseRisk['risk_level'], { label: string; look: Fiel
   critical: { label: 'Nguy cơ rất cao', look: 'danger' },
 };
 
-function DiseaseList({ token, plotId }: { token: string; plotId: string }) {
+/** Risk of each disease over the plot's recent hourly readings. */
+export function DiseaseList({ token, plotId }: { token: string; plotId: string }) {
   const { expireSession } = useAuth();
   const loader = useCallback(async () => {
     try {

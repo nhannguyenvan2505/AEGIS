@@ -109,6 +109,8 @@ type HomeStatusHeroProps = {
   /** Left out on a page that already belongs to one plot; hides the plot picker. */
   onSelectPlot?: () => void;
   onOpenForecast: () => void;
+  /** Overrides the button text when the page behind it is not the forecast. */
+  actionLabel?: string;
 };
 
 export function HomeStatusHero({
@@ -122,6 +124,7 @@ export function HomeStatusHero({
   sample,
   onSelectPlot,
   onOpenForecast,
+  actionLabel,
 }: HomeStatusHeroProps) {
   const alerting = status === 'warning' || status === 'danger';
   const symptom = alerting && disease ? diseases[disease] : undefined;
@@ -191,7 +194,7 @@ export function HomeStatusHero({
           style={({ pressed }) => [s.dashHeroButton, pressed && s.homePressed]}
         >
           <Text maxFontSizeMultiplier={1.2} style={[s.dashHeroButtonText, { color: look.accent }]}>
-            {alerting ? 'Xem cách xử lý' : 'Xem dự báo'}
+            {actionLabel ?? (alerting ? 'Xem cách xử lý' : 'Xem dự báo')}
           </Text>
           <Icon name="arrow-right" size={18} color={look.accent} />
         </Pressable>

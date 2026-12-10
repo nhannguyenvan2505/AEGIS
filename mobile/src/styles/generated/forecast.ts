@@ -19,136 +19,19 @@ export const forecast = StyleSheet.create({
     "maxWidth": 600,
     "alignSelf": "center"
   },
-  forecastHeader: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 16,
-    "marginBottom": 8
-  },
   forecastGrow: {
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
     "minWidth": 0
   },
-  forecastEyebrow: {
-    "color": "#0b7a54",
-    "fontSize": 10,
-    "lineHeight": 16,
-    "fontWeight": "700",
-    "letterSpacing": 1.5,
-    "marginBottom": 5
-  },
-  forecastPageTitle: {
-    "color": "#111827",
-    "fontSize": 21,
-    "lineHeight": 27,
-    "fontWeight": "800"
-  },
   forecastSubtitle: {
     "color": "#4b5563",
     "fontSize": 13,
     "lineHeight": 21
   },
-  forecastRefresh: {
-    "width": 44,
-    "minHeight": 44,
-    "alignItems": "center",
-    "justifyContent": "center",
-    "borderTopLeftRadius": 15,
-    "borderTopRightRadius": 15,
-    "borderBottomRightRadius": 15,
-    "borderBottomLeftRadius": 15,
-    "backgroundColor": "#ffffff",
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6"
-  },
   forecastPressed: {
     "opacity": 0.6
-  },
-  forecastFarm: {
-    "gap": 10,
-    "marginBottom": 20
-  },
-  forecastFarmName: {
-    "color": "#111827",
-    "fontSize": 14,
-    "lineHeight": 20,
-    "fontWeight": "700"
-  },
-  forecastFarmAddress: {
-    "color": "#4b5563",
-    "fontSize": 12,
-    "fontWeight": "500"
-  },
-  forecastField: {
-    "backgroundColor": "#ffffff",
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14,
-    "paddingTop": 14,
-    "paddingRight": 14,
-    "paddingBottom": 14,
-    "paddingLeft": 14,
-    "gap": 12,
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6",
-    "shadowOffset": {
-      "width": 0,
-      "height": 1
-    },
-    "shadowRadius": 2,
-    "shadowColor": "rgba(18, 51, 43, 0.05)",
-    "shadowOpacity": 1,
-    "elevation": 1
-  },
-  forecastFieldPressed: {
-    "borderTopColor": "#0b7a54",
-    "borderRightColor": "#0b7a54",
-    "borderBottomColor": "#0b7a54",
-    "borderLeftColor": "#0b7a54",
-    "backgroundColor": "#eaf6ef"
-  },
-  forecastFieldHeader: {
-    "flexDirection": "row",
-    "alignItems": "flex-start",
-    "gap": 10
-  },
-  forecastFieldName: {
-    "color": "#111827",
-    "fontSize": 15,
-    "lineHeight": 21,
-    "fontWeight": "600"
-  },
-  forecastFieldMeta: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "lineHeight": 16,
-    "fontWeight": "500"
-  },
-  forecastRisk: {
-    "maxWidth": "55%",
-    "borderTopLeftRadius": 6,
-    "borderTopRightRadius": 6,
-    "borderBottomRightRadius": 6,
-    "borderBottomLeftRadius": 6,
-    "paddingTop": 3,
-    "paddingRight": 8,
-    "paddingBottom": 3,
-    "paddingLeft": 8
   },
   forecastRiskHigh: {
     "backgroundColor": "#fffbeb"
@@ -159,67 +42,6 @@ export const forecast = StyleSheet.create({
   forecastRiskPending: {
     "backgroundColor": "#f6f7f5"
   },
-  forecastRiskText: {
-    "fontSize": 11,
-    "lineHeight": 16,
-    "fontWeight": "600"
-  },
-  forecastMetrics: {
-    "flexDirection": "row",
-    "paddingTop": 10,
-    "paddingBottom": 10,
-    "borderTopWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderBottomWidth": 1,
-    "borderBottomColor": "#e5e9e6"
-  },
-  forecastMetric: {
-    "flexGrow": 1,
-    "flexShrink": 1,
-    "flexBasis": 0,
-    "minWidth": 0,
-    "alignItems": "center",
-    "paddingLeft": 2,
-    "paddingRight": 2
-  },
-  forecastMetricLabel: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "lineHeight": 15
-  },
-  forecastMetricValue: {
-    "color": "#111827",
-    "fontSize": 14,
-    "lineHeight": 20,
-    "fontWeight": "700"
-  },
-  forecastMetricUnit: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "fontWeight": "500"
-  },
-  forecastMissingValue: {
-    "color": "#9ca3af"
-  },
-  forecastFieldFooter: {
-    "flexDirection": "row",
-    "flexWrap": "wrap",
-    "alignItems": "center",
-    "justifyContent": "space-between",
-    "gap": 8
-  },
-  forecastTimeText: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "lineHeight": 16,
-    "flexShrink": 1
-  },
-  forecastViewLink: {
-    "color": "#0b7a54",
-    "fontSize": 12,
-    "lineHeight": 18,
-    "fontWeight": "600"
-  },
   forecastFarmEmpty: {
     "color": "#4b5563",
     "fontSize": 13,
@@ -229,11 +51,6 @@ export const forecast = StyleSheet.create({
     "color": "#dc2626",
     "fontSize": 13,
     "lineHeight": 19
-  },
-  forecastDataNote: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "lineHeight": 16
   },
   forecastLoading: {
     "minHeight": 220,
@@ -306,9 +123,5 @@ export const forecast = StyleSheet.create({
     "fontSize": 14,
     "lineHeight": 20,
     "fontWeight": "600"
-  },
-  forecastMetricDivided: {
-    "borderLeftWidth": 1,
-    "borderLeftColor": "#e5e9e6"
   },
 });

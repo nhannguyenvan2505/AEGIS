@@ -38,17 +38,22 @@ export function ForecastDetailPage({
   children,
   refreshing = false,
   onRefresh,
+  title = 'Chi tiết dự báo',
+  eyebrow = 'DỰ BÁO MÙA VỤ',
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
+  title?: string;
+  eyebrow?: string;
 }) {
   return (
     <SafeAreaView style={s.forecastDetailPage}>
-      <PageBackdrop />
+      <PageBackdrop lush />
       <AppHeader
-        title="Chi tiết dự báo"
-        eyebrow="DỰ BÁO MÙA VỤ"
+        title={title}
+        eyebrow={eyebrow}
+        strongEyebrow
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/analysis'))}
         right={
           onRefresh ? (

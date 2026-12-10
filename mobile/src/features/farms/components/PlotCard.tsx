@@ -10,7 +10,7 @@ import { hectares } from './FarmUI';
 const number = (value: number) =>
   new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value);
 
-function Reading({
+export function Reading({
   icon,
   color,
   label,

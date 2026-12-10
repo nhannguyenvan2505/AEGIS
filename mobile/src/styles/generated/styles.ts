@@ -19,6 +19,7 @@ import { forecast } from './forecast';
 import { forecastDetail } from './forecastDetail';
 import { forecastDetail2 } from './forecastDetail2';
 import { forecastHero } from './forecastHero';
+import { forecastBoard } from './forecastBoard';
 import { notifications } from './notifications';
 import { alertDetail } from './alertDetail';
 import { home } from './home';
@@ -49,6 +50,7 @@ export const s = {
   ...forecastDetail,
   ...forecastDetail2,
   ...forecastHero,
+  ...forecastBoard,
   ...notifications,
   ...alertDetail,
   ...home,

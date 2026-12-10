@@ -8,7 +8,7 @@ const time = (date: Date) =>
 
 /** Live sensor state of one plot, refreshed by the same polling as the home screen. */
 export function usePlotLive(plotId: string) {
-  const { liveIot, refresh } = usePlotIot(plotId);
+  const { liveIot, refresh, forecast } = usePlotIot(plotId);
   // A 'global' reading comes from a device that is not attached to this plot.
   const live = liveIot && liveIot.bindingScope !== 'global' ? liveIot : null;
   const reading = live?.history[0] ?? null;
@@ -29,7 +29,18 @@ export function usePlotLive(plotId: string) {
     : `${online ? 'Trực tuyến' : 'Ngoại tuyến'} · ${time(measured)}`;
   // pH đất và lượng mưa: số mô phỏng, cùng nguồn với trang chủ (xem simulatedSensors.ts).
   const simulated = reading ? simulatedSensors.get(plotId, reading.observed_at) : null;
-  return { live, reading, status, online, connection, measuredAt, simulated, refresh };
+  return {
+    live,
+    reading,
+    status,
+    online,
+    connection,
+    measuredAt,
+    simulated,
+    refresh,
+    /** Plain-language explanation of the latest reading. */
+    forecast: live ? forecast : undefined,
+  };
 }
 
 export type PlotLive = ReturnType<typeof usePlotLive>;
