@@ -10,6 +10,7 @@ import { DateFilterSheet } from '../forecast-notifications/DateFilterSheet';
 import { dayLabel, dayRange } from '../forecast-notifications/dateFilter';
 import { ScanButton, ScanEmpty, ScanNotice, ScanPage } from './components/ScanUI';
 import { analysisImageSource, scanColors, scanDate } from './scanHelpers';
+import { useAuthenticatedImage } from './useAuthenticatedImage';
 import { s } from '../../styles/generated/styles';
 
 export function HistoryScreen() {
@@ -27,23 +28,30 @@ export function ScanThumbnail({
   token: string;
   large?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  const source = analysisImageSource(id, token);
+  const rawSource = analysisImageSource(id, token);
+  const { source, loading, failed } = useAuthenticatedImage(rawSource);
+  const [failedUri, setFailedUri] = useState<string>();
+  const resolvedUri = source?.uri;
+  const renderFailed = !!resolvedUri && failedUri === resolvedUri;
   return (
     <View style={large ? s.scanStoredImageBox : s.scanThumbnail}>
-      {source && !failed ? (
+      {!rawSource || failed || renderFailed ? (
+        <View style={s.scanImageFallback}>
+          <Icon name="image" size={large ? 32 : 23} color={scanColors.muted} />
+          {large && <Text style={s.scanSmall}>Chưa tải được ảnh gốc</Text>}
+        </View>
+      ) : loading || !source ? (
+        <View style={s.scanImageFallback}>
+          <ActivityIndicator size="small" color={scanColors.green} />
+        </View>
+      ) : (
         <Image
           source={source}
           style={large ? s.scanStoredImage : s.scanThumbnailImage}
           accessibilityLabel={large ? 'Ảnh gốc của lần quét đã lưu' : 'Ảnh của lần quét'}
           resizeMode={large ? 'contain' : 'cover'}
-          onError={() => setFailed(true)}
+          onError={() => setFailedUri(resolvedUri)}
         />
-      ) : (
-        <View style={s.scanImageFallback}>
-          <Icon name="image" size={large ? 32 : 23} color={scanColors.muted} />
-          {large && <Text style={s.scanSmall}>Chưa tải được ảnh gốc</Text>}
-        </View>
       )}
     </View>
   );
