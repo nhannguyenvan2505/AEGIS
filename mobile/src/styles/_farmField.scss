@@ -211,3 +211,97 @@ $flTint: #dcf3e3;
   line-height: 21px;
   font-weight: 700;
 }
+
+// Narrow screens or large system fonts: same blocks, less height.
+.flHeroCompact {
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+.flHeroBodyCompact {
+  padding: 10px 12px 12px 12px;
+}
+.flHeroTopCompact {
+  margin-bottom: 4px;
+}
+.flHeroButtonCompact {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+}
+.flHeroNameCompact {
+  font-size: 20px;
+  line-height: 26px;
+  margin-bottom: 2px;
+}
+.flHeroTextCompact {
+  font-size: 12px;
+  line-height: 17px;
+}
+.flHeroStatsCompact {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.flHeroStatValueCompact {
+  font-size: 16px;
+  line-height: 21px;
+}
+.flPlotCompact {
+  border-radius: 18px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.flPlotHeadingCompact {
+  gap: 8px;
+}
+.flTileCompact {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.flPlotNameCompact {
+  font-size: 15px;
+  line-height: 20px;
+}
+.flEditCompact {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+}
+.flStatusCompact {
+  padding: 6px 10px;
+  margin-top: 8px;
+}
+.flStatusTextCompact {
+  font-size: 13px;
+  line-height: 18px;
+}
+.flReadingsCompact {
+  gap: 6px;
+  margin-top: 6px;
+}
+.flReadingCompact {
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+.flReadingValueCompact {
+  font-size: 15px;
+  line-height: 20px;
+}
+.flOpenCompact {
+  min-height: 40px;
+  margin-top: 8px;
+}
+// Reading tiles carry the colour of their sensor, as on the home screen.
+.flReadingTemperature {
+  background-color: #fff0e3;
+}
+.flReadingHumidity {
+  background-color: #e3f2ff;
+}
+.flReadingSoil {
+  background-color: #e4f7e6;
+}
+.flReadingRain {
+  background-color: #eee9ff;
+}

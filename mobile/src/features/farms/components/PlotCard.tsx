@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
 import { simulatedSensors } from '../../dashboard/simulatedSensors';
 import { fieldLooks, fieldStatus } from '../fieldStatus';
@@ -21,14 +22,28 @@ export function Reading({
   label: string;
   value: string;
 }) {
+  const compact = useCompactLayout();
+  const tone = {
+    thermometer: s.flReadingTemperature,
+    droplet: s.flReadingHumidity,
+    activity: s.flReadingSoil,
+    'cloud-rain': s.flReadingRain,
+  }[icon as string];
   return (
-    <View style={s.flReading} accessible accessibilityLabel={`${label} ${value}`}>
-      <Icon name={icon} size={20} color={color} />
-      <View>
-        <Text maxFontSizeMultiplier={1.2} style={s.flReadingValue}>
+    <View
+      style={[s.flReading, compact && s.flReadingCompact, tone]}
+      accessible
+      accessibilityLabel={`${label} ${value}`}
+    >
+      <Icon name={icon} size={compact ? 16 : 20} color={color} />
+      <View style={s.farmGrow}>
+        <Text
+          maxFontSizeMultiplier={compact ? 1 : 1.2}
+          style={[s.flReadingValue, compact && s.flReadingValueCompact]}
+        >
           {value}
         </Text>
-        <Text maxFontSizeMultiplier={1.2} style={s.flReadingLabel}>
+        <Text maxFontSizeMultiplier={compact ? 1 : 1.2} style={s.flReadingLabel}>
           {label}
         </Text>
       </View>
@@ -46,6 +61,7 @@ export function PlotCard({
   item: FieldItem;
   loadedAt: number;
 }) {
+  const compact = useCompactLayout();
   const { plot, season, reading } = item;
   const status = fieldStatus(reading, loadedAt);
   const inactive = plot.status === 'inactive';
@@ -69,17 +85,18 @@ export function PlotCard({
     <View
       style={[
         s.flPlot,
+        compact && s.flPlotCompact,
         level === 'safe' && s.flPlotSafe,
         level === 'warning' && s.flPlotWarning,
         level === 'danger' && s.flPlotDanger,
       ]}
     >
-      <View style={s.flPlotHeading}>
-        <View style={s.flTile}>
-          <Icon name="layers" size={22} color="#0a7544" />
+      <View style={[s.flPlotHeading, compact && s.flPlotHeadingCompact]}>
+        <View style={[s.flTile, compact && s.flTileCompact]}>
+          <Icon name="layers" size={compact ? 18 : 22} color="#0a7544" />
         </View>
         <View style={s.farmGrow}>
-          <Text style={s.flPlotName}>{plot.name}</Text>
+          <Text style={[s.flPlotName, compact && s.flPlotNameCompact]}>{plot.name}</Text>
           <Text style={s.flRowText}>
             {plot.area_ha === null ? 'Chưa nhập diện tích' : hectares(plot.area_ha)}
           </Text>
@@ -88,15 +105,24 @@ export function PlotCard({
           accessibilityRole="button"
           accessibilityLabel={`Sửa ruộng ${plot.name}`}
           onPress={() => router.push(`/farms/${farmId}/plots/${plot.id}/edit`)}
-          style={({ pressed }) => [s.flEdit, pressed && s.farmPressed]}
+          style={({ pressed }) => [
+            s.flEdit,
+            compact && s.flEditCompact,
+            pressed && s.farmPressed,
+          ]}
         >
           <Icon name="edit-2" size={17} color="#0a7544" />
         </Pressable>
       </View>
 
-      <View style={[s.flStatus, { backgroundColor: look.background }]}>
-        <Icon name={look.icon} size={18} color={look.color} />
-        <Text maxFontSizeMultiplier={1.2} style={[s.flStatusText, { color: look.color }]}>
+      <View
+        style={[s.flStatus, compact && s.flStatusCompact, { backgroundColor: look.background }]}
+      >
+        <Icon name={look.icon} size={compact ? 16 : 18} color={look.color} />
+        <Text
+          maxFontSizeMultiplier={compact ? 1.1 : 1.2}
+          style={[s.flStatusText, compact && s.flStatusTextCompact, { color: look.color }]}
+        >
           {label}
         </Text>
       </View>
@@ -110,7 +136,7 @@ export function PlotCard({
 
       {reading && simulated ? (
         <>
-          <View style={s.flReadings}>
+          <View style={[s.flReadings, compact && s.flReadingsCompact]}>
             <Reading
               icon="thermometer"
               color="#d2570c"
@@ -124,7 +150,7 @@ export function PlotCard({
               value={`${number(reading.humidity)}%`}
             />
           </View>
-          <View style={s.flReadings}>
+          <View style={[s.flReadings, compact && s.flReadingsCompact]}>
             <Reading
               icon="activity"
               color="#1f9d47"
@@ -154,7 +180,11 @@ export function PlotCard({
         accessibilityRole="button"
         accessibilityLabel={`Mở ruộng ${plot.name}`}
         onPress={open}
-        style={({ pressed }) => [s.flOpen, pressed && s.farmPressed]}
+        style={({ pressed }) => [
+          s.flOpen,
+          compact && s.flOpenCompact,
+          pressed && s.farmPressed,
+        ]}
       >
         <Text maxFontSizeMultiplier={1.2} style={s.flOpenText}>
           Xem chi tiết ruộng

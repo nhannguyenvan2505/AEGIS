@@ -275,4 +275,125 @@ export const farmField = StyleSheet.create({
     "lineHeight": 21,
     "fontWeight": "700"
   },
+  flHeroCompact: {
+    "borderTopLeftRadius": 20,
+    "borderTopRightRadius": 20,
+    "borderBottomRightRadius": 20,
+    "borderBottomLeftRadius": 20,
+    "marginBottom": 12
+  },
+  flHeroBodyCompact: {
+    "paddingTop": 10,
+    "paddingRight": 12,
+    "paddingBottom": 12,
+    "paddingLeft": 12
+  },
+  flHeroTopCompact: {
+    "marginBottom": 4
+  },
+  flHeroButtonCompact: {
+    "width": 34,
+    "height": 34,
+    "borderTopLeftRadius": 17,
+    "borderTopRightRadius": 17,
+    "borderBottomRightRadius": 17,
+    "borderBottomLeftRadius": 17
+  },
+  flHeroNameCompact: {
+    "fontSize": 20,
+    "lineHeight": 26,
+    "marginBottom": 2
+  },
+  flHeroTextCompact: {
+    "fontSize": 12,
+    "lineHeight": 17
+  },
+  flHeroStatsCompact: {
+    "paddingTop": 7,
+    "paddingBottom": 7
+  },
+  flHeroStatValueCompact: {
+    "fontSize": 16,
+    "lineHeight": 21
+  },
+  flPlotCompact: {
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
+    "paddingTop": 12,
+    "paddingRight": 12,
+    "paddingBottom": 12,
+    "paddingLeft": 12,
+    "marginBottom": 10
+  },
+  flPlotHeadingCompact: {
+    "gap": 8
+  },
+  flTileCompact: {
+    "width": 36,
+    "height": 36,
+    "borderTopLeftRadius": 11,
+    "borderTopRightRadius": 11,
+    "borderBottomRightRadius": 11,
+    "borderBottomLeftRadius": 11
+  },
+  flPlotNameCompact: {
+    "fontSize": 15,
+    "lineHeight": 20
+  },
+  flEditCompact: {
+    "width": 36,
+    "height": 36,
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18
+  },
+  flStatusCompact: {
+    "paddingTop": 6,
+    "paddingRight": 10,
+    "paddingBottom": 6,
+    "paddingLeft": 10,
+    "marginTop": 8
+  },
+  flStatusTextCompact: {
+    "fontSize": 13,
+    "lineHeight": 18
+  },
+  flReadingsCompact: {
+    "gap": 6,
+    "marginTop": 6
+  },
+  flReadingCompact: {
+    "gap": 6,
+    "paddingTop": 3,
+    "paddingRight": 8,
+    "paddingBottom": 3,
+    "paddingLeft": 8,
+    "borderTopLeftRadius": 10,
+    "borderTopRightRadius": 10,
+    "borderBottomRightRadius": 10,
+    "borderBottomLeftRadius": 10
+  },
+  flReadingValueCompact: {
+    "fontSize": 15,
+    "lineHeight": 20
+  },
+  flOpenCompact: {
+    "minHeight": 40,
+    "marginTop": 8
+  },
+  flReadingTemperature: {
+    "backgroundColor": "#fff0e3"
+  },
+  flReadingHumidity: {
+    "backgroundColor": "#e3f2ff"
+  },
+  flReadingSoil: {
+    "backgroundColor": "#e4f7e6"
+  },
+  flReadingRain: {
+    "backgroundColor": "#eee9ff"
+  },
 });
