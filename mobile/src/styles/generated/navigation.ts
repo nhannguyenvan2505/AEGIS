@@ -31,6 +31,24 @@ export const navigation = StyleSheet.create({
     "fontWeight": "800",
     "letterSpacing": 1.4
   },
+  appHeaderEyebrowStrong: {
+    "alignSelf": "flex-start",
+    "overflow": "hidden",
+    "borderTopLeftRadius": 11,
+    "borderTopRightRadius": 11,
+    "borderBottomRightRadius": 11,
+    "borderBottomLeftRadius": 11,
+    "backgroundColor": "#05532f",
+    "color": "#ffffff",
+    "fontSize": 11,
+    "lineHeight": 16,
+    "letterSpacing": 1,
+    "paddingTop": 3,
+    "paddingRight": 10,
+    "paddingBottom": 3,
+    "paddingLeft": 10,
+    "marginBottom": 3
+  },
   appHeaderTitle: {
     "color": "#111827",
     "fontSize": 20,

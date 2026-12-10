@@ -26,6 +26,18 @@
   font-weight: 800;
   letter-spacing: 1.4px;
 }
+.appHeaderEyebrowStrong {
+  align-self: flex-start;
+  overflow: hidden;
+  border-radius: 11px;
+  background-color: #05532f;
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 1px;
+  padding: 3px 10px;
+  margin-bottom: 3px;
+}
 .appHeaderTitle {
   color: $ink;
   font-size: 20px;

@@ -475,3 +475,45 @@
 - Theo yêu cầu họp mentor 06/12: thêm lại hai ô pH đất và lượng mưa, giá trị ngẫu nhiên trong khoảng hợp lý (pH 5.5–7.0, mưa 0–15 mm), trôi nhẹ mỗi khi có số đo ESP32 mới. Ghi rõ nhãn "Mô phỏng" trên ô và "(mô phỏng)" ở bảng số đo.
 - Không gửi lên API, không đưa vào dự báo. ESP32 vẫn chỉ đo nhiệt độ và độ ẩm.
 - File: `dashboard/simulatedSensors.ts`, `DashboardScreen.tsx`, `HomeUI.tsx` (prop `simulated`), test `scripts/simulated-sensors.test.mjs`.
+
+## 2026-12-10 08:02 — Giao diện mới trang Nông trại (phần 1/3)
+
+- Công việc: nông trại đang mở hiện thẻ xanh kèm danh sách ruộng (mùa vụ và tình trạng lấy từ số đo ESP32 thật), nông trại khác thu gọn; nút "Thêm mới" mở bảng chọn Nông trại / Ruộng / Mùa vụ. Trang chi tiết nông trại dùng chung thẻ. Nhánh `nvn/giao-dien-nong-trai`.
+- Các file đã chỉnh sửa: `src/features/farms/{FarmOverviewScreens.tsx,FarmScreens.tsx,fieldStatus.ts,useFarmPlots.ts}`, `src/features/farms/components/{FieldCards,AddSheet,FarmUI,FarmFloatingAction}.tsx`, `src/app/farms/index.tsx`, `src/app/farms/[farmId]/index.tsx`, `src/styles/{_farmList,_farm,_farmControls,app}.scss`, `progress.md`.
+- Kết quả kiểm tra: `npm run check` đạt; `eslint` thư mục farms đạt; đã xem danh sách, bảng "Thêm mới" và trạng thái thu gọn trên LDPlayer.
+- # Vấn đề còn tồn tại: trang chi tiết ruộng (phần 2) và các form thêm/sửa (phần 3) chưa đổi giao diện.
+
+## 2026-12-10 — Chỉnh trang Nông trại theo góp ý
+
+- Công việc: nhãn "QUẢN LÝ ĐỒNG RUỘNG" thành nền xanh đậm chữ trắng; ảnh nền các trang nông trại đổi sang ruộng lúa xanh; khi thu gọn hết nông trại hiện thêm Tổng quan (số thật), 3 lối tắt và thẻ mẹo thăm đồng.
+- Các file đã chỉnh sửa: `src/components/{AppHeader,PageBackdrop}.tsx`, `src/features/farms/FarmOverviewScreens.tsx`, `src/features/farms/components/{FarmExtras,FarmUI}.tsx`, `src/styles/{_navigation,_farmList}.scss`, `assets/images/farm/`, `progress.md`.
+- Kết quả kiểm tra: `npm run check` đạt; đã xem trạng thái thu gọn trên LDPlayer.
+- # Vấn đề còn tồn tại: chưa làm phần 2 và 3.
+
+## 2026-12-10 — Chỉnh trang Nông trại (đợt 2)
+
+- Công việc: ảnh nền đậm màu hơn; khi thu gọn, nút "Thêm mới" nằm trong trang, thẻ mẹo thăm đồng (ảnh mới) đặt dưới nút; 3 lối tắt đổi thành Thông báo, Chăm sóc, Lịch sử quét.
+- Các file đã chỉnh sửa: `src/components/PageBackdrop.tsx`, `src/features/farms/FarmOverviewScreens.tsx`, `src/features/farms/components/FarmExtras.tsx`, `src/styles/_farmList.scss`, `assets/images/farm/`, `progress.md`.
+- Kết quả kiểm tra: `npm run check` đạt; đã xem trên LDPlayer.
+- # Vấn đề còn tồn tại: chưa làm phần 2 và 3.
+
+## 2026-12-10 — Thẻ mẹo thăm đồng
+
+- Công việc: đổi ảnh sang lúa buổi sáng đọng sương, viết mô tả dài hơn.
+- Các file đã chỉnh sửa: `src/features/farms/components/FarmExtras.tsx`, `src/styles/_farmList.scss`, `assets/images/farm/`, `progress.md`.
+- Kết quả kiểm tra: `npm run check` và `eslint` đạt; đã xem trên LDPlayer.
+- # Vấn đề còn tồn tại: ảnh chụp ở Philippines (chưa có ảnh Việt Nam phù hợp giấy phép).
+
+## 2026-12-10 — Làm lại phần bên trong nông trại
+
+- Công việc: thẻ nông trại có ảnh nền và 3 số tổng (ruộng, diện tích, đang trồng); mọi ruộng cùng một kiểu thẻ, hiện tình trạng, mùa vụ, nhiệt độ, độ ẩm và thời điểm đo; nút "Thêm mới" nằm cuối danh sách, không đè lên thẻ.
+- Các file đã chỉnh sửa: `src/features/farms/FarmOverviewScreens.tsx`, `src/features/farms/components/{FieldCards,PlotCard,AddButton,FarmExtras}.tsx`, `src/styles/{_farmField,_farmList,app}.scss`, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` và `eslint` đạt; đã xem trên LDPlayer.
+- # Vấn đề còn tồn tại: trang chi tiết ruộng và các form thêm/sửa chưa đổi giao diện.
+
+## 2026-12-10 — Thêm pH đất và lượng mưa vào thẻ ruộng
+
+- Công việc: thẻ ruộng có số đo hiện thêm pH đất và lượng mưa (số mô phỏng, cùng nguồn với trang chủ, không gắn nhãn theo quyết định của nhóm).
+- Các file đã chỉnh sửa: `src/features/farms/components/PlotCard.tsx`, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` và `eslint` đạt; đã xem trên LDPlayer.
+- # Vấn đề còn tồn tại: ruộng chưa có số đo ESP32 thì không hiện bốn chỉ số.

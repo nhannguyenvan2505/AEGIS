@@ -1,0 +1,222 @@
+// Farm list: opened farm card, plot cards and the "Thêm mới" sheet.
+@use 'tokens' as *;
+
+$flGreen: #0a7544;
+$flDeep: #05532f;
+$flInk: #132b23;
+$flMuted: #52645a;
+$flTint: #dcf3e3;
+
+.flSample {
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background-color: $flTint;
+  margin-bottom: 10px;
+}
+.flSampleText {
+  color: $flDeep;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 700;
+}
+.flSearch {
+  min-height: 52px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  border-radius: 26px;
+  border-width: 1px;
+  border-color: #cfe6d6;
+  background-color: $card;
+  padding-left: 18px;
+  padding-right: 8px;
+  margin-bottom: 14px;
+}
+
+.flSectionTitle {
+  color: $flInk;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+// Compact row: collapsed farm, secondary plot, sheet option.
+.flRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  border-radius: 22px;
+  background-color: $card;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: $shadowSoft;
+}
+.flTile {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background-color: $flTint;
+  align-items: center;
+  justify-content: center;
+}
+.flRowTitle {
+  color: $flInk;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.flRowText {
+  color: $flMuted;
+  font-size: 13px;
+  line-height: 19px;
+  margin-top: 2px;
+}
+
+.flEdit {
+  width: 42px;
+  height: 42px;
+  border-radius: 21px;
+  background-color: $flTint;
+  align-items: center;
+  justify-content: center;
+}
+
+// Shown while every farm is collapsed.
+.flTotals {
+  flex-direction: row;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.flTotal {
+  flex: 1;
+  border-radius: 20px;
+  background-color: $flTint;
+  border-width: 1px;
+  border-color: #bfe3ca;
+  padding: 12px;
+}
+.flTotalValue {
+  color: $flDeep;
+  font-size: 20px;
+  line-height: 27px;
+  font-weight: 800;
+}
+.flTotalLabel {
+  color: #3d6150;
+  font-size: 12px;
+  line-height: 17px;
+}
+.flShortcuts {
+  flex-direction: row;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.flShortcut {
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  border-radius: 20px;
+  background-color: $card;
+  padding-top: 14px;
+  padding-bottom: 12px;
+  box-shadow: $shadowSoft;
+}
+.flShortcutIcon {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  align-items: center;
+  justify-content: center;
+}
+.flShortcutText {
+  color: $flInk;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 700;
+}
+.flInlineAdd {
+  margin-top: 2px;
+  margin-bottom: 16px;
+}
+.flTip {
+  overflow: hidden;
+  border-radius: 22px;
+  background-color: $card;
+  box-shadow: $shadowSoft;
+}
+.flTipImage {
+  width: 100%;
+  height: 230px;
+}
+.flTipBody {
+  padding: 14px;
+}
+.flTipHeading {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.flTipTitle {
+  color: $flGreen;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 800;
+}
+.flTipText {
+  color: $flMuted;
+  font-size: 13px;
+  line-height: 20px;
+  margin-top: 6px;
+}
+
+// "Thêm mới" bottom sheet.
+.flSheetRoot {
+  flex: 1;
+  justify-content: flex-end;
+}
+.flSheetShade {
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
+  background-color: rgba(12, 32, 24, 0.5);
+}
+.flSheet {
+  max-height: 80%;
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  background-color: $bg;
+  padding-top: 10px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.flSheetHandle {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: #b6c5bc;
+}
+.flSheetHeading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+.flSheetTitle {
+  color: $flInk;
+  font-size: 22px;
+  line-height: 29px;
+  font-weight: 800;
+}
+.flSheetList {
+  flex-grow: 0;
+}

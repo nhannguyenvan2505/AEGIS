@@ -64,10 +64,11 @@ export function FarmPage({
   }, []);
   return (
     <SafeAreaView style={s.farmPage}>
-      <PageBackdrop />
+      <PageBackdrop lush />
       <AppHeader
         title={title}
-        eyebrow={root ? 'NÔNG TRẠI' : undefined}
+        eyebrow={root ? 'QUẢN LÝ ĐỒNG RUỘNG' : undefined}
+        strongEyebrow
         avatar={root}
         right={headerRight}
         onBack={
@@ -312,21 +313,6 @@ export function CardAction({
     >
       <Icon name={icon} size={14} color={danger ? '#dc2626' : farmColors.teal} />
       <Text style={[s.farmCardActionText, danger && s.farmCardActionTextDanger]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-/** Compact pencil button pinned to the top-right corner of a card. */
-export function EditButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      onPress={onPress}
-      style={({ pressed }) => [s.farmEditButton, pressed && s.farmPressed]}
-    >
-      <Icon name="edit-2" size={16} color={farmColors.teal} />
     </Pressable>
   );
 }

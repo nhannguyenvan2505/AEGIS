@@ -20,7 +20,7 @@ export function FarmFloatingAction({
   return (
     <View
       pointerEvents="box-none"
-      style={[s.farmFabWrap, { bottom: tabBar.height + bottom + 14 }]}
+      style={[s.farmFabWrap, { bottom: tabBar.height + bottom + tabBar.scanLift + 4 }]}
     >
       <View pointerEvents="box-none" style={s.farmFabInner}>
         <Pressable

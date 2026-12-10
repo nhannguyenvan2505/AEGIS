@@ -53,19 +53,6 @@
   line-height: 22px;
   margin-bottom: 2px;
 }
-.farmSearch {
-  min-height: $controlHeight;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  border-width: 1px;
-  border-color: $border;
-  border-radius: $radiusControl;
-  background-color: $card;
-  padding-left: 12px;
-  padding-right: 6px;
-  margin-bottom: 12px;
-}
 .farmSearchInput {
   flex: 1;
   min-width: 0px;
@@ -92,14 +79,6 @@
   border-color: $divider;
   padding: 14px;
   margin-bottom: 12px;
-}
-.farmListCard {
-  border-width: 1px;
-  border-color: $divider;
-  padding: 14px;
-}
-.farmSelectedCard {
-  border-color: $accent;
 }
 .farmCardHeading {
   flex-direction: row;
@@ -128,25 +107,12 @@
   font-size: 12px;
   line-height: 18px;
 }
-.farmCardStats {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-}
 .farmStatsText {
   color: $ink;
   font-size: 13px;
   line-height: 19px;
   font-weight: 600;
   flex-shrink: 1;
-}
-.farmSelectionText {
-  color: $accent;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
 }
 .farmCardFooter {
   flex-direction: row;
@@ -240,12 +206,6 @@
   line-height: 22px;
   font-weight: 700;
 }
-.farmInfoRow {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
 .farmSummaryBar {
   flex-direction: row;
   align-items: center;
@@ -269,10 +229,6 @@
   font-weight: 700;
   margin-top: 4px;
   margin-bottom: 10px;
-}
-.farmPlotCard {
-  border-width: 1px;
-  border-color: $divider;
 }
 .farmActions {
   flex-direction: row;
@@ -442,15 +398,4 @@
 }
 .farmSelectOptionSelected {
   background-color: $primaryTint;
-}
-.farmEditButton {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background-color: $primaryTint;
-  align-items: center;
-  justify-content: center;
 }

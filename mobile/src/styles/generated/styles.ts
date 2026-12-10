@@ -9,6 +9,8 @@ import { authPassword } from './authPassword';
 import { farm } from './farm';
 import { farm2 } from './farm2';
 import { farmControls } from './farmControls';
+import { farmList } from './farmList';
+import { farmField } from './farmField';
 import { scan } from './scan';
 import { scanHistory } from './scanHistory';
 import { scanLens } from './scanLens';
@@ -37,6 +39,8 @@ export const s = {
   ...farm,
   ...farm2,
   ...farmControls,
+  ...farmList,
+  ...farmField,
   ...scan,
   ...scanHistory,
   ...scanLens,

@@ -60,28 +60,6 @@ export const farm = StyleSheet.create({
     "lineHeight": 22,
     "marginBottom": 2
   },
-  farmSearch: {
-    "minHeight": 48,
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 10,
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6",
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12,
-    "backgroundColor": "#ffffff",
-    "paddingLeft": 12,
-    "paddingRight": 6,
-    "marginBottom": 12
-  },
   farmSearchInput: {
     "flexGrow": 1,
     "flexShrink": 1,
@@ -123,26 +101,6 @@ export const farm = StyleSheet.create({
     "paddingLeft": 14,
     "marginBottom": 12
   },
-  farmListCard: {
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6",
-    "paddingTop": 14,
-    "paddingRight": 14,
-    "paddingBottom": 14,
-    "paddingLeft": 14
-  },
-  farmSelectedCard: {
-    "borderTopColor": "#0b7a54",
-    "borderRightColor": "#0b7a54",
-    "borderBottomColor": "#0b7a54",
-    "borderLeftColor": "#0b7a54"
-  },
   farmCardHeading: {
     "flexDirection": "row",
     "alignItems": "center",
@@ -172,25 +130,12 @@ export const farm = StyleSheet.create({
     "fontSize": 12,
     "lineHeight": 18
   },
-  farmCardStats: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "justifyContent": "space-between",
-    "gap": 8,
-    "marginTop": 10
-  },
   farmStatsText: {
     "color": "#111827",
     "fontSize": 13,
     "lineHeight": 19,
     "fontWeight": "600",
     "flexShrink": 1
-  },
-  farmSelectionText: {
-    "color": "#0b7a54",
-    "fontSize": 11,
-    "lineHeight": 16,
-    "fontWeight": "600"
   },
   farmCardFooter: {
     "flexDirection": "row",
@@ -293,12 +238,6 @@ export const farm = StyleSheet.create({
     "lineHeight": 22,
     "fontWeight": "700"
   },
-  farmInfoRow: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 8,
-    "marginTop": 10
-  },
   farmSummaryBar: {
     "flexDirection": "row",
     "alignItems": "center",
@@ -328,16 +267,6 @@ export const farm = StyleSheet.create({
     "fontWeight": "700",
     "marginTop": 4,
     "marginBottom": 10
-  },
-  farmPlotCard: {
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6"
   },
   farmActions: {
     "flexDirection": "row",
@@ -466,5 +395,83 @@ export const farm = StyleSheet.create({
     "borderRightColor": "#e5e9e6",
     "borderBottomColor": "#e5e9e6",
     "borderLeftColor": "#e5e9e6"
+  },
+  farmCardAction: {
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": 6,
+    "height": 32,
+    "paddingLeft": 12,
+    "paddingRight": 12,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "borderTopLeftRadius": 16,
+    "borderTopRightRadius": 16,
+    "borderBottomRightRadius": 16,
+    "borderBottomLeftRadius": 16,
+    "backgroundColor": "#ffffff"
+  },
+  farmCardActionDanger: {
+    "borderTopColor": "#fecaca",
+    "borderRightColor": "#fecaca",
+    "borderBottomColor": "#fecaca",
+    "borderLeftColor": "#fecaca"
+  },
+  farmCardActionText: {
+    "color": "#0b7a54",
+    "fontSize": 12,
+    "lineHeight": 16,
+    "fontWeight": "600"
+  },
+  farmCardActionTextDanger: {
+    "color": "#dc2626"
+  },
+  farmButtonRow: {
+    "flexDirection": "row",
+    "gap": 10
+  },
+  farmSelect: {
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": 8,
+    "minHeight": 48,
+    "paddingTop": 10,
+    "paddingRight": 10,
+    "paddingBottom": 10,
+    "paddingLeft": 10,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "borderTopLeftRadius": 12,
+    "borderTopRightRadius": 12,
+    "borderBottomRightRadius": 12,
+    "borderBottomLeftRadius": 12,
+    "backgroundColor": "#f6f7f5"
+  },
+  farmSelectText: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 0,
+    "color": "#111827",
+    "fontSize": 14,
+    "lineHeight": 20
+  },
+  farmSelectPlaceholder: {
+    "color": "#4b5563"
+  },
+  farmSelectTextSelected: {
+    "color": "#0b7a54",
+    "fontWeight": "600"
   },
 });

@@ -1,1 +1,1 @@
-export { FarmDetailScreen as default } from '../../../features/farms/FarmScreens';
+export { FarmDetailScreen as default } from '../../../features/farms/FarmOverviewScreens';

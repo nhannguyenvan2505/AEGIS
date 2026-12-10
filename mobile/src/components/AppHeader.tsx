@@ -54,9 +54,12 @@ export function AppHeader({
   avatar = false,
   right,
   leading,
+  strongEyebrow = false,
 }: {
   title: string;
   eyebrow?: string;
+  /** Shows the eyebrow as a solid green label that stands out over a photo. */
+  strongEyebrow?: boolean;
   subtitle?: string;
   backTo?: Href;
   onBack?: () => void;
@@ -83,7 +86,11 @@ export function AppHeader({
         {leading}
         <View style={s.appHeaderTitleBox}>
           {!!eyebrow && (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1} style={s.appHeaderEyebrow}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1}
+              style={[s.appHeaderEyebrow, strongEyebrow && s.appHeaderEyebrowStrong]}
+            >
               {eyebrow}
             </Text>
           )}
