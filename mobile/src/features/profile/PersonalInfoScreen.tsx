@@ -33,16 +33,16 @@ export function PersonalInfoScreen() {
               <ProfileButton title="Thử tải lại" outline onPress={reload} />
             </>
           )}
-          <ProfileCard>
-            <View style={s.profilePersonalHero}>
+          <View style={s.pfIdentity}>
+            <View style={s.pfAvatarRing}>
               <ProfileAvatar profile={profile} large />
-              <Text style={s.profilePersonalName}>{profileName(profile)}</Text>
-              <Text style={s.profileMuted}>Thông tin để AEGIS đồng hành cùng bạn.</Text>
             </View>
-            <ProfileFacts profile={profile} />
-          </ProfileCard>
+            <Text style={s.pfIdentityName}>{profileName(profile)}</Text>
+            <Text style={s.pfIdentityText}>Thành viên AEGIS</Text>
+          </View>
+          <ProfileFacts profile={profile} />
           <ProfileButton
-            title="Sửa hồ sơ"
+            title="Chỉnh sửa hồ sơ"
             icon="edit-2"
             testID="profile-edit"
             disabled={!!error}
