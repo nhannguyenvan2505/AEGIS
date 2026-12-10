@@ -119,39 +119,6 @@ export const profileHome = StyleSheet.create({
     "fontSize": fitText(12),
     "lineHeight": fitText(17)
   },
-  pfIdentity: {
-    "alignItems": "center",
-    "gap": fitSpace(6),
-    "borderTopLeftRadius": 26,
-    "borderTopRightRadius": 26,
-    "borderBottomRightRadius": 26,
-    "borderBottomLeftRadius": 26,
-    "backgroundColor": "#dcf3e3",
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#bfe3ca",
-    "borderRightColor": "#bfe3ca",
-    "borderBottomColor": "#bfe3ca",
-    "borderLeftColor": "#bfe3ca",
-    "paddingTop": fitSpace(20),
-    "paddingRight": fitSpace(16),
-    "paddingBottom": fitSpace(20),
-    "paddingLeft": fitSpace(16)
-  },
-  pfIdentityName: {
-    "color": "#132b23",
-    "fontSize": fitText(22),
-    "lineHeight": fitText(29),
-    "fontWeight": "800",
-    "textAlign": "center"
-  },
-  pfIdentityText: {
-    "color": "#3d6150",
-    "fontSize": fitText(13),
-    "lineHeight": fitText(19)
-  },
   pfNote: {
     "flexDirection": "row",
     "alignItems": "center",
