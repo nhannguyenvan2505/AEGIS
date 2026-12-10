@@ -119,7 +119,8 @@ class StoredHourlyForecastTests(unittest.TestCase):
     def test_auth_season_source_and_issue_boundaries(self):
         self.assertEqual(self.client.post(self.url, json=self.command).status_code, 401)
         self.assertEqual(self.client.post(self.url, json=self.command, headers=self.fixture.headers[1]).status_code, 404)
-        second = self.fixture.post('/api/farm/plots/'+self.fixture.plot['id']+'/seasons',
+        spare = self.fixture.post('/api/farm/plots', dict(name='Second plot')).json['item']
+        second = self.fixture.post('/api/farm/plots/'+spare['id']+'/seasons',
                                    dict(name='Other season', start_date='2026-10-01')).json['item']
         self.assertEqual(self.client.post('/api/farm/seasons/'+second['id']+'/forecasts', json=self.command, headers=self.headers).status_code, 404)
         for amendment in (dict(issued_at='bad'), dict(hourly_source_id=42), dict(hourly_source_id='bad'),

@@ -5,3 +5,6 @@
 forecast_demo/bundle/*.json text eol=crlf
 forecast_demo/weather_bundle/*.json text eol=crlf
 forecast_demo/runtime/*.py text eol=lf
+
+# The T17 experiment plan is pinned by SHA-256 too (tools/t17_cohort.py).
+docs/forecast_data/EXPERIMENT_PLAN_T17.json text eol=lf

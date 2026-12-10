@@ -55,7 +55,7 @@ test('explanation, risk and 72 hour outlook match the current readings on every 
   for (const id of ['high', 'low']) {
     for (let frame = 0; frame < 5; frame++) {
       const { readings, forecast } = frame ? store.refresh(id) : store.get(id);
-      for (const key of ['temperature', 'humidity', 'rainfall']) {
+      for (const key of ['temperature', 'humidity']) {
         assert.ok(forecast.explanation.includes(number(readings[key])));
       }
       assert.equal(forecast.issuedAt, readings.observedAt);

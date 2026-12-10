@@ -1,7 +1,7 @@
 """T13 pinned journal/workflow references, as-of tracking and no inferred labels."""
 from concurrent.futures import ThreadPoolExecutor
 import copy
-from datetime import timedelta
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import tempfile
@@ -31,7 +31,14 @@ class ForecastOutcomeTests(unittest.TestCase):
         self.addCleanup(self.case.doCleanups)
         self.fixture,self.client,self.headers=self.case.fixture,self.case.client,self.case.headers
         command=self.case.ready_source()
-        response=self.client.post(self.case.url,json=command,headers=self.headers)
+        # Save the forecast just after it is issued; with the wall clock these tests
+        # would find the 72-hour window already closed.
+        saved=stamp(command['issued_at'])+timedelta(seconds=1)
+        class SavedClock(datetime):
+            @classmethod
+            def now(cls,tz=None):return saved
+        with patch('pilot_forecast.datetime',SavedClock):
+            response=self.client.post(self.case.url,json=command,headers=self.headers)
         self.assertEqual(response.status_code,201,response.json)
         self.forecast=response.json['item']
         self.issue=stamp(self.forecast['issued_at']);self.end=stamp(self.forecast['target_window_end'])
@@ -199,7 +206,8 @@ class ForecastOutcomeTests(unittest.TestCase):
         response=self.client.post(self.url+'/outcome-links',json=self.command(observation),headers=self.headers)
         self.assertEqual(response.status_code,409)
         self.assertEqual(response.json['error']['code'],'outcome_source_mismatch')
-        second=self.client.post('/api/farm/plots/'+self.fixture.plot['id']+'/seasons',
+        spare=self.client.post('/api/farm/plots',json=dict(name='Second plot'),headers=self.headers).json['item']
+        second=self.client.post('/api/farm/plots/'+spare['id']+'/seasons',
             json=dict(name='Other season',start_date='2026-10-01'),headers=self.headers).json['item']
         other=self.observation(season=second['id'])
         self.assertEqual(self.client.post(self.url+'/outcome-links',json=self.command(other),headers=self.headers).status_code,404)
