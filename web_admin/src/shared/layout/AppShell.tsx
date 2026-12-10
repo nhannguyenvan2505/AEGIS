@@ -3,18 +3,30 @@ import { NAV } from '../../app/nav.config';
 import { useAuth } from '../../core/auth/AuthContext';
 import { Icon } from '../ui/Icon';
 
-const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map((p) => p[0]?.toUpperCase() ?? '').join('') || 'A';
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('') || 'A';
 
 export function AppShell() {
   const { user, logout } = useAuth();
   if (!user) return null;
   const display = user.full_name || user.email;
+  const roleLabel = user.role === 'admin' ? 'Quản trị viên' : user.role;
   return (
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">A</span>
-          <div><div className="brand-name">AEGIS</div><div className="brand-sub">QUẢN TRỊ HỆ THỐNG</div></div>
+          <span className="brand-mark" aria-hidden="true">
+            <Icon name="sprout" />
+          </span>
+          <div>
+            <div className="brand-name">AEGIS</div>
+            <div className="brand-sub">QUẢN TRỊ HỆ THỐNG</div>
+          </div>
         </div>
         <nav aria-label="Điều hướng chính">
           {NAV.map((group) => {
@@ -25,7 +37,11 @@ export function AppShell() {
                 <div className="group">{group.title}</div>
                 {items.map((i) => (
                   <NavLink key={i.to} to={i.to} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-                    <Icon name={i.icon} />{i.label}
+                    <Icon name={i.icon} />
+                    <span className="nav-label">{i.label}</span>
+                    <span className="nav-chevron" aria-hidden="true">
+                      ›
+                    </span>
                   </NavLink>
                 ))}
               </div>
@@ -36,12 +52,28 @@ export function AppShell() {
       </aside>
       <div className="main">
         <header className="topbar">
+          <div className="topbar-context">
+            <Icon name="dashboard" />
+            <span>Không gian quản trị</span>
+          </div>
           <div className="spacer" />
-          <div className="who"><strong>{display}</strong><div className="small muted">{user.full_name ? `${user.email} · ${user.role}` : user.role}</div></div>
-          <div className="avatar" aria-hidden="true">{initials(display)}</div>
-          <button className="btn secondary small" onClick={() => void logout()}><Icon name="logout" />Đăng xuất</button>
+          <div className="topbar-user">
+            <div className="avatar" aria-hidden="true">
+              {initials(display)}
+            </div>
+            <div className="who">
+              <strong>{display}</strong>
+              <div className="small muted">{user.full_name ? `${user.email} · ${roleLabel}` : roleLabel}</div>
+            </div>
+          </div>
+          <button className="btn secondary small topbar-logout" onClick={() => void logout()}>
+            <Icon name="logout" />
+            Đăng xuất
+          </button>
         </header>
-        <main className="content"><Outlet /></main>
+        <main className="content">
+          <Outlet />
+        </main>
       </div>
     </div>
   );
