@@ -121,3 +121,79 @@ Set-Location web_admin; npm ci; Set-Location ..
 | Mở Expo Go báo lỗi không tương thích SDK | Cài sai phiên bản Expo Go. Cần đúng **Expo Go SDK 57**. |
 | Mobile báo `fetch failed` / không đăng nhập được | Kiểm tra Backend (`5000`) đã chạy chưa, chạy lại `adb reverse tcp:5000 tcp:5000` và `adb reverse tcp:8081 tcp:8081`. |
 | Đăng nhập Web Admin báo không có quyền | Chỉ tài khoản `admin` mới vào được Web Admin; tạo bằng `backend\checks\create_admin.py`. |
+
+---
+
+## Phần 4: Triển khai (Deploy) lên máy chủ Linux
+
+Dự án **AEGIS** đã được đóng gói sẵn để triển khai lên **1 máy chủ Linux (VPS/Cloud)** bằng **Docker Compose** (chi tiết đầy đủ xem tại [deploy/README.md](deploy/README.md) và [deploy/compose.yaml](deploy/compose.yaml)).
+
+### Kiến trúc khi deploy
+- `caddy` (mở cổng `80`, `443`): HTTPS tự động (Let's Encrypt), điều hướng `/api/*`, `/health`, `/static/*` về `backend` và các đường dẫn còn lại về `web-admin` (cùng origin nên không cần CORS).
+- `web-admin` (React build): Chạy nội bộ sau Caddy.
+- `backend` (Gunicorn) + `ai` (YOLO + Gatekeeper) + `forecast`: Chạy trên mạng nội bộ riêng; `ai` và `forecast` không mở ra ngoài.
+- `mysql` (8.4) + `mongo` (7.0) + `mongo-outbox` + `db-init`: Lưu dữ liệu chính trên MySQL và đẩy log/telemetry sang MongoDB qua outbox.
+- `mosquitto` (mở cổng `8883` TLS) + `mqtt-listener`: Nhận dữ liệu ESP32 có xác thực chứng chỉ & user/password.
+
+### Các bước triển khai thực tế
+
+#### 1. Chuẩn bị máy chủ Linux & tên miền
+- Cài **Docker Engine** + **Docker Compose v2.20+**, `openssl`.
+- Kiểm tra CPU x86-64 có hỗ trợ **AVX** (bắt buộc cho MongoDB 7.0): `grep -m1 -o avx /proc/cpuinfo`.
+- Trỏ DNS tên miền về IP máy chủ (ví dụ `api.example.com` cho Web/API và `mqtt.example.com` cho broker MQTT — có thể dùng chung 1 tên miền) và mở firewall các cổng **`80`**, **`443`**, **`8883`**.
+
+#### 2. Lấy mã nguồn & nạp trọng số model AI
+Model weights không lưu trong Git (`ai_service/experiments/`). Trên máy chủ, clone repo và tải trọng số khớp SHA-256 theo [ai_service/DEPLOY.md](ai_service/DEPLOY.md):
+
+```bash
+git clone <url-repo> AEGIS && cd AEGIS
+python3 tools/provision_midterm_model.py
+```
+> *Lưu ý:* Hoặc copy thư mục `ai_service/experiments/` từ máy phát triển lên đúng vị trí và đảm bảo user container (`uid 10001`) có quyền đọc.
+
+#### 3. Cấu hình biến môi trường, chứng chỉ TLS & tài khoản MQTT
+Di chuyển vào thư mục `deploy/`:
+
+```bash
+cd deploy
+cp .env.example .env && chmod 600 .env
+```
+- Điền các biến trong `.env` (tạo mật khẩu/secret ngẫu nhiên bằng `openssl rand -hex 32`), đặc biệt chú ý `AEGIS_DOMAIN`, `AEGIS_MQTT_HOSTNAME`, `AEGIS_JWT_SECRET`, mật khẩu MySQL/Mongo và cấu hình `AEGIS_SMTP_*` (cổng `587` hoặc `465`) để gửi OTP đổi/quên mật khẩu.
+- Tạo chứng chỉ TLS cho Mosquitto và tài khoản MQTT cho backend + thiết bị ESP32:
+  ```bash
+  sh mqtt.sh certs mqtt.example.com    # khớp với AEGIS_MQTT_HOSTNAME trong .env
+  sh mqtt.sh backend-user
+  sh mqtt.sh user ESP32-SHT30-01       # tên = device_uid trên mạch ESP32
+  mkdir -p backups && sudo chown 10001 backups
+  ```
+- Chép file `deploy/secrets/mqtt/ca.crt` và thông tin tài khoản vào firmware ESP32.
+
+#### 4. Build và khởi chạy toàn bộ stack
+```bash
+docker compose up -d --build
+docker compose ps
+curl -fsS https://<AEGIS_DOMAIN>/health
+```
+> *(Nếu cần bật thông báo đẩy Expo Push: đặt `AEGIS_PUSH_ENABLED=1` trong `.env` rồi chạy `docker compose --profile push up -d push`).*
+
+#### 5. Khởi tạo Admin đầu tiên, đăng ký model & *(tùy chọn)* dữ liệu demo
+1. Đăng ký 1 tài khoản thường qua `POST https://<AEGIS_DOMAIN>/api/auth/register` để lấy `user.id`, sau đó nâng quyền Admin:
+   ```bash
+   docker compose exec backend flask --app app bootstrap-admin <user.id> --reason "Admin dau tien"
+   ```
+2. Đăng ký thông tin model AI vào DB (thêm `--activate` nếu kích hoạt ngay):
+   ```bash
+   docker compose run --rm tools python3.11 database/register_models.py
+   ```
+3. *(Tùy chọn)* Tạo tài khoản nông dân & dữ liệu dự báo demo:
+   ```bash
+   docker compose exec backend python database/seed_forecast_demo.py --email demo@example.com
+   ```
+4. Đăng nhập Web Admin tại `https://<AEGIS_DOMAIN>/` để kiểm tra ngưỡng cảnh báo và đăng ký `device_uid` của ESP32 vào mùa vụ.
+
+#### 6. Build lại Mobile App trỏ về server production
+- Đổi `EXPO_PUBLIC_API_URL` sang `https://<AEGIS_DOMAIN>/api` thay vì `http://127.0.0.1:5000/api`, rồi build APK/AAB (qua EAS Build hoặc `expo prebuild`) để cài lên điện thoại thật.
+
+### Lưu ý vận hành sau khi deploy
+- **Kiểm tra gói deploy trước khi lên thật:** Có thể chạy `python deploy/acceptance.py` trên máy Linux sạch có Docker để kiểm tra tự động HTTPS, MQTT, DB và backup/restore.
+- **Sao lưu & nâng cấp:** Luôn backup bằng `database/backup_deploy.py` trước khi `migrate.py` hoặc build bản mới (xem [deploy/README.md](deploy/README.md) mục 5–6).
