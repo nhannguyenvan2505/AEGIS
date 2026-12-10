@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import type { FarmAlert } from './client';
-import { useCompactLayout } from './useCompactLayout';
+import { useCompactLayout } from '../../components/useCompactLayout';
 
 function timeLabel(value: string) {
   const date = new Date(value);

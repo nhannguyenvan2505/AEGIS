@@ -16,7 +16,7 @@ import { acknowledgeAlert, farmAlerts, type FarmAlert } from './client';
 import { NotificationCard } from './NotificationCard';
 import { DateFilterSheet } from './DateFilterSheet';
 import { dayLabel, dayRange } from './dateFilter';
-import { useCompactLayout } from './useCompactLayout';
+import { useCompactLayout } from '../../components/useCompactLayout';
 
 /** Section heading for a notification, by day in the phone's time zone. */
 function groupLabel(value: string) {
