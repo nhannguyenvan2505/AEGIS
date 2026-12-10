@@ -89,16 +89,21 @@ export const notifications = StyleSheet.create({
     "color": "#ffffff"
   },
   noticeSubheader: {
-    "minHeight": 30,
+    "minHeight": 32,
     "flexDirection": "row",
     "alignItems": "center",
     "justifyContent": "space-between",
+    "gap": 8,
     "marginTop": 4
   },
   noticeNewest: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "lineHeight": 17
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 0,
+    "color": "#12332b",
+    "fontSize": 18,
+    "lineHeight": 24,
+    "fontWeight": "800"
   },
   noticeMarkAll: {
     "color": "#0b7a54",
@@ -109,19 +114,31 @@ export const notifications = StyleSheet.create({
   noticeMarkAllDisabled: {
     "opacity": 0.45
   },
+  noticeReadAll: {
+    "minHeight": 32,
+    "justifyContent": "center",
+    "paddingTop": 0,
+    "paddingRight": 12,
+    "paddingBottom": 0,
+    "paddingLeft": 12,
+    "borderTopLeftRadius": 16,
+    "borderTopRightRadius": 16,
+    "borderBottomRightRadius": 16,
+    "borderBottomLeftRadius": 16,
+    "backgroundColor": "#ffffff"
+  },
   noticeCard: {
-    "minHeight": 112,
     "flexDirection": "row",
     "alignItems": "flex-start",
-    "gap": 10,
-    "paddingTop": 13,
-    "paddingRight": 13,
-    "paddingBottom": 13,
-    "paddingLeft": 13,
-    "borderTopLeftRadius": 15,
-    "borderTopRightRadius": 15,
-    "borderBottomRightRadius": 15,
-    "borderBottomLeftRadius": 15,
+    "gap": 12,
+    "paddingTop": 14,
+    "paddingRight": 14,
+    "paddingBottom": 14,
+    "paddingLeft": 14,
+    "borderTopLeftRadius": 22,
+    "borderTopRightRadius": 22,
+    "borderBottomRightRadius": 22,
+    "borderBottomLeftRadius": 22,
     "backgroundColor": "#ffffff",
     "shadowOffset": {
       "width": 0,
@@ -131,33 +148,137 @@ export const notifications = StyleSheet.create({
     "shadowColor": "rgba(18, 51, 43, 0.05)",
     "shadowOpacity": 1,
     "elevation": 1,
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6"
+    "borderLeftWidth": 4,
+    "borderLeftColor": "transparent"
   },
   noticePressed: {
     "opacity": 0.82
   },
   noticeIcon: {
-    "width": 28,
-    "height": 28,
-    "borderTopLeftRadius": 8,
-    "borderTopRightRadius": 8,
-    "borderBottomRightRadius": 8,
-    "borderBottomLeftRadius": 8,
+    "width": 48,
+    "height": 48,
+    "borderTopLeftRadius": 14,
+    "borderTopRightRadius": 14,
+    "borderBottomRightRadius": 14,
+    "borderBottomLeftRadius": 14,
     "alignItems": "center",
     "justifyContent": "center"
   },
-  noticeIconHigh: {
-    "backgroundColor": "#fffbeb"
+  noticeCardCompact: {
+    "gap": 8,
+    "paddingTop": 12,
+    "paddingRight": 12,
+    "paddingBottom": 12,
+    "paddingLeft": 12,
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18
   },
-  noticeIconData: {
-    "backgroundColor": "#eaf6ef"
+  noticeIconCompact: {
+    "width": 30,
+    "height": 30,
+    "borderTopLeftRadius": 9,
+    "borderTopRightRadius": 9,
+    "borderBottomRightRadius": 9,
+    "borderBottomLeftRadius": 9
+  },
+  noticeScrollCompact: {
+    "paddingLeft": 10,
+    "paddingRight": 10
+  },
+  noticeToneOnline: {
+    "backgroundColor": "#ecfdf3",
+    "borderLeftColor": "#16a34a"
+  },
+  noticeToneOffline: {
+    "backgroundColor": "#e2e8f0",
+    "borderLeftColor": "#475569"
+  },
+  noticeToneLow: {
+    "backgroundColor": "#fefce8",
+    "borderLeftColor": "#facc15"
+  },
+  noticeToneMedium: {
+    "backgroundColor": "#ffedd5",
+    "borderLeftColor": "#ea580c"
+  },
+  noticeToneHigh: {
+    "backgroundColor": "#fee2e2",
+    "borderLeftColor": "#dc2626",
+    "borderLeftWidth": 7
+  },
+  noticeIconOnline: {
+    "backgroundColor": "#bbf7d0"
+  },
+  noticeIconOffline: {
+    "backgroundColor": "#475569"
+  },
+  noticeIconLow: {
+    "backgroundColor": "#fef08a"
+  },
+  noticeIconMedium: {
+    "backgroundColor": "#fed7aa"
+  },
+  noticeIconHigh: {
+    "backgroundColor": "#dc2626"
+  },
+  noticeBadgeOnline: {
+    "backgroundColor": "#15803d"
+  },
+  noticeBadgeOffline: {
+    "backgroundColor": "#475569"
+  },
+  noticeBadgeLow: {
+    "backgroundColor": "#fde047"
+  },
+  noticeBadgeMedium: {
+    "backgroundColor": "#c2410c"
+  },
+  noticeBadgeHigh: {
+    "backgroundColor": "#b91c1c"
+  },
+  noticeBadgeTextDark: {
+    "color": "#713f12"
+  },
+  noticeDot: {
+    "width": 9,
+    "height": 9,
+    "marginTop": 6,
+    "borderTopLeftRadius": 5,
+    "borderTopRightRadius": 5,
+    "borderBottomRightRadius": 5,
+    "borderBottomLeftRadius": 5,
+    "backgroundColor": "#0b7a54"
+  },
+  noticeAdminTone: {
+    "borderLeftColor": "#0b7a54"
+  },
+  noticeAdminIcon: {
+    "backgroundColor": "#0b7a54"
+  },
+  noticeBadgeRow: {
+    "flexDirection": "row",
+    "flexWrap": "wrap",
+    "alignItems": "center",
+    "gap": 6
+  },
+  noticeBadge: {
+    "paddingTop": 2,
+    "paddingRight": 8,
+    "paddingBottom": 2,
+    "paddingLeft": 8,
+    "borderTopLeftRadius": 999,
+    "borderTopRightRadius": 999,
+    "borderBottomRightRadius": 999,
+    "borderBottomLeftRadius": 999,
+    "backgroundColor": "#12332b"
+  },
+  noticeBadgeText: {
+    "color": "#ffffff",
+    "fontSize": 10,
+    "lineHeight": 14,
+    "fontWeight": "700"
   },
   noticeContent: {
     "flexGrow": 1,
@@ -174,24 +295,14 @@ export const notifications = StyleSheet.create({
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "color": "#111827",
-    "fontSize": 13,
-    "lineHeight": 19,
+    "color": "#12332b",
+    "fontSize": 15,
+    "lineHeight": 21,
     "fontWeight": "700"
-  },
-  noticeDot: {
-    "width": 7,
-    "height": 7,
-    "marginTop": 5,
-    "borderTopLeftRadius": 4,
-    "borderTopRightRadius": 4,
-    "borderBottomRightRadius": 4,
-    "borderBottomLeftRadius": 4,
-    "backgroundColor": "#0b7a54"
   },
   noticeMessage: {
     "color": "#4b5563",
-    "fontSize": 12,
+    "fontSize": 13,
     "lineHeight": 19
   },
   noticeMeta: {
@@ -368,20 +479,5 @@ export const notifications = StyleSheet.create({
     "borderBottomLeftRadius": 17,
     "alignItems": "center",
     "justifyContent": "center"
-  },
-  noticeDaySelected: {
-    "backgroundColor": "#12332b"
-  },
-  noticeDayDisabled: {
-    "opacity": 0.35
-  },
-  noticeDayText: {
-    "color": "#111827",
-    "fontSize": 13,
-    "lineHeight": 18
-  },
-  noticeDayTextSelected: {
-    "color": "#ffffff",
-    "fontWeight": "700"
   },
 });
