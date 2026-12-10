@@ -10,7 +10,7 @@ export const base = StyleSheet.create({
   content: {
     "paddingTop": 12,
     "paddingRight": 16,
-    "paddingBottom": 95,
+    "paddingBottom": 112,
     "paddingLeft": 16
   },
   brand: {
@@ -424,7 +424,7 @@ export const base = StyleSheet.create({
     "gap": 16
   },
   contentTabInset: {
-    "paddingBottom": 95
+    "paddingBottom": 112
   },
   pageBackdrop: {
     "position": "absolute",

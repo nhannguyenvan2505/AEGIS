@@ -152,11 +152,7 @@ function NavigationItem({
             s.bottomNavImage,
             tab.scan && s.bottomNavScanImage,
             {
-              tintColor: tab.scan
-                ? colors.textOnPrimary
-                : selected
-                  ? colors.primary
-                  : colors.textSecondary,
+              tintColor: tab.scan || selected ? colors.textOnPrimary : colors.textSecondary,
             },
           ]}
         />

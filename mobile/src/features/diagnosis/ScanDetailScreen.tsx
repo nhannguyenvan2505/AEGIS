@@ -6,8 +6,7 @@ import { ApiError, detail } from '../../services/api';
 import type { Analysis } from '../../types/domain';
 import { ScanButton, ScanEmpty, ScanNotice, ScanPage } from './components/ScanUI';
 import { AnalysisResult } from './AnalysisResult';
-import { ScanThumbnail } from './HistoryScreen';
-import { scanColors, scanDate } from './scanHelpers';
+import { analysisImageSource, scanColors, scanDate } from './scanHelpers';
 import { s } from '../../styles/generated/styles';
 
 export function ScanDetailScreen() {
@@ -90,11 +89,11 @@ function DetailSession({ id, token, ready }: { id: string; token?: string; ready
       ) : (
         result && (
           <>
-            <View style={s.scanPreviewCard}>
-              <ScanThumbnail id={result.analysis_id} token={token} large />
-              <Text style={s.scanImageCaption}>Lần quét · {scanDate(result.created_at)}</Text>
-            </View>
-            <AnalysisResult result={result} />
+            <Text style={s.scanSmall}>Lần quét · {scanDate(result.created_at)}</Text>
+            <AnalysisResult
+              result={result}
+              image={analysisImageSource(result.analysis_id, token)}
+            />
             <ScanButton
               title="Quét ảnh mới"
               icon="camera"

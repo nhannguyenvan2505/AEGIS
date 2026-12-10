@@ -10,7 +10,7 @@ export const homeDashboard = StyleSheet.create({
   dashScroll: {
     "paddingTop": 12,
     "paddingRight": 16,
-    "paddingBottom": 95,
+    "paddingBottom": 112,
     "paddingLeft": 16
   },
   dashColumn: {

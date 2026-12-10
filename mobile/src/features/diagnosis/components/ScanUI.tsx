@@ -78,25 +78,6 @@ export function ScanButton({
     </Pressable>
   );
 }
-export function ScanHistoryButton({ disabled = false }: { disabled?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Lịch sử quét"
-      accessibilityHint="Xem các ảnh và kết quả đã lưu"
-      disabled={disabled}
-      accessibilityState={{ disabled }}
-      onPress={() => router.push('/history')}
-      style={({ pressed }) => [
-        s.appHeaderIconButton,
-        disabled && s.scanDisabled,
-        pressed && s.scanPressed,
-      ]}
-    >
-      <Icon name="clock" size={20} color={scanColors.text} />
-    </Pressable>
-  );
-}
 export function ScanNotice({ message }: { message: string }) {
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.scanError}>

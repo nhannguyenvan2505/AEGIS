@@ -10,8 +10,9 @@ import { farm } from './farm';
 import { farm2 } from './farm2';
 import { farmControls } from './farmControls';
 import { scan } from './scan';
-import { scan2 } from './scan2';
 import { scanHistory } from './scanHistory';
+import { scanLens } from './scanLens';
+import { scanLens2 } from './scanLens2';
 import { forecast } from './forecast';
 import { forecastDetail } from './forecastDetail';
 import { forecastDetail2 } from './forecastDetail2';
@@ -37,8 +38,9 @@ export const s = {
   ...farm2,
   ...farmControls,
   ...scan,
-  ...scan2,
   ...scanHistory,
+  ...scanLens,
+  ...scanLens2,
   ...forecast,
   ...forecastDetail,
   ...forecastDetail2,

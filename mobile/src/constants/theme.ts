@@ -45,9 +45,9 @@ export const radius = { card: 16, cardSmall: 14, control: 12 } as const;
 export const sizes = { control: 48 } as const;
 
 export const tabBar = {
-  height: 62,
-  scanSize: 50,
-  scanLift: 12,
+  height: 70,
+  scanSize: 68,
+  scanLift: 26,
   // Bottom padding for scroll content on screens that show the tab bar.
-  contentInset: 95,
+  contentInset: 112,
 } as const;

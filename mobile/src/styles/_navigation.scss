@@ -89,7 +89,7 @@
 .appHeaderPressed {
   opacity: 0.7;
 }
-// The 74px frame leaves 12px above the bar for the scan button; safe-area inset is added in TSX.
+// Rounded bar; the scan button rises above it. Safe-area inset is added in TSX.
 .bottomNavContainer {
   position: absolute;
   bottom: 0px;
@@ -101,37 +101,40 @@
   left: 0px;
   right: 0px;
   bottom: 0px;
+  border-top-left-radius: 26px;
+  border-top-right-radius: 26px;
   background-color: $card;
-  border-top-width: 1px;
-  border-top-color: $divider;
+  box-shadow: 0px -3px 14px rgba(18, 51, 43, 0.12);
+  elevation: 12;
 }
 .bottomNavRow {
   width: 100%;
   max-width: 480px;
-  height: 74px;
+  height: 96px;
   align-self: center;
   flex-direction: row;
   align-items: flex-end;
-  padding-left: 4px;
-  padding-right: 4px;
+  padding-left: 6px;
+  padding-right: 6px;
+  elevation: 13;
 }
 .bottomNavTab {
   flex: 1;
-  height: 62px;
+  height: 70px;
   min-width: 48px;
   align-items: center;
   justify-content: center;
   gap: 4px;
 }
 .bottomNavScanTab {
-  height: 74px;
+  height: 96px;
   justify-content: flex-start;
-  gap: 2px;
+  gap: 3px;
 }
 .bottomNavIconSlot {
-  width: 48px;
-  height: 28px;
-  border-radius: 14px;
+  width: 56px;
+  height: 34px;
+  border-radius: 17px;
   align-items: center;
   justify-content: center;
 }
@@ -141,36 +144,39 @@
   right: 0px;
   bottom: 0px;
   left: 0px;
-  border-radius: 14px;
-  background-color: $primaryTint;
+  border-radius: 17px;
+  background-color: #0a7544;
 }
 .bottomNavImage {
-  width: 22px;
-  height: 22px;
-}
-.bottomNavScanCircle {
-  width: 50px;
-  height: 50px;
-  border-radius: 25px;
-  background-color: $primary;
-  box-shadow: $shadowSoft;
-  elevation: 1;
-}
-.bottomNavScanSelected {
-  background-color: $strong;
-}
-.bottomNavScanImage {
   width: 24px;
   height: 24px;
 }
+// White ring separates the scan button from the page behind it.
+.bottomNavScanCircle {
+  width: 68px;
+  height: 68px;
+  border-radius: 34px;
+  border-width: 5px;
+  border-color: $card;
+  background-color: #0a7544;
+  box-shadow: 0px 6px 14px rgba(10, 117, 68, 0.45);
+  elevation: 8;
+}
+.bottomNavScanSelected {
+  background-color: #05532f;
+}
+.bottomNavScanImage {
+  width: 30px;
+  height: 30px;
+}
 .bottomNavLabel {
-  color: $muted;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 500;
+  color: #56685f;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
   text-align: center;
 }
 .bottomNavLabelSelected {
-  color: $accent;
-  font-weight: 700;
+  color: #05532f;
+  font-weight: 800;
 }

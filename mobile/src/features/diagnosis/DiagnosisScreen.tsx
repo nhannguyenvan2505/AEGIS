@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import {
+  Image,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { File } from 'expo-file-system';
 import { Icon } from '../../components/Design';
@@ -8,47 +18,20 @@ import { useAuth } from '../../state/AuthContext';
 import { ApiError, detect } from '../../services/api';
 import type { Analysis } from '../../types/domain';
 import { AnalysisResult } from './AnalysisResult';
-import { ScanButton, ScanHistoryButton, ScanNotice, ScanPage } from './components/ScanUI';
-import { scanColors, scanDate, validateScanImage } from './scanHelpers';
+import { LensCorners, LensGuide, LensHeader, LensProgress, LensRound } from './components/LensUI';
+import { validateScanImage } from './scanHelpers';
 import { s } from '../../styles/generated/styles';
+
+const guidePhoto = require('../../../assets/images/scan/la-lua.jpg');
 export function DiagnosisScreen() {
   const { session, ready } = useAuth();
   return (
     <ScanSession key={session?.user.id ?? 'guest'} token={session?.access_token} ready={ready} />
   );
 }
-// Placeholder with the same rows as a real result, so the layout does not jump after scanning.
-function PendingResult({ ready, signedIn }: { ready: boolean; signedIn: boolean }) {
-  return (
-    <View style={s.scanResult}>
-      <View style={s.scanResultTop}>
-        <Text accessibilityRole="header" style={s.scanResultHeading}>
-          Kết quả AI
-        </Text>
-        <View style={s.scanAiBadge}>
-          <Text style={s.scanAiBadgeText}>{ready ? 'Sẵn sàng quét' : 'Chờ ảnh'}</Text>
-        </View>
-      </View>
-      <View style={s.scanDetectionHeading}>
-        <Text style={s.scanSmall}>Tên bệnh · Độ tin cậy</Text>
-        <Text style={s.scanSmall}>—</Text>
-      </View>
-      <View style={s.scanBar} />
-      <Text style={s.scanBody}>
-        {ready
-          ? 'Nhấn Quét bằng AI để xem kết quả.'
-          : 'Chọn ảnh rõ nét rồi nhấn Quét bằng AI để xem kết quả.'}
-      </Text>
-      <Text style={s.scanFootnote}>
-        {signedIn ? 'Kết quả được lưu vào lịch sử.' : 'Đăng nhập để quét và lưu lịch sử.'}
-      </Text>
-    </View>
-  );
-}
 function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
   const { expireSession } = useAuth();
   const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset>();
-  const [selectedAt, setSelectedAt] = useState('');
   const [result, setResult] = useState<Analysis>();
   const [error, setError] = useState('');
   const [operation, setOperation] = useState<'camera' | 'library' | 'scan'>();
@@ -63,7 +46,6 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
       return;
     }
     setAsset(picked);
-    setSelectedAt(new Date().toISOString());
     setResult(undefined);
     setError('');
   }, []);
@@ -147,146 +129,176 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
       if (active.current) setOperation(undefined);
     }
   }
-  return (
-    <ScanPage
-      title="Khám lúa"
-      backTo="/"
-      action={<ScanHistoryButton disabled={operation === 'scan'} />}
-    >
-      {asset ? (
-        <View style={s.scanPreviewCard}>
-          <Image
-            source={{ uri: asset.uri }}
-            style={s.scanPreview}
-            resizeMode="contain"
-            accessibilityLabel="Ảnh lá lúa đã chọn để quét"
+  const scanning = operation === 'scan';
+  const done = !!result && !result.rejected;
+  const rejected = !!result?.rejected;
+  // A little over a third of the screen, leaving room for the guide below it.
+  const { height: windowHeight } = useWindowDimensions();
+  const finderHeight = Math.round(Math.min(370, Math.max(230, windowHeight * 0.35)));
+  function reset() {
+    setAsset(undefined);
+    setResult(undefined);
+    setError('');
+    setSettingsNeeded(false);
+  }
+  const preview = asset ? { uri: asset.uri } : undefined;
+
+  if (done)
+    return (
+      <SafeAreaView style={s.lensPage} edges={['top', 'bottom']}>
+        <LensHeader eyebrow="QUÉT LÁ" title="Kết quả quét" />
+        <ScrollView contentContainerStyle={s.lensResultScroll}>
+          <AnalysisResult
+            result={result}
+            image={preview}
+            imageSize={asset && { width: asset.width, height: asset.height }}
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bỏ ảnh đã chọn"
-            disabled={busy}
-            style={({ pressed }) => [s.scanRemoveImage, pressed && s.scanPressed]}
-            onPress={() => {
-              setAsset(undefined);
-              setResult(undefined);
-              setError('');
-            }}
+            onPress={reset}
+            style={({ pressed }) => [s.lensResultButton, pressed && s.lensPressed]}
           >
-            <Icon name="x" size={18} color={scanColors.text} />
+            <Icon name="camera" size={20} color="#ffffff" />
+            <Text style={s.lensResultButtonText}>Quét lá mới</Text>
           </Pressable>
-          <Text style={s.scanImageCaption}>Ảnh đã chọn · {scanDate(selectedAt)}</Text>
-        </View>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Chụp ảnh lá lúa"
-          disabled={busy || !ready}
-          onPress={() => void pick(true)}
-          style={({ pressed }) => [s.scanFinder, pressed && s.scanPressed]}
-        >
-          <View style={[s.scanCorner, s.scanCornerTL]} />
-          <View style={[s.scanCorner, s.scanCornerTR]} />
-          <View style={[s.scanCorner, s.scanCornerBL]} />
-          <View style={[s.scanCorner, s.scanCornerBR]} />
-          <View style={s.scanFinderIcon}>
-            <Icon name="camera" size={24} color={scanColors.green} />
-          </View>
-          <Text style={s.scanFinderTitle}>Đặt lá lúa vào khung</Text>
-          <Text style={s.scanFinderText}>Chạm để chụp, hoặc tải ảnh có dấu hiệu bất thường.</Text>
-        </Pressable>
-      )}
-      <View style={s.scanActions}>
-        <View style={s.scanActionItem}>
-          <ScanButton
-            title="Chụp ảnh"
-            icon="camera"
-            compact
-            loading={operation === 'camera'}
-            disabled={busy || !ready}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/history')}
+            style={s.lensResultLink}
+          >
+            <Text style={s.lensResultLinkText}>Xem lịch sử quét</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
+
+  const heading = scanning ? 'Đang phân tích' : rejected ? 'Ảnh chưa đạt' : 'Quét lá';
+  return (
+    <SafeAreaView style={s.lensPage} edges={['top', 'bottom']}>
+      <LensHeader eyebrow="AEGIS / KIỂM TRA LÁ" title={heading} disabled={scanning} />
+      <ScrollView contentContainerStyle={s.lensBody} showsVerticalScrollIndicator={false}>
+        <View style={s.lensFinderFrame}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={asset ? 'Ảnh lá lúa đã chọn để quét' : 'Chụp ảnh lá lúa'}
+            disabled={!!asset || busy || !ready}
             onPress={() => void pick(true)}
-          />
+            style={[s.lensFinder, { height: finderHeight }]}
+          >
+            {preview ? (
+              <Image source={preview} resizeMode="contain" style={s.lensFill} />
+            ) : (
+              <>
+                <Image source={guidePhoto} resizeMode="cover" style={[s.lensFill, s.lensDim]} />
+                <View style={s.lensFinderIcon}>
+                  <Icon name="camera" size={30} color="#0a7544" />
+                </View>
+                <View style={s.lensFinderLabel}>
+                  <Text maxFontSizeMultiplier={1.2} style={s.lensFinderLabelText}>
+                    Chạm để chụp lá lúa
+                  </Text>
+                </View>
+              </>
+            )}
+            <LensCorners />
+          </Pressable>
         </View>
-        <View style={s.scanActionItem}>
-          <ScanButton
-            title="Tải ảnh lên"
-            icon="upload"
-            compact
-            secondary
-            loading={operation === 'library'}
-            disabled={busy || !ready}
-            onPress={() => void pick(false)}
-          />
-        </View>
-      </View>
-      <View
-        style={s.scanTipsRow}
-        accessible
-        accessibilityLabel="Mẹo chụp: đủ sáng, lấy nét, rõ vết bệnh"
-      >
-        {(
-          [
-            ['sun', 'Đủ sáng'],
-            ['crosshair', 'Lấy nét'],
-            ['search', 'Rõ vết bệnh'],
-          ] as const
-        ).map(([icon, label]) => (
-          <View key={label} style={s.scanTipChip}>
-            <Icon name={icon} size={13} color={scanColors.green} />
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={s.scanTipChipText}>
-              {label}
+        {scanning && <LensProgress />}
+        {!asset && !scanning && !rejected ? (
+          <LensGuide />
+        ) : (
+          <View style={s.lensCard} accessibilityLiveRegion="polite">
+            <Text style={s.lensCardTitle}>
+              {scanning
+                ? 'AI đang tìm vết bệnh'
+                : rejected
+                  ? 'Hãy chụp lại ảnh khác'
+                  : 'Ảnh đã sẵn sàng'}
+            </Text>
+            <Text style={s.lensCardText}>
+              {scanning
+                ? 'Đang kiểm tra các vùng nghi ngờ trên lá. Kết quả sẽ được lưu vào lịch sử.'
+                : rejected
+                  ? result?.message || 'Ảnh bị mờ hoặc chưa phải lá lúa. Hãy chụp lại nơi đủ sáng.'
+                  : token
+                    ? 'Nhấn Quét bằng AI để xem kết quả.'
+                    : 'Đăng nhập để phân tích ảnh này.'}
             </Text>
           </View>
-        ))}
-      </View>
-      <Text style={s.scanFormat}>JPEG, PNG, WebP · tối đa 8 MiB</Text>
-      {!!error && <ScanNotice message={error} />}
-      {settingsNeeded && (
-        <ScanButton
-          title="Mở cài đặt camera"
-          icon="settings"
-          secondary
-          onPress={() => {
-            void Linking.openSettings().catch(() =>
-              setError('Không mở được cài đặt. Hãy cấp quyền camera trong cài đặt thiết bị.'),
-            );
-          }}
-        />
-      )}
-      {asset && !result && (
-        <ScanButton
-          title={
-            operation === 'scan'
-              ? 'AI đang phân tích…'
-              : token
-                ? 'Quét bằng AI'
-                : 'Đăng nhập để quét'
-          }
-          icon={token ? 'zap' : 'log-in'}
-          loading={operation === 'scan'}
-          disabled={busy || !ready}
-          onPress={() => (token ? void analyze() : router.push('/login'))}
-        />
-      )}
-      {operation === 'scan' ? (
-        <View style={s.scanResult}>
-          <ActivityIndicator color={scanColors.green} />
-          <Text style={s.scanBody}>
-            Đang kiểm tra ảnh lá lúa… Kết quả sẽ hiện ở đây và được lưu trong lịch sử.
-          </Text>
+        )}
+        {!!error && (
+          <View style={s.lensError} accessibilityRole="alert">
+            <Icon name="alert-circle" size={19} color="#9e2725" />
+            <Text style={s.lensErrorText}>{error}</Text>
+          </View>
+        )}
+        {settingsNeeded && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void Linking.openSettings().catch(() =>
+                setError('Không mở được cài đặt. Hãy cấp quyền camera trong cài đặt thiết bị.'),
+              );
+            }}
+            style={s.lensSecondary}
+          >
+            <Icon name="settings" size={18} color="#0a7544" />
+            <Text style={s.lensSecondaryText}>Mở cài đặt camera</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+      {!scanning && (
+        <View style={s.lensBar}>
+          {rejected ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={reset}
+              style={({ pressed }) => [s.lensPrimary, pressed && s.lensPressed]}
+            >
+              <Icon name="refresh-cw" size={20} color="#ffffff" />
+              <Text style={s.lensPrimaryText}>Chụp lại</Text>
+            </Pressable>
+          ) : asset ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy || !ready}
+                onPress={() => (token ? void analyze() : router.push('/login'))}
+                style={({ pressed }) => [
+                  s.lensPrimary,
+                  pressed && s.lensPressed,
+                  (busy || !ready) && s.lensDisabled,
+                ]}
+              >
+                <Icon name={token ? 'zap' : 'log-in'} size={20} color="#ffffff" />
+                <Text style={s.lensPrimaryText}>
+                  {token ? 'Quét bằng AI' : 'Đăng nhập để quét'}
+                </Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={reset} style={s.lensSecondary}>
+                <Text style={s.lensSecondaryText}>Chọn ảnh khác</Text>
+              </Pressable>
+            </>
+          ) : (
+            <View style={s.lensShutterRow}>
+              <LensRound
+                label="Thư viện"
+                icon="image"
+                disabled={busy || !ready}
+                onPress={() => void pick(false)}
+              />
+              <LensRound
+                label="Chụp ảnh"
+                icon="camera"
+                primary
+                disabled={busy || !ready}
+                onPress={() => void pick(true)}
+              />
+              <LensRound label="Lịch sử" icon="clock" onPress={() => router.push('/history')} />
+            </View>
+          )}
         </View>
-      ) : result ? (
-        <>
-          <AnalysisResult result={result} />
-          <ScanButton
-            title="Xem lịch sử quét"
-            icon="clock"
-            secondary
-            onPress={() => router.push('/history')}
-          />
-        </>
-      ) : (
-        <PendingResult ready={!!asset} signedIn={!!token} />
       )}
-    </ScanPage>
+    </SafeAreaView>
   );
 }
