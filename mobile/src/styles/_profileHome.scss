@@ -1,0 +1,88 @@
+// Account page banner, totals and the cards of the personal information page.
+@use 'tokens' as *;
+
+.pfBanner {
+  overflow: hidden;
+  border-radius: 28px;
+  background-color: #05532f;
+}
+.pfBannerFill {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 100%;
+  height: 100%;
+}
+.pfBannerWash {
+  background-color: rgba(3, 52, 30, 0.55);
+}
+.pfBannerBody {
+  align-items: center;
+  padding: 20px 16px;
+}
+.pfAvatarRing {
+  padding: 4px;
+  border-radius: 48px;
+  background-color: #ffffff;
+  margin-bottom: 10px;
+}
+.pfName {
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 29px;
+  font-weight: 800;
+  text-align: center;
+}
+.pfEmail {
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+  margin-top: 2px;
+}
+.pfBadge {
+  min-height: 32px;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  border-radius: 16px;
+  background-color: #ffffff;
+  padding: 5px 14px;
+  margin-top: 12px;
+}
+.pfBadgeText {
+  color: #05532f;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 700;
+}
+.pfTotals {
+  flex-direction: row;
+  border-radius: 22px;
+  background-color: #dcf3e3;
+  border-width: 1px;
+  border-color: #bfe3ca;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.pfTotal {
+  flex: 1;
+  align-items: center;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.pfTotalDivider {
+  border-left-width: 1px;
+  border-color: #bfe3ca;
+}
+.pfTotalValue {
+  color: #05532f;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 800;
+}
+.pfTotalLabel {
+  color: #3d6150;
+  font-size: 12px;
+  line-height: 17px;
+}
