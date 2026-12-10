@@ -49,7 +49,7 @@ export function ForecastDetailPage({
 }) {
   return (
     <SafeAreaView style={s.forecastDetailPage}>
-      <PageBackdrop lush />
+      <PageBackdrop />
       <AppHeader
         title={title}
         eyebrow={eyebrow}

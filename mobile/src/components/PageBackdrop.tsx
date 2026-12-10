@@ -1,22 +1,19 @@
 import { Image, View } from 'react-native';
 import { s } from '../styles/generated/styles';
 
-// Veil in the page background colour: keeps header text readable, then hides the photo's edge.
-const fade =
-  'linear-gradient(180deg, rgba(246,247,245,0.74) 0%, rgba(246,247,245,0.5) 45%, ' +
-  'rgba(246,247,245,0.84) 76%, rgba(246,247,245,1) 100%)';
-
-// A thinner veil so the brighter photo of the farm pages stays green.
-const lushFade =
-  'linear-gradient(180deg, rgba(246,247,245,0.52) 0%, rgba(246,247,245,0.12) 45%, ' +
-  'rgba(246,247,245,0.48) 76%, rgba(246,247,245,1) 100%)';
+// A dark tint keeps the white header readable over the bright sky; the lower part fades into
+// the page colour so the text below stays on a light background.
+const fade = (page: string) =>
+  'linear-gradient(180deg, rgba(4,24,16,0.55) 0%, rgba(4,24,16,0.32) 50%, ' +
+  `rgba(${page},0.75) 76%, rgba(${page},1) 90%)`;
 
 /**
- * Decorative rice field photo behind the top of a page.
+ * Decorative sunrise rice field behind the header of an inner page.
  * Render it as the first child of the page container so everything else draws above it.
- * `lush` swaps in the bright green photo (credit: assets/images/farm/SOURCES.md).
+ * `dim` matches the muted page colour; pair it with `s.pageDim`.
  */
-export function PageBackdrop({ lush = false }: { lush?: boolean }) {
+export function PageBackdrop({ dim = false }: { dim?: boolean }) {
+  const page = dim ? '217,227,219' : '246,247,245';
   return (
     <View
       style={s.pageBackdrop}
@@ -25,18 +22,12 @@ export function PageBackdrop({ lush = false }: { lush?: boolean }) {
       importantForAccessibility="no-hide-descendants"
     >
       <Image
-        source={
-          lush
-            ? require('../../assets/images/farm/nen-lua-xanh.jpg')
-            : require('../../assets/images/rice-field-morning.jpg')
-        }
+        source={require('../../assets/images/anhBGsang.png')}
         style={s.pageBackdropImage}
         resizeMode="cover"
         accessible={false}
       />
-      <View
-        style={[s.pageBackdropImage, { experimental_backgroundImage: lush ? lushFade : fade }]}
-      />
+      <View style={[s.pageBackdropImage, { experimental_backgroundImage: fade(page) }]} />
     </View>
   );
 }

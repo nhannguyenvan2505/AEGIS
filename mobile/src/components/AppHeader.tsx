@@ -80,7 +80,7 @@ export function AppHeader({
               onBack ?? (() => (router.canGoBack() ? router.back() : router.replace(backTo!)))
             }
           >
-            <Icon name="arrow-left" size={21} color="#12332b" />
+            <Icon name="arrow-left" size={21} color="#ffffff" />
           </Pressable>
         )}
         {leading}
@@ -135,7 +135,7 @@ export function HeaderIconButton({
       onPress={onPress}
       style={({ pressed }) => [s.appHeaderIconButton, pressed && s.appHeaderPressed]}
     >
-      <Icon name={icon} size={20} color="#12332b" />
+      <Icon name={icon} size={20} color="#ffffff" />
       {badge && <View style={s.appHeaderBadge} />}
     </Pressable>
   );

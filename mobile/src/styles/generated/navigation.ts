@@ -25,7 +25,7 @@ export const navigation = StyleSheet.create({
     "minWidth": 0
   },
   appHeaderEyebrow: {
-    "color": "#0b7a54",
+    "color": "#bbf7d0",
     "fontSize": 9,
     "lineHeight": 15,
     "fontWeight": "800",
@@ -50,13 +50,13 @@ export const navigation = StyleSheet.create({
     "marginBottom": 3
   },
   appHeaderTitle: {
-    "color": "#111827",
+    "color": "#ffffff",
     "fontSize": 20,
     "lineHeight": 26,
     "fontWeight": "700"
   },
   appHeaderSubtitle: {
-    "color": "#4b5563",
+    "color": "rgba(255, 255, 255, 0.85)",
     "fontSize": 11,
     "lineHeight": 16,
     "fontWeight": "500"

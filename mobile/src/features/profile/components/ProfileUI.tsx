@@ -54,7 +54,7 @@ export function ProfilePage({
 }) {
   return (
     <SafeAreaView style={s.profilePage}>
-      <PageBackdrop lush />
+      <PageBackdrop />
       <AppHeader
         title={title}
         eyebrow={eyebrow}

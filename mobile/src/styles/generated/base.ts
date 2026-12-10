@@ -431,7 +431,7 @@ export const base = StyleSheet.create({
     "top": 0,
     "left": 0,
     "right": 0,
-    "height": 230
+    "height": 180
   },
   pageBackdropImage: {
     "position": "absolute",

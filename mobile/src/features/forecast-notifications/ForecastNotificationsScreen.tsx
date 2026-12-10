@@ -15,19 +15,8 @@ import type { AdminMessage } from './adminClient';
 import { acknowledgeAlert, farmAlerts, type FarmAlert } from './client';
 import { NotificationCard } from './NotificationCard';
 import { DateFilterSheet } from './DateFilterSheet';
-import { dayLabel, dayRange } from './dateFilter';
+import { dayLabel, dayRange, groupLabel } from './dateFilter';
 import { useCompactLayout } from '../../components/useCompactLayout';
-
-/** Section heading for a notification, by day in the phone's time zone. */
-function groupLabel(value: string) {
-  const date = new Date(value);
-  const today = new Date();
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return 'Hôm nay';
-  if (date.toDateString() === yesterday.toDateString()) return 'Hôm qua';
-  const label = dayLabel(date);
-  return date.getFullYear() === today.getFullYear() ? label.slice(0, 5) : label;
-}
 
 function ConnectedNotifications({ token }: { token: string }) {
   const { expireSession } = useAuth();
@@ -139,8 +128,8 @@ function ConnectedNotifications({ token }: { token: string }) {
   }
 
   return (
-    <SafeAreaView style={s.noticePage}>
-      <PageBackdrop lush />
+    <SafeAreaView style={[s.noticePage, s.pageDim]}>
+      <PageBackdrop dim />
       <AppHeader
         title="Thông báo"
         onBack={() => router.back()}
@@ -306,8 +295,8 @@ export function ForecastNotificationsScreen() {
   if (session)
     return <ConnectedNotifications key={session.access_token} token={session.access_token} />;
   return (
-    <SafeAreaView style={s.noticePage}>
-      <PageBackdrop lush />
+    <SafeAreaView style={[s.noticePage, s.pageDim]}>
+      <PageBackdrop dim />
       <AppHeader title="Thông báo" onBack={() => router.back()} avatar />
       <View style={s.noticeColumn}>
         <View style={s.noticeEmpty}>

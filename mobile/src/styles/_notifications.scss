@@ -5,6 +5,10 @@
   flex: 1;
   background-color: $bg;
 }
+// Page colour that matches PageBackdrop's `dim` veil; also used by the scan history pages.
+.pageDim {
+  background-color: #d9e3db;
+}
 .noticeScroll {
   padding: $spacePage;
   padding-bottom: $tabBarInset;

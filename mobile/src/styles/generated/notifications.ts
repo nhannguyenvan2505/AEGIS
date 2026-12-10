@@ -7,6 +7,9 @@ export const notifications = StyleSheet.create({
     "flexBasis": 0,
     "backgroundColor": "#f6f7f5"
   },
+  pageDim: {
+    "backgroundColor": "#d9e3db"
+  },
   noticeScroll: {
     "paddingTop": 10,
     "paddingRight": 16,
@@ -469,15 +472,5 @@ export const notifications = StyleSheet.create({
     "fontSize": 11,
     "lineHeight": 16,
     "fontWeight": "600"
-  },
-  noticeDay: {
-    "width": 34,
-    "height": 34,
-    "borderTopLeftRadius": 17,
-    "borderTopRightRadius": 17,
-    "borderBottomRightRadius": 17,
-    "borderBottomLeftRadius": 17,
-    "alignItems": "center",
-    "justifyContent": "center"
   },
 });

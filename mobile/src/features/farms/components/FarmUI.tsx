@@ -67,7 +67,7 @@ export function FarmPage({
   }, []);
   return (
     <SafeAreaView style={s.farmPage}>
-      <PageBackdrop lush />
+      <PageBackdrop />
       <AppHeader
         title={title}
         eyebrow={root ? 'QUẢN LÝ ĐỒNG RUỘNG' : eyebrow}
