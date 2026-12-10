@@ -62,7 +62,7 @@ def mysql_repository(config):
             connection.close()
 
 
-REQUIRED_SCHEMA_VERSIONS = range(2, 22)
+REQUIRED_SCHEMA_VERSIONS = range(2, 23)
 
 
 def check_schema(config):

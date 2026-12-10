@@ -142,6 +142,21 @@ class IotMqttTests(unittest.TestCase):
             items = self.client.get(f'/api/iot/readings?limit={limit}', headers=headers).get_json()['items']
             self.assertEqual([row['id'] for row in items], expected[:limit])
 
+    def test_each_device_is_listed_once_with_its_newest_own_reading(self):
+        headers, other = self._auth_header(), self._auth_header('other@example.test')
+        first, second = [self._plot(headers, name)['id'] for name in ('P1', 'P2')]
+        foreign = self._plot(other, 'Foreign')['id']
+        # MOVED reports from both own plots and then from someone else's.
+        for uid, plot, temperature in (('MOVED', first, 21.0), ('STAYS', first, 22.0),
+                                       ('MOVED', second, 23.0), ('MOVED', foreign, 24.0)):
+            save_esp32_reading(self.app.config, {'device_uid': uid, 'plot_id': plot,
+                                                 'temperature': temperature, 'humidity': 70.0},
+                               trust_plot_id=True)
+        for query in ('', '?device_uid=MOVED', f'?plot_id={first}'):
+            devices = self._latest(headers, query)['devices']
+            self.assertEqual(sorted((d['device_uid'], d['plot_id'], d['temperature']) for d in devices),
+                             [('MOVED', second, 23.0), ('STAYS', first, 22.0)], query)
+
     def test_users_cannot_read_or_use_each_others_devices(self):
         owner, other = self._auth_header('owner@example.test'), self._auth_header('other@example.test')
         plot = self._plot(owner, 'Owner plot')
