@@ -159,19 +159,22 @@ export const reportSourceLines = (report: ReportData) =>
         item => `${SOURCE_LABELS[item.source] ?? item.source}: ${item.readings} số đo`,
       )
     : ['Chưa có số đo môi trường của ruộng trong kỳ.'];
-/** Readers see the product name; the short code still identifies the exact model file. */
-function modelName(version: string) {
-  if (!/^aegis-yolo/i.test(version)) return version;
-  const release = /-v(\d+)/i.exec(version)?.[1];
-  return `AI nhận diện bệnh lúa AEGIS ${release ? `bản ${release}` : '(bản thử nghiệm)'}`;
+/** Readers see only the product name for AEGIS models; other models keep their identifiers. */
+function modelName({ model_version, model_sha256 }: ReportModelVersion) {
+  if (/^aegis-yolo/i.test(model_version)) return 'AI nhận diện bệnh lúa AEGIS';
+  return model_sha256 ? `${model_version} (mã ${model_sha256.slice(0, 12)})` : model_version;
 }
-export const reportModelLines = (report: ReportData) =>
-  report.diagnoses.models.length
-    ? report.diagnoses.models.map(item => {
-        const code = item.model_sha256 ? ` (mã ${item.model_sha256.slice(0, 12)})` : '';
-        return `${modelName(item.model_version)}${code}: ${item.analyses} ảnh`;
-      })
+export function reportModelLines(report: ReportData) {
+  // Releases that share a name become one line.
+  const photos = new Map<string, number>();
+  for (const item of report.diagnoses.models) {
+    const name = modelName(item);
+    photos.set(name, (photos.get(name) ?? 0) + item.analyses);
+  }
+  return photos.size
+    ? [...photos].map(([name, count]) => `${name}: ${count} ảnh`)
     : ['Chưa có ảnh được chẩn đoán trong kỳ nên không có phiên bản AI.'];
+}
 export const alertStatusLabel = (status: ReportAlert['status']) =>
   status === 'open' ? 'Chưa đọc' : status === 'resolved' ? 'Đã xử lý' : 'Đã đọc';
 export const alertSummary = (report: ReportData) =>
