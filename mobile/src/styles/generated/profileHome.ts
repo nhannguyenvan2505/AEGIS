@@ -118,4 +118,60 @@ export const profileHome = StyleSheet.create({
     "fontSize": 12,
     "lineHeight": 17
   },
+  pfIdentity: {
+    "alignItems": "center",
+    "gap": 6,
+    "borderTopLeftRadius": 26,
+    "borderTopRightRadius": 26,
+    "borderBottomRightRadius": 26,
+    "borderBottomLeftRadius": 26,
+    "backgroundColor": "#dcf3e3",
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#bfe3ca",
+    "borderRightColor": "#bfe3ca",
+    "borderBottomColor": "#bfe3ca",
+    "borderLeftColor": "#bfe3ca",
+    "paddingTop": 20,
+    "paddingRight": 16,
+    "paddingBottom": 20,
+    "paddingLeft": 16
+  },
+  pfIdentityName: {
+    "color": "#132b23",
+    "fontSize": 22,
+    "lineHeight": 29,
+    "fontWeight": "800",
+    "textAlign": "center"
+  },
+  pfIdentityText: {
+    "color": "#3d6150",
+    "fontSize": 13,
+    "lineHeight": 19
+  },
+  pfNote: {
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": 10,
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
+    "backgroundColor": "#e3f2fb",
+    "paddingTop": 14,
+    "paddingRight": 14,
+    "paddingBottom": 14,
+    "paddingLeft": 14
+  },
+  pfNoteText: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 0,
+    "color": "#0b4f73",
+    "fontSize": 13,
+    "lineHeight": 19,
+    "fontWeight": "600"
+  },
 });

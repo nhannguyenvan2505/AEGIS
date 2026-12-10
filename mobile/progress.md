@@ -531,3 +531,10 @@
 - Các file đã chỉnh sửa: `src/features/prediction/{ForecastListScreen,PreviewForecastDetail}.tsx`, `useFieldReadings.ts`, `components/{ForecastFieldCard,ForecastDetailUI}.tsx`; xóa `components/Esp32RiskCard.tsx`; sửa `farms/{usePlotLive.ts,components/PlotCard.tsx,components/plot/ForecastTab.tsx}`, `dashboard/components/HomeStatusHero.tsx`, `src/styles/{_forecast,_forecastBoard,app}.scss`, `progress.md`.
 - Kết quả kiểm tra: `tsc --noEmit` và `eslint` đạt; đã xem hai trang trên LDPlayer.
 - # Vấn đề còn tồn tại: chưa thấy trạng thái cảnh báo vàng/đỏ vì ruộng thử đang ổn định.
+
+## 2026-12-10 — Giao diện mới trang Cá nhân
+
+- Công việc: thẻ hồ sơ nền ảnh, 3 số tổng nông trại/ruộng/diện tích, mỗi mục menu một thẻ (thêm Thông tin cá nhân, Lịch sử quét lá); làm mới trang thông tin cá nhân, chỉnh sửa hồ sơ, đổi mật khẩu. Nhánh `nvn/giao-dien-ca-nhan`.
+- Các file đã chỉnh sửa: `src/features/profile/{ProfileScreen,PersonalInfoScreen,EditProfileScreen}.tsx`, `components/{ProfileUI,ProfileHome}.tsx`, `src/features/auth/ChangePasswordScreen.tsx`, `src/styles/{_profile,_profileHome,app}.scss`, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` và `eslint` đạt; `profile.test.mjs` 8/9 (ca 4 lỗi ở `profileModel.ts`, không sửa); đã xem 4 trang trên LDPlayer.
+- # Vấn đề còn tồn tại: chưa bấm thử lưu hồ sơ, đổi mật khẩu, đăng xuất.

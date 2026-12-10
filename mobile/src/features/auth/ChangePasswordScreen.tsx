@@ -127,13 +127,19 @@ export function ChangePasswordScreen() {
             />
           </View>
 
+          <View style={s.pfNote}>
+            <Icon name="info" size={18} color="#0b6a99" />
+            <Text style={s.pfNoteText}>Nên chọn mật khẩu khác với mật khẩu cũ.</Text>
+          </View>
+
           {!!error && (
             <Text accessibilityRole="alert" style={s.error}>
               {error}
             </Text>
           )}
           <ProfileButton
-            title={busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+            title={busy ? 'Đang lưu…' : 'Đổi mật khẩu'}
+            icon="check"
             busy={busy}
             onPress={() => void submit()}
           />
