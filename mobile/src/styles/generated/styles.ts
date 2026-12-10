@@ -3,21 +3,28 @@ import { base } from './base';
 import { navigation } from './navigation';
 import { auth } from './auth';
 import { login } from './login';
+import { authPageShell } from './authPageShell';
+import { register } from './register';
 import { authPassword } from './authPassword';
 import { farm } from './farm';
-import { farm2 } from './farm2';
 import { farmControls } from './farmControls';
+import { farmList } from './farmList';
+import { farmField } from './farmField';
+import { plotDetail } from './plotDetail';
 import { scan } from './scan';
-import { scan2 } from './scan2';
 import { scanHistory } from './scanHistory';
+import { scanLens } from './scanLens';
+import { scanLens2 } from './scanLens2';
 import { forecast } from './forecast';
 import { forecastDetail } from './forecastDetail';
 import { forecastDetail2 } from './forecastDetail2';
 import { forecastHero } from './forecastHero';
+import { forecastBoard } from './forecastBoard';
 import { notifications } from './notifications';
 import { alertDetail } from './alertDetail';
 import { home } from './home';
 import { homeSheet } from './homeSheet';
+import { homeDashboard } from './homeDashboard';
 import { profile } from './profile';
 import { profile2 } from './profile2';
 import { reports } from './reports';
@@ -27,21 +34,28 @@ export const s = {
   ...navigation,
   ...auth,
   ...login,
+  ...authPageShell,
+  ...register,
   ...authPassword,
   ...farm,
-  ...farm2,
   ...farmControls,
+  ...farmList,
+  ...farmField,
+  ...plotDetail,
   ...scan,
-  ...scan2,
   ...scanHistory,
+  ...scanLens,
+  ...scanLens2,
   ...forecast,
   ...forecastDetail,
   ...forecastDetail2,
   ...forecastHero,
+  ...forecastBoard,
   ...notifications,
   ...alertDetail,
   ...home,
   ...homeSheet,
+  ...homeDashboard,
   ...profile,
   ...profile2,
   ...reports,

@@ -1,0 +1,459 @@
+// Leaf scanner (New UI): pale green pages matching the rest of the app.
+@use 'tokens' as *;
+
+$lensBg: #d9f0dd;
+$lensTint: #d3ecd8;
+$lensGreen: #0a7544;
+$lensInk: #132b23;
+$lensMuted: #56685f;
+
+.lensPage {
+  flex: 1;
+  background-color: $lensBg;
+}
+.lensHeader {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+}
+.lensIconButton {
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+  background-color: $card;
+}
+.lensHeading {
+  flex: 1;
+}
+.lensEyebrow {
+  color: $lensGreen;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+.lensTitle {
+  color: $lensInk;
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.lensBody {
+  flex-grow: 1;
+  width: 100%;
+  max-width: 480px;
+  align-self: center;
+  gap: 14px;
+  padding: 6px 20px 16px 20px;
+}
+
+// Viewfinder: a framed card; its height is set from the window size.
+.lensFinderFrame {
+  border-radius: 28px;
+  background-color: $card;
+  padding: 10px;
+  box-shadow: 0px 4px 14px rgba(18, 51, 43, 0.08);
+  elevation: 2;
+}
+.lensFinder {
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background-color: $lensTint;
+}
+.lensFill {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 100%;
+  height: 100%;
+}
+// Light wash over the guide photo so the camera button stands out.
+.lensDim {
+  opacity: 0.88;
+}
+.lensCorner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-color: #ffffff;
+}
+.lensCornerTL {
+  top: 14px;
+  left: 14px;
+  border-top-width: 4px;
+  border-left-width: 4px;
+  border-top-left-radius: 12px;
+}
+.lensCornerTR {
+  top: 14px;
+  right: 14px;
+  border-top-width: 4px;
+  border-right-width: 4px;
+  border-top-right-radius: 12px;
+}
+.lensCornerBL {
+  bottom: 14px;
+  left: 14px;
+  border-bottom-width: 4px;
+  border-left-width: 4px;
+  border-bottom-left-radius: 12px;
+}
+.lensCornerBR {
+  bottom: 14px;
+  right: 14px;
+  border-bottom-width: 4px;
+  border-right-width: 4px;
+  border-bottom-right-radius: 12px;
+}
+.lensFinderIcon {
+  width: 68px;
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 34px;
+  background-color: $card;
+  margin-bottom: 10px;
+}
+.lensFinderLabel {
+  border-radius: 999px;
+  background-color: $card;
+  padding: 6px 14px;
+}
+.lensFinderLabelText {
+  color: $lensInk;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lensTips {
+  flex-direction: row;
+  gap: 10px;
+}
+.lensTip {
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  border-radius: 18px;
+  background-color: $card;
+  padding: 10px 6px;
+}
+.lensTipIcon {
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 17px;
+  background-color: $lensTint;
+}
+.lensTipText {
+  color: $lensInk;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+// The diseases the model can recognise, with a sample photo of each.
+.lensSectionTitle {
+  color: $lensInk;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.lensDiseases {
+  gap: 8px;
+}
+.lensDisease {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  border-radius: 20px;
+  background-color: $card;
+  padding: 8px 14px 8px 8px;
+}
+.lensDiseasePhoto {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+}
+.lensDiseaseBody {
+  flex: 1;
+}
+.lensDiseaseName {
+  color: $lensInk;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.lensDiseaseText {
+  color: $lensMuted;
+  font-size: 13px;
+  line-height: 18px;
+  margin-top: 2px;
+}
+.lensCard {
+  border-radius: 20px;
+  background-color: $card;
+  padding: 14px 18px;
+}
+.lensCardTitle {
+  color: $lensInk;
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 700;
+}
+.lensCardText {
+  color: $lensMuted;
+  font-size: 14px;
+  line-height: 20px;
+  margin-top: 2px;
+}
+.lensError {
+  flex-direction: row;
+  gap: 10px;
+  border-radius: 16px;
+  background-color: #fde4e0;
+  padding: 12px 14px;
+}
+.lensErrorText {
+  flex: 1;
+  color: #9e2725;
+  font-size: 14px;
+  line-height: 20px;
+}
+.lensProgress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background-color: $lensTint;
+}
+.lensProgressFill {
+  width: 40%;
+  height: 100%;
+  border-radius: 4px;
+  background-color: $lensGreen;
+}
+
+// Bottom actions.
+.lensBar {
+  border-top-left-radius: 26px;
+  border-top-right-radius: 26px;
+  background-color: $card;
+  padding: 14px 20px 10px 20px;
+  box-shadow: 0px -3px 14px rgba(18, 51, 43, 0.1);
+  elevation: 10;
+}
+.lensShutterRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+}
+.lensRound {
+  align-items: center;
+  gap: 6px;
+  min-width: 72px;
+}
+.lensRoundCircle {
+  width: 54px;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 27px;
+  background-color: $lensTint;
+}
+.lensShutter {
+  width: 76px;
+  height: 76px;
+  border-radius: 38px;
+  border-width: 5px;
+  border-color: $lensTint;
+  background-color: $lensGreen;
+}
+.lensRoundText {
+  color: $lensInk;
+  font-size: 12px;
+  font-weight: 700;
+}
+.lensPrimary {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  border-radius: 999px;
+  background-color: $lensGreen;
+}
+.lensPrimaryText {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+}
+.lensSecondary {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 4px;
+}
+.lensSecondaryText {
+  color: $lensGreen;
+  font-size: 15px;
+  font-weight: 700;
+}
+.lensPressed {
+  opacity: 0.72;
+}
+.lensDisabled {
+  opacity: 0.5;
+}
+
+// Result view.
+.lensResultScroll {
+  padding: 4px 16px 24px 16px;
+}
+.lensResult {
+  gap: 12px;
+}
+.lensPhoto {
+  height: 320px;
+  overflow: hidden;
+  border-radius: 24px;
+  background-color: #17301f;
+}
+.lensBox {
+  position: absolute;
+  border-width: 2px;
+  border-color: #ffd27a;
+  border-radius: 8px;
+}
+.lensBoxSelected {
+  border-width: 4px;
+  border-color: #ffb21a;
+}
+// Sits above the box so it never hides a small lesion.
+.lensBoxTag {
+  position: absolute;
+  top: -20px;
+  left: -3px;
+  min-width: 20px;
+  align-items: center;
+  background-color: #ffd27a;
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  padding: 1px 6px;
+}
+.lensBoxTagText {
+  color: #3a2600;
+  font-size: 11px;
+  font-weight: 800;
+}
+.lensPager {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.lensPagerButton {
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+  background-color: #d9f0e0;
+}
+.lensPagerText {
+  flex: 1;
+  color: #132b23;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.lensScore {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  border-radius: 24px;
+  background-color: $card;
+  padding: 16px;
+}
+.lensRing {
+  width: 72px;
+  height: 72px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 36px;
+  border-width: 6px;
+}
+.lensRingText {
+  color: #132b23;
+  font-size: 17px;
+  font-weight: 800;
+}
+.lensScoreBody {
+  flex: 1;
+}
+.lensScoreTitle {
+  color: #132b23;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.lensScoreText {
+  color: #56685f;
+  font-size: 13px;
+  line-height: 19px;
+  margin-top: 2px;
+}
+.lensNote {
+  flex-direction: row;
+  gap: 12px;
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.lensNoteInfo {
+  background-color: #dbedff;
+}
+.lensNoteWarn {
+  background-color: #ffecb8;
+}
+.lensNoteText {
+  flex: 1;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.lensHint {
+  color: #56685f;
+  font-size: 13px;
+  line-height: 19px;
+}
+.lensResultButton {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  border-radius: 999px;
+  background-color: #0a7544;
+  margin-top: 16px;
+}
+.lensResultButtonText {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+}
+.lensResultLink {
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 6px;
+}
+.lensResultLinkText {
+  color: #056b3a;
+  font-size: 15px;
+  font-weight: 700;
+}

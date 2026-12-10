@@ -10,7 +10,7 @@ export const notifications = StyleSheet.create({
   noticeScroll: {
     "paddingTop": 10,
     "paddingRight": 16,
-    "paddingBottom": 95,
+    "paddingBottom": 112,
     "paddingLeft": 16
   },
   noticeColumn: {

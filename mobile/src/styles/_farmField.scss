@@ -1,0 +1,213 @@
+// Opened farm: photo card and the plot cards under it.
+@use 'tokens' as *;
+
+$flGreen: #0a7544;
+$flDeep: #05532f;
+$flInk: #132b23;
+$flMuted: #52645a;
+$flTint: #dcf3e3;
+
+.flHero {
+  overflow: hidden;
+  border-radius: 26px;
+  background-color: $card;
+  margin-bottom: 16px;
+  box-shadow: $shadowSoft;
+}
+.flHeroPhoto {
+  overflow: hidden;
+}
+.flHeroFill {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 100%;
+  height: 100%;
+}
+.flHeroWash {
+  background-color: rgba(3, 52, 30, 0.55);
+}
+.flHeroBody {
+  padding: 16px;
+  padding-bottom: 20px;
+}
+.flHeroTop {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.flHeroTag {
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.22);
+  padding: 5px 12px;
+}
+.flHeroTagText {
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+.flHeroButtons {
+  flex-direction: row;
+  gap: 10px;
+}
+.flHeroButton {
+  width: 42px;
+  height: 42px;
+  border-radius: 21px;
+  background-color: #ffffff;
+  align-items: center;
+  justify-content: center;
+}
+.flHeroName {
+  color: #ffffff;
+  font-size: 26px;
+  line-height: 33px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.flHeroLine {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+.flHeroText {
+  flex: 1;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 20px;
+}
+.flHeroStats {
+  flex-direction: row;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.flHeroStat {
+  flex: 1;
+  align-items: center;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.flHeroStatDivider {
+  border-left-width: 1px;
+  border-color: #dfe8e2;
+}
+.flHeroStatValue {
+  color: $flDeep;
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 800;
+}
+.flHeroStatLabel {
+  color: $flMuted;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+// Plot card; the left edge repeats the state colour.
+.flPlot {
+  border-radius: 22px;
+  background-color: $card;
+  border-left-width: 6px;
+  border-color: #c5d2ca;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: $shadowSoft;
+}
+.flPlotSafe {
+  border-color: #12a05a;
+}
+.flPlotWarning {
+  border-color: #f0b800;
+}
+.flPlotDanger {
+  border-color: #e5352b;
+}
+.flPlotHeading {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.flPlotName {
+  color: $flInk;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.flStatus {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-top: 12px;
+}
+.flStatusText {
+  flex: 1;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 800;
+}
+.flSeason {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.flSeasonText {
+  flex: 1;
+  color: $flInk;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.flReadings {
+  flex-direction: row;
+  gap: 10px;
+  margin-top: 10px;
+}
+.flReading {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  border-radius: 14px;
+  background-color: $bg;
+  padding: 10px 12px;
+}
+.flReadingValue {
+  color: $flInk;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.flReadingLabel {
+  color: $flMuted;
+  font-size: 12px;
+  line-height: 16px;
+}
+.flStale {
+  color: $flMuted;
+  font-size: 12px;
+  line-height: 17px;
+  margin-top: 7px;
+}
+.flOpen {
+  min-height: 46px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 23px;
+  background-color: $flTint;
+  margin-top: 12px;
+}
+.flOpenText {
+  color: $flDeep;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+}

@@ -1,0 +1,158 @@
+// Shared layout of the new registration, OTP and guest screens:
+// back button + eyebrow + title, scrolling content, primary action pinned at the bottom.
+@use 'tokens' as *;
+
+$shellInk: #132b23;
+$shellMuted: #4f5f57;
+$shellGreen: #033d28;
+$shellTonal: #e8f2ea;
+
+.shellPage {
+  flex: 1;
+  background-color: $bg;
+}
+.shellKeyboard {
+  flex: 1;
+}
+.shellHeader {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px 8px 8px;
+}
+.shellBack {
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+}
+.shellHeading {
+  flex: 1;
+}
+.shellEyebrow {
+  color: $shellGreen;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.shellTitle {
+  color: $shellInk;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+}
+.shellContent {
+  flex-grow: 1;
+  padding: 8px 20px 20px 20px;
+}
+.shellBottomBar {
+  background-color: $card;
+  padding: 12px 20px;
+}
+.shellButton {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  border-radius: 999px;
+  background-color: $primary;
+}
+.shellButtonText {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.shellPressed {
+  opacity: 0.75;
+}
+.shellDisabled {
+  opacity: 0.55;
+}
+
+// Information note.
+.shellNote {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  border-radius: 16px;
+  background-color: #e1f1f8;
+  padding: 14px 16px;
+}
+.shellNoteText {
+  flex: 1;
+  color: #09567a;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.shellError {
+  color: $danger;
+  font-size: 14px;
+  line-height: 20px;
+  margin-top: 12px;
+}
+.shellTextButton {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 8px;
+}
+.shellMutedText {
+  color: $shellMuted;
+  font-size: 15px;
+}
+.shellLinkText {
+  color: $shellGreen;
+  font-size: 15px;
+  font-weight: 700;
+}
+.shellLinkDisabled {
+  color: $shellMuted;
+}
+
+// Guest screen.
+.guestHero {
+  overflow: hidden;
+  border-radius: 24px;
+  margin-bottom: 16px;
+}
+.guestRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  border-radius: 24px;
+  background-color: $card;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+.guestRowIcon {
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background-color: $shellTonal;
+}
+.guestRowBody {
+  flex: 1;
+}
+.guestRowTitle {
+  color: $shellInk;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.guestRowText {
+  color: $shellMuted;
+  font-size: 14px;
+  line-height: 19px;
+}
+.guestNote {
+  margin-top: 4px;
+}

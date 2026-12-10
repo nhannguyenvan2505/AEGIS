@@ -16,7 +16,17 @@ const SLIDE_MS = 4500;
 const FADE_MS = 1000;
 
 /** `topInset` keeps the badge below the status bar, which the photo runs under. */
-export function LoginHero({ height, topInset }: { height: number; topInset: number }) {
+export function LoginHero({
+  height,
+  topInset,
+  title = 'Đồng ruộng trong tay',
+  text = 'Theo dõi ruộng lúa và biết khi nào cần kiểm tra lá.',
+}: {
+  height: number;
+  topInset: number;
+  title?: string;
+  text?: string;
+}) {
   const [index, setIndex] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [layers] = useState(() =>
@@ -33,7 +43,7 @@ export function LoginHero({ height, topInset }: { height: number; topInset: numb
     return () => subscription.remove();
   }, []);
 
-  // Only advance while the login screen is the one being shown.
+  // Only advance while the screen showing the slideshow is focused.
   useFocusEffect(
     useCallback(() => {
       if (reduceMotion) return;
@@ -102,10 +112,10 @@ export function LoginHero({ height, topInset }: { height: number; topInset: numb
         </View>
         <View>
           <Text maxFontSizeMultiplier={1.3} style={s.loginHeroTitle}>
-            Đồng ruộng trong tay
+            {title}
           </Text>
           <Text maxFontSizeMultiplier={1.3} style={s.loginHeroText}>
-            Theo dõi ruộng lúa và biết khi nào cần kiểm tra lá.
+            {text}
           </Text>
           <View
             style={s.loginHeroDots}

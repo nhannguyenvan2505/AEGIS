@@ -1,29 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import {
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomNavigation } from '../../components/BottomNavigation';
 import { Icon } from '../../components/Design';
-import { PageBackdrop } from '../../components/PageBackdrop';
-import { colors as theme } from '../../constants/theme';
 import { useAuth } from '../../state/AuthContext';
 import { s } from '../../styles/generated/styles';
+import { diseaseName } from '../diagnosis/scanHelpers';
 import { useFarmWorkspace } from '../farms/FarmWorkspace';
 import { useFarmData } from '../farms/useFarmData';
 import { useUnreadAlerts } from '../forecast-notifications/useUnreadAlerts';
 import type { FarmPlot } from '../farms/client';
 import { forecastNumber } from '../prediction/forecastFields';
 import { usePlotIot } from '../prediction/IotPreviewContext';
-import { HomeMetric, HomeSheet, homeColors as colors } from './components/HomeUI';
+import { useProfile } from '../profile/ProfileContext';
+import { HomeShortcuts, HomeToday } from './components/HomeActions';
 import { HomePlotPicker } from './components/HomePlotPicker';
+import { HomeRisk } from './components/HomeRisk';
+import { HomeSensors } from './components/HomeSensors';
+import { HomeStatusHero, type HomeStatus } from './components/HomeStatusHero';
+import { HomeSheet, homeColors as colors } from './components/HomeUI';
 import { simulatedSensors } from './simulatedSensors';
 import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
@@ -77,8 +73,7 @@ function DashboardHome() {
         : undefined;
   const [sheet, setSheet] = useState<'plots' | 'sensors'>();
   const hasUnread = useUnreadAlerts(session?.access_token);
-  const { fontScale, width } = useWindowDimensions();
-  const single = fontScale > 1.8 || width < 300;
+  const { profile } = useProfile();
   const { readings, forecast: outlook, refresh: refreshIot, liveIot } = usePlotIot(plot?.id);
   // Đồng hồ tự chạy: trạng thái Trực tuyến/Ngoại tuyến phải tự chuyển khi quá ngưỡng, kể cả khi ruộng không còn nhận số đo mới
   // (nếu chỉ tính khi vẽ lại màn hình thì nhãn sẽ đứng yên ở "Trực tuyến").
@@ -89,8 +84,19 @@ function DashboardHome() {
   }, []);
   const date = new Date(nowMs);
   const day = date.toLocaleDateString('vi-VN', { weekday: 'long' });
+  const hour = date.getHours();
+  const greeting =
+    hour < 11
+      ? 'Chào buổi sáng'
+      : hour < 14
+        ? 'Chào buổi trưa'
+        : hour < 18
+          ? 'Chào buổi chiều'
+          : 'Chào buổi tối';
+  const firstName = (session && profile.fullName.split(' ').filter(Boolean).at(-1)) || 'bạn';
   const shortDate = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-  // pH đất và lượng mưa: số mô phỏng (ESP32 không đo hai đại lượng này).
+  // pH đất và lượng mưa: số mô phỏng (ESP32 không đo hai đại lượng này). Giao diện không gắn nhãn
+  // theo quyết định của nhóm ngày 10/12/2026; người thuyết trình tự nêu.
   const plotId = plot?.id;
   const observedAt = readings.observedAt;
   const simulated = useMemo(
@@ -113,9 +119,6 @@ function DashboardHome() {
       ? `Trực tuyến · ${measuredTime}`
       : `Ngoại tuyến · ${measuredTime}${measuredToday ? '' : ` ${measured.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`}`;
   const highRisk = outlook?.status.tone === 'high' && liveIot ? liveIot.alert : undefined;
-  const alertHeadline = highRisk
-    ? `${highRisk.title}${readings.humidity === null ? '' : ` (Độ ẩm ${forecastNumber(readings.humidity)}%)`}`
-    : '';
   const plotSummary = plot
     ? [
         farm?.name,
@@ -130,6 +133,30 @@ function DashboardHome() {
       ? 'Đang tải ruộng…'
       : 'Chọn ruộng để theo dõi');
   const refreshing = (workspace.loading || resource.loading) && !!farm;
+  const sensorAlert = liveIot?.alert;
+  const status: HomeStatus = !sensorAlert
+    ? 'unknown'
+    : sensorAlert.level === 'safe'
+      ? 'safe'
+      : sensorAlert.level === 'high'
+        ? 'danger'
+        : 'warning';
+  const disease = sensorAlert?.disease ? ` · ${diseaseName(sensorAlert.disease)}` : '';
+  const statusTitle = {
+    safe: 'Ruộng ổn định',
+    warning: `Cần chú ý${disease}`,
+    danger: `Nguy cơ cao${disease}`,
+    unknown: 'Chưa có số đo',
+  }[status];
+  const measuredDay = measured?.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+  // An old reading must not read as the current state of the field.
+  const statusText = !sensorAlert
+    ? 'Kết nối thiết bị tại ruộng để theo dõi tình trạng.'
+    : !online
+      ? `Theo số đo cuối lúc ${measuredTime}${measuredToday ? '' : ` ngày ${measuredDay}`}, thiết bị đang ngoại tuyến.`
+      : status === 'safe'
+        ? 'Tiếp tục theo dõi số đo tại ruộng.'
+        : 'Kiểm tra lá trong 24 giờ tới.';
 
   function refresh() {
     refreshIot();
@@ -143,102 +170,40 @@ function DashboardHome() {
   }
 
   return (
-    <SafeAreaView style={s.homePage}>
-      <PageBackdrop />
+    <SafeAreaView style={s.dashPage}>
       <ScrollView
-        contentContainerStyle={s.homeScroll}
+        contentContainerStyle={s.dashScroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />
         }
       >
-        <View style={s.homeColumn}>
-          <View style={s.homeHeader}>
-            <Text accessibilityRole="header" style={s.homeBrand}>
-              AEGIS
-              <Text style={s.homeDate}>
-                {' '}
-                · {day}, {shortDate}
+        <View style={s.dashColumn}>
+          <View style={s.dashHeader}>
+            <View style={s.homeGrow}>
+              <Text maxFontSizeMultiplier={1.2} style={s.dashDate}>
+                AEGIS · {day}, {shortDate}
               </Text>
-            </Text>
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+                style={s.dashGreeting}
+              >
+                {greeting}, {firstName}
+              </Text>
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
                 hasUnread ? 'Mở thông báo, có thông báo chưa đọc' : 'Mở thông báo'
               }
-              hitSlop={4}
               onPress={() => router.push('/notifications')}
-              style={({ pressed }) => [s.homeNotification, pressed && s.homePressed]}
+              style={({ pressed }) => [s.dashBell, pressed && s.homePressed]}
             >
-              <Icon name="bell" color={colors.ink} size={19} />
-              {hasUnread && <View style={s.homeNotificationDot} />}
+              <Icon name="bell" color={colors.ink} size={22} />
+              {hasUnread && <View style={s.dashBellDot} />}
             </Pressable>
-          </View>
-
-          <Pressable
-            testID="home-field-selector"
-            accessibilityRole="button"
-            accessibilityLabel={
-              plot ? `Đổi ruộng đang theo dõi, ${plot.name}` : 'Chọn ruộng đang theo dõi'
-            }
-            accessibilityHint="Mở danh sách nông trại và ruộng"
-            onPress={() => setSheet('plots')}
-            style={({ pressed }) => [s.homeFieldCard, pressed && s.homePressed]}
-          >
-            <Image
-              source={require('../../../assets/images/rice-field-morning.jpg')}
-              resizeMode="cover"
-              style={s.homeFieldImage}
-              accessible={false}
-            />
-            <View style={s.homeGrow}>
-              <Text numberOfLines={1} style={s.homeFieldName}>
-                {plotTitle}
-              </Text>
-              <Text numberOfLines={1} style={s.homeFarmName}>
-                {plotSummary}
-              </Text>
-              {!!plot && (
-                <View style={s.homeFieldBadge}>
-                  <Text style={s.homeFieldBadgeText}>Đang theo dõi</Text>
-                </View>
-              )}
-            </View>
-            <View style={s.homeFieldChevron}>
-              <Icon name="chevron-down" size={18} color={colors.green} />
-            </View>
-          </Pressable>
-
-          <View style={s.homeQuick}>
-            {(
-              [
-                ['camera', 'Khám lúa', '/diagnosis'],
-                ['activity', 'Dự báo', null],
-                ['bar-chart-2', 'Báo cáo', '/reports'],
-                ['check-square', 'Nhiệm vụ', '/followups'],
-              ] as const
-            ).map(([icon, label, path]) => (
-              <Pressable
-                key={label}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                onPress={() => (path ? router.push(path) : openForecast())}
-                style={({ pressed }) => [s.homeQuickItem, pressed && s.homePressed]}
-              >
-                <View style={s.homeQuickIcon}>
-                  <Icon name={icon} size={20} color={colors.green} />
-                </View>
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                  maxFontSizeMultiplier={1.2}
-                  style={s.homeQuickText}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
           </View>
 
           {!!(workspace.error || resource.error) && (
@@ -251,89 +216,35 @@ function DashboardHome() {
             </View>
           )}
 
-          {!!highRisk && (
-            <Pressable
-              testID="home-sensor-alert"
-              accessibilityRole="button"
-              accessibilityLabel={`${alertHeadline}. Xem số đo môi trường cần chú ý`}
-              onPress={() => setSheet('sensors')}
-              style={({ pressed }) => [s.homeAlert, pressed && s.homePressed]}
-            >
-              <Text numberOfLines={2} style={s.homeAlertTitle}>
-                {alertHeadline}
-              </Text>
-              <Text style={s.homeAlertAction}>Kiểm tra →</Text>
-            </Pressable>
-          )}
-
-          <View style={s.homeSectionHeader}>
-            <Text accessibilityRole="header" style={s.homeSectionTitle}>
-              Nhịp sống của ruộng
-            </Text>
-            <View style={[s.homeConnection, !online && s.homeConnectionIdle]}>
-              <View style={[s.homeConnectionDot, !online && s.homeConnectionDotIdle]} />
-              <Text style={[s.homeConnectionText, !online && s.homeConnectionTextIdle]}>
-                {connection}
-              </Text>
-            </View>
-          </View>
-          <View style={s.homeMetrics}>
-            <HomeMetric
-              label="Nhiệt độ"
-              value={readings.temperature}
-              unit="°C"
-              icon="thermometer"
-              single={single}
-              accent={theme.warning}
-              min={15}
-              max={40}
-            />
-            <HomeMetric
-              label="Độ ẩm"
-              value={readings.humidity}
-              unit="%"
-              icon="droplet"
-              single={single}
-              accent={theme.info}
-              min={0}
-              max={100}
-            />
-            <HomeMetric
-              label="pH đất"
-              value={simulated?.soilPh ?? null}
-              unit="pH"
-              icon="activity"
-              single={single}
-              accent={theme.info}
-              min={4}
-              max={9}
-            />
-            <HomeMetric
-              label="Lượng mưa"
-              value={simulated?.rainfall ?? null}
-              unit="mm"
-              icon="cloud-rain"
-              single={single}
-              accent={theme.info}
-              min={0}
-              max={50}
-            />
-          </View>
-
-          <Pressable
-            testID="home-open-forecast"
-            accessibilityRole="button"
-            onPress={openForecast}
-            style={({ pressed }) => [s.homeForecastLink, pressed && s.homePressed]}
-          >
-            <Text style={s.homeForecastTitle}>Dự báo nguy cơ 72 giờ tới</Text>
-            <Icon name="arrow-right" color={theme.textOnPrimary} size={18} />
-          </Pressable>
+          <HomeStatusHero
+            status={status}
+            disease={sensorAlert?.disease}
+            title={statusTitle}
+            text={statusText}
+            plotName={plotTitle}
+            plotMeta={plotSummary}
+            hasPlot={!!plot}
+            sample={ready && !session && !!plot}
+            onSelectPlot={() => setSheet('plots')}
+            onOpenForecast={openForecast}
+          />
+          <HomeSensors
+            temperature={readings.temperature}
+            humidity={readings.humidity}
+            history={liveIot?.history ?? []}
+            online={online}
+            connection={connection}
+            simulated={simulated}
+            onPress={() => setSheet('sensors')}
+          />
+          <HomeRisk token={session?.access_token} plotId={plot?.id} />
+          <HomeToday alert={sensorAlert} onOpenForecast={openForecast} />
+          <HomeShortcuts />
           {ready && !session && (
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/login')}
-              style={s.homeSignIn}
+              style={s.dashSignIn}
             >
               <Text style={s.homeLinkText}>Đăng nhập để theo dõi mùa vụ của bạn</Text>
               <Icon name="arrow-right" color={colors.green} size={16} />
@@ -375,7 +286,12 @@ function DashboardHome() {
           <Text style={s.homePlotChoiceTitle}>{plot?.name ?? 'Ruộng đang xem'}</Text>
           {!!liveIot && <Text style={s.homeUpdated}>Thiết bị ESP32 · {liveIot.deviceUid}</Text>}
           {sensorLabels.map((label, index) => {
-            const value = [readings.temperature, readings.humidity, simulated?.soilPh ?? null, simulated?.rainfall ?? null][index];
+            const value = [
+              readings.temperature,
+              readings.humidity,
+              simulated?.soilPh ?? null,
+              simulated?.rainfall ?? null,
+            ][index];
             const unit = ['°C', '%', ' pH', ' mm'][index];
             return (
               <View key={label} style={s.homeSensorRow}>

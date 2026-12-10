@@ -11,7 +11,7 @@ export const forecastDetail = StyleSheet.create({
     "flexGrow": 1,
     "paddingTop": 4,
     "paddingRight": 16,
-    "paddingBottom": 95,
+    "paddingBottom": 112,
     "paddingLeft": 16
   },
   forecastDetailColumn: {

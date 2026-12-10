@@ -1,25 +1,48 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
-import { Icon } from '../../components/Design';
+import { Pressable, Text, View } from 'react-native';
+import { Icon, type IconName } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import type { Farm, FarmPlot, FarmSeason } from '../farms/client';
-import { diseaseName } from '../diagnosis/scanHelpers';
-import { currentSeason } from './forecastFields';
-import { detailDate } from './forecastDetail';
-import { usePlotIot } from './IotPreviewContext';
-import {
-  DetailCard,
-  DetailChecklist,
-  DetailHero,
-  DetailMeta,
-  DetailReadings,
-  DetailReadingsHeader,
-  ForecastDetailPage,
-  detailColors,
-} from './components/ForecastDetailUI';
-import { Esp32RiskCard } from './components/Esp32RiskCard';
+import { HomeRisk } from '../dashboard/components/HomeRisk';
+import { HomeStatusHero } from '../dashboard/components/HomeStatusHero';
+import { DiseaseList } from '../farms/components/plot/ForecastTab';
+import { Reading } from '../farms/components/PlotCard';
+import { usePlotLive } from '../farms/usePlotLive';
+import { currentSeason, forecastNumber } from './forecastFields';
+import { ForecastDetailPage } from './components/ForecastDetailUI';
 
-// Sensor microclimate warning for the plot, then the risk assessment over its recent ESP32 hours.
+function Step({
+  icon,
+  title,
+  body,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  body: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [s.flRow, pressed && s.farmPressed]}
+    >
+      <View style={s.flTile}>
+        <Icon name={icon} size={22} color="#0a7544" />
+      </View>
+      <View style={s.farmGrow}>
+        <Text style={s.flRowTitle}>{title}</Text>
+        <Text style={s.flRowText}>{body}</Text>
+      </View>
+      {onPress && <Icon name="chevron-right" size={20} color="#52645a" />}
+    </Pressable>
+  );
+}
+
+// What the field needs first: its state, the next three days, each disease, what to do,
+// and only then why.
 export function PreviewForecastDetail({
   token,
   farm,
@@ -31,116 +54,122 @@ export function PreviewForecastDetail({
   plot: FarmPlot;
   seasons: FarmSeason[];
 }) {
-  const { readings, forecast, refresh, liveIot } = usePlotIot(plot.id);
+  const { reading, status, online, measuredAt, forecast, live, refresh } = usePlotLive(plot.id);
   const season = currentSeason(seasons);
-  const risk = <Esp32RiskCard key={plot.id} token={token} plotId={plot.id} />;
-  if (!forecast)
-    return (
-      <ForecastDetailPage onRefresh={refresh}>
-        <DetailHero
-          status={{ label: 'Chưa có số đo', tone: 'pending' }}
-          farm={farm}
-          plot={plot}
-          season={season}
-          readState="Đang chờ"
-          title="Chờ số đo từ cảm biến"
-          time="Chưa có số đo"
-          note="Cảnh báo vi khí hậu sẽ hiển thị khi ruộng nhận được số đo từ thiết bị ESP32."
-        />
-        <DetailReadingsHeader onRefresh={refresh} />
-        <DetailReadings readings={readings} plotId={plot.id} />
-        {risk}
-      </ForecastDetailPage>
-    );
-  const { status } = forecast;
-  const high = status.tone === 'high';
-  // Name only the disease the sensor alert points to; the other advice stays generic.
-  const disease = liveIot ? liveIot.alert.disease : 'rice_blast';
+  const level = status.level === 'none' ? 'unknown' : status.level;
+  const alerting = level === 'warning' || level === 'danger';
+  const disease = reading?.alert.disease;
+  // An old reading must not read as the current state of the field.
+  const heroText = !reading
+    ? 'Cảnh báo sẽ hiện khi ruộng nhận được số đo từ thiết bị ESP32.'
+    : !online
+      ? `Theo số đo cuối lúc ${measuredAt}, thiết bị đang ngoại tuyến.`
+      : alerting
+        ? 'Kiểm tra lá trong 24 giờ tới.'
+        : 'Tiếp tục theo dõi số đo tại ruộng.';
   return (
-    <ForecastDetailPage onRefresh={refresh}>
-      <DetailHero
-        status={status}
-        farm={farm}
-        plot={plot}
-        season={season}
-        readState="Đang theo dõi"
-        title={forecast.title}
-        time={detailDate(forecast.issuedAt, false, true)}
-        note="Đánh giá điều kiện môi trường để ưu tiên kiểm tra, chưa xác nhận lúa đã nhiễm bệnh."
+    <ForecastDetailPage
+      title={plot.name}
+      eyebrow={[farm.name, season?.name.split(' (')[0]]
+        .filter(Boolean)
+        .join(' · ')
+        .toLocaleUpperCase('vi-VN')}
+      onRefresh={refresh}
+    >
+      <HomeStatusHero
+        status={level}
+        disease={disease}
+        title={status.label}
+        text={heroText}
+        plotName={plot.name}
+        plotMeta=""
+        hasPlot
+        sample={false}
+        actionLabel="Quét lá kiểm tra"
+        onOpenForecast={() => router.push('/diagnosis')}
+      />
+      <HomeRisk token={token} plotId={plot.id} />
+
+      <Text accessibilityRole="header" style={s.pdTitle}>
+        Theo dõi theo bệnh
+      </Text>
+      <DiseaseList key={plot.id} token={token} plotId={plot.id} />
+
+      <Text accessibilityRole="header" style={s.pdTitle}>
+        Việc nên làm
+      </Text>
+      <Step
+        icon="search"
+        title={alerting ? 'Kiểm tra lá trong 24 giờ' : 'Tiếp tục quan sát lá lúa'}
+        body={
+          alerting && disease === 'rice_blast'
+            ? 'Chú ý vết hình thoi, tâm xám, viền nâu. Chạm để chụp lá kiểm tra.'
+            : 'Chạm để chụp những lá có dấu hiệu bất thường.'
+        }
+        onPress={() => router.push('/diagnosis')}
+      />
+      <Step
+        icon="droplet"
+        title={alerting ? 'Theo dõi độ ẩm sau mưa' : 'Theo dõi điều kiện ruộng'}
+        body={
+          alerting
+            ? 'Kiểm tra lại số đo sau mưa hoặc khi lá còn ướt.'
+            : 'Xem lại số đo khi có mưa hoặc độ ẩm tăng.'
+        }
+      />
+      <Step
+        icon="shield"
+        title="Đừng phun thuốc chỉ vì cảnh báo"
+        body="Thấy triệu chứng thì nhờ cán bộ kỹ thuật xác minh trước khi xử lý."
       />
 
-      <DetailCard title="Phân tích nguyên nhân">
-        <Text testID="forecast-explanation" style={s.forecastDetailBody}>
-          {forecast.explanation}
-        </Text>
-        <View style={s.forecastDetailMetadata}>
-          <DetailMeta
-            label="Nguồn dữ liệu"
-            value={liveIot ? `ESP32 MQTT (${liveIot.deviceUid})` : 'Số đo IoT của ruộng'}
-          />
-          <DetailMeta label="Đo lúc" value={detailDate(readings.observedAt, false, true)} />
-        </View>
-      </DetailCard>
-
-      <DetailReadingsHeader onRefresh={refresh} />
-      <DetailReadings readings={readings} plotId={plot.id} />
-      <Text style={s.forecastDetailFootnote}>
-        Đo lúc {detailDate(readings.observedAt, false, true)} · dấu — là chưa có số đo.
+      <Text accessibilityRole="header" style={s.pdTitle}>
+        Vì sao có đánh giá này
       </Text>
-
-      <View
-        testID="forecast-outlook"
-        style={[
-          s.forecastDetailOutlook,
-          high ? s.forecastDetailOutlookHigh : s.forecastDetailOutlookLow,
-        ]}
-      >
-        <View style={s.forecastDetailOutlookLabel}>
-          <Icon
-            name={high ? 'alert-triangle' : 'activity'}
-            size={16}
-            color={detailColors[status.tone]}
-          />
-          <Text style={[s.forecastDetailOutlookEyebrow, { color: detailColors[status.tone] }]}>
-            {status.label.toLocaleUpperCase('vi-VN')} · THEO SỐ ĐO MỚI NHẤT
+      <View style={s.pdSeason}>
+        {reading && forecast ? (
+          <>
+            <Text testID="forecast-explanation" style={s.fcBody}>
+              {forecast.explanation}
+            </Text>
+            <View style={s.flReadings}>
+              <Reading
+                icon="thermometer"
+                color="#d2570c"
+                label="Nhiệt độ"
+                value={`${forecastNumber(reading.temperature)}°C`}
+              />
+              <Reading
+                icon="droplet"
+                color="#0b6a99"
+                label="Độ ẩm"
+                value={`${forecastNumber(reading.humidity)}%`}
+              />
+            </View>
+            <View testID="forecast-outlook" style={[s.pdNote, s.fcOutlook]}>
+              <Icon name="info" size={18} color="#0b6a99" />
+              <Text style={s.pdNoteText}>{forecast.outlook}</Text>
+            </View>
+            <Text style={s.flStale}>
+              Thiết bị {live?.deviceUid} · đo lúc {measuredAt}. Cảnh báo vi khí hậu tại thời điểm
+              đo, không phải dự báo cho những ngày tới.
+            </Text>
+          </>
+        ) : (
+          <Text style={s.fcBody}>
+            Ruộng chưa có số đo nên chưa thể đánh giá. Hãy kiểm tra thiết bị tại ruộng.
           </Text>
-        </View>
-        <Text style={s.forecastDetailOutlookTitle}>
-          {disease ? diseaseName(disease) : 'Điều kiện vi khí hậu'}
-        </Text>
-        <Text style={s.forecastDetailBody}>{forecast.outlook}</Text>
-        <Text style={s.forecastDetailFootnote}>
-          Cảnh báo vi khí hậu tại thời điểm đo, không phải dự báo cho những ngày tới.
-        </Text>
+        )}
       </View>
 
-      {risk}
-
-      <Text accessibilityRole="header" style={s.forecastDetailSectionTitle}>
-        Khuyến nghị hành động
-      </Text>
-      <DetailChecklist
-        steps={[
-          {
-            title: high ? 'Kiểm tra lá trong 24 giờ' : 'Tiếp tục quan sát lá lúa',
-            body:
-              high && disease === 'rice_blast'
-                ? 'Chú ý vết hình thoi, tâm xám và viền nâu. Chụp rõ hai mặt lá nếu phát hiện dấu hiệu bất thường.'
-                : 'Quan sát lá định kỳ và chụp lại các vùng có dấu hiệu bất thường để kiểm tra thêm.',
-            action: { label: 'Mở Khám lúa AI', onPress: () => router.push('/diagnosis') },
-          },
-          {
-            title: high ? 'Theo dõi độ ẩm sau mưa' : 'Theo dõi điều kiện ruộng',
-            body: high
-              ? 'Kiểm tra lại số đo sau mưa hoặc khi lá còn ướt.'
-              : 'Cập nhật số đo khi có mưa, độ ẩm tăng hoặc điều kiện ruộng thay đổi.',
-          },
-          {
-            title: 'Không phun thuốc chỉ dựa vào cảnh báo',
-            body: 'Nếu thấy triệu chứng, nhờ cán bộ kỹ thuật xác minh trước khi xử lý.',
-          },
-        ]}
-      />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push(`/farms/${farm.id}/plots/${plot.id}`)}
+        style={({ pressed }) => [s.farmFab, s.pdButton, pressed && s.farmFabPressed]}
+      >
+        <Text style={s.farmFabText}>Mở ruộng</Text>
+        <Icon name="arrow-right" size={19} color="#ffffff" />
+      </Pressable>
     </ForecastDetailPage>
   );
 }

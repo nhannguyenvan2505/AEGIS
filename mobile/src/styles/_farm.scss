@@ -53,19 +53,6 @@
   line-height: 22px;
   margin-bottom: 2px;
 }
-.farmSearch {
-  min-height: $controlHeight;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  border-width: 1px;
-  border-color: $border;
-  border-radius: $radiusControl;
-  background-color: $card;
-  padding-left: 12px;
-  padding-right: 6px;
-  margin-bottom: 12px;
-}
 .farmSearchInput {
   flex: 1;
   min-width: 0px;
@@ -93,60 +80,9 @@
   padding: 14px;
   margin-bottom: 12px;
 }
-.farmListCard {
-  border-width: 1px;
-  border-color: $divider;
-  padding: 14px;
-}
-.farmSelectedCard {
-  border-color: $accent;
-}
-.farmCardHeading {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  padding-right: 40px;
-}
-.farmCardMain {
-  width: 100%;
-}
-.farmCardActions {
-  margin-top: 10px;
-}
 .farmGrow {
   flex: 1;
   min-width: 0px;
-}
-.farmCardTitle {
-  color: $ink;
-  font-size: 15px;
-  line-height: 21px;
-  font-weight: 600;
-}
-.farmCardAddress {
-  color: $muted;
-  font-size: 12px;
-  line-height: 18px;
-}
-.farmCardStats {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-}
-.farmStatsText {
-  color: $ink;
-  font-size: 13px;
-  line-height: 19px;
-  font-weight: 600;
-  flex-shrink: 1;
-}
-.farmSelectionText {
-  color: $accent;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
 }
 .farmCardFooter {
   flex-direction: row;
@@ -234,46 +170,6 @@
   font-size: 13px;
   line-height: 19px;
 }
-.farmDetailName {
-  color: $ink;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 700;
-}
-.farmInfoRow {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-.farmSummaryBar {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background-color: $primaryTint;
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-top: 10px;
-}
-.farmDetailNotes {
-  color: $muted;
-  font-size: 14px;
-  line-height: 22px;
-  margin-top: 12px;
-}
-.farmSectionTitle {
-  color: $ink;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 700;
-  margin-top: 4px;
-  margin-bottom: 10px;
-}
-.farmPlotCard {
-  border-width: 1px;
-  border-color: $divider;
-}
 .farmActions {
   flex-direction: row;
   gap: 10px;
@@ -283,117 +179,6 @@
   width: 100%;
   max-width: 560px;
   align-self: center;
-}
-.farmSeasonCard {
-  width: 100%;
-  max-width: 560px;
-  align-self: center;
-  background-color: $card;
-  border-radius: $radiusCard;
-  border-width: 1px;
-  border-color: $divider;
-  padding: 14px;
-  margin-bottom: 12px;
-  gap: 8px;
-}
-.farmSeasonHeading {
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-.farmSeasonName {
-  flex: 1;
-  color: $ink;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-}
-.farmCropTag {
-  max-width: 50%;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background-color: $primaryTint;
-}
-.farmCropTagText {
-  color: $accent;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-}
-.farmSeasonStatus {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.farmSeasonStatusText {
-  flex: 1;
-  color: $accent;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
-}
-.farmSeasonStatusIdle {
-  color: $muted;
-}
-.farmSeasonPercent {
-  color: $ink;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 700;
-}
-.farmSeasonBar {
-  height: 6px;
-  border-radius: 3px;
-  background-color: $divider;
-  overflow: hidden;
-}
-.farmSeasonBarFill {
-  height: 6px;
-  border-radius: 3px;
-  background-color: $primary;
-}
-.farmSeasonBarEnded {
-  background-color: $subtle;
-}
-.farmSeasonDates {
-  color: $muted;
-  font-size: 11px;
-  line-height: 16px;
-}
-.farmSeasonActions {
-  flex-direction: row;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top-width: 1px;
-  border-color: $divider;
-}
-.farmCardAction {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding-left: 12px;
-  padding-right: 12px;
-  border-width: 1px;
-  border-color: $divider;
-  border-radius: 16px;
-  background-color: $card;
-}
-.farmCardActionDanger {
-  border-color: #fecaca;
-}
-.farmCardActionText {
-  color: $accent;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-}
-.farmCardActionTextDanger {
-  color: #dc2626;
 }
 .farmButtonRow {
   flex-direction: row;
@@ -442,15 +227,4 @@
 }
 .farmSelectOptionSelected {
   background-color: $primaryTint;
-}
-.farmEditButton {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background-color: $primaryTint;
-  align-items: center;
-  justify-content: center;
 }

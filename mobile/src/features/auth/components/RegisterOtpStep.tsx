@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
 import { Icon } from '../../../components/Design';
 import { ApiError, confirmRegisterOtp, requestRegisterOtp } from '../../../services/api';
 import { s } from '../../../styles/generated/styles';
-import { authThemes } from '../authTheme';
 import { useAuthForm } from '../useAuthForm';
 import { validateRegisterOtp, type RegisterOtpValues } from '../validation';
-import { AuthField } from './AuthField';
-import { AuthSecurityNote, AuthSubmitButton } from './AuthLayout';
+import { ShellNote } from './AuthPageShell';
+import { LoginField } from './LoginField';
+import { RegisterLayout, RegisterSubmitButton } from './RegisterLayout';
 
 export type RegisterOtpChallenge = {
   fullName: string;
@@ -82,23 +82,12 @@ export function RegisterOtpStep({
   const resendDisabled = sending || cooldown > 0;
 
   return (
-    <View>
-      <View style={s.forgotStatus}>
-        <Icon name="check-circle" size={16} color={authThemes.register.link} />
-        <Text style={s.forgotStatusText}>Đã gửi mã OTP 6 số</Text>
-      </View>
-      <View style={s.forgotEmail}>
-        <Icon name="mail" size={19} color={authThemes.register.link} />
-        <Text numberOfLines={1} style={s.forgotEmailText}>
-          {challenge.maskedEmail}
-        </Text>
-      </View>
-      <Text style={s.forgotMessage}>
-        Nhập mã xác thực trong email (kiểm tra cả mục thư rác). Mã có hiệu lực trong 5 phút.
-      </Text>
-
-      <AuthField
-        variant="register"
+    <RegisterLayout
+      title="Nhập mã OTP"
+      subtitle={`Mã 6 chữ số đã được gửi tới ${challenge.maskedEmail}. Hãy kiểm tra cả mục thư rác. Mã có hiệu lực trong 5 phút.`}
+      onBack={onBack}
+    >
+      <LoginField
         label="Mã OTP"
         icon="shield"
         placeholder="Nhập 6 chữ số"
@@ -112,38 +101,30 @@ export function RegisterOtpStep({
       />
 
       {challenge.deliveryMode === 'dev_log' && (
-        <View style={s.pwNote}>
-          <Icon name="info" size={15} color="#4b5563" />
-          <Text style={s.pwNoteText}>
-            Chế độ thử nghiệm chưa cấu hình SMTP: xem mã OTP trong terminal Backend.
-          </Text>
-        </View>
+        <ShellNote text="Chế độ thử nghiệm chưa cấu hình SMTP: xem mã OTP trong terminal Backend." />
       )}
 
       {!!visibleError && (
-        <Text accessibilityRole="alert" style={s.error}>
+        <Text accessibilityRole="alert" style={s.shellError}>
           {visibleError}
         </Text>
       )}
 
-      <AuthSubmitButton
-        variant="register"
+      <RegisterSubmitButton
         title={busy ? 'Đang xác nhận…' : 'Xác nhận tạo tài khoản'}
-        disabled={busy}
+        icon="check"
+        busy={busy}
         onPress={() => void submit()}
       />
 
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ disabled: resendDisabled }}
         disabled={resendDisabled}
         onPress={() => void resendOtp()}
-        style={({ pressed }) => [
-          s.forgotResend,
-          resendDisabled && s.pwOtpResendDisabled,
-          pressed && !resendDisabled && s.authPagePressed,
-        ]}
+        style={({ pressed }) => [s.shellTextButton, pressed && s.shellPressed]}
       >
-        <Text style={[s.forgotResendText, resendDisabled && s.pwOtpResendTextDisabled]}>
+        <Text style={[s.shellLinkText, resendDisabled && s.shellLinkDisabled]}>
           {sending
             ? 'Đang gửi lại…'
             : cooldown > 0
@@ -152,12 +133,14 @@ export function RegisterOtpStep({
         </Text>
       </Pressable>
 
-      <Pressable accessibilityRole="button" style={s.forgotBack} onPress={onBack}>
-        <Icon name="arrow-left" size={17} color={authThemes.register.link} />
-        <Text style={s.forgotBackText}>Quay lại sửa thông tin</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onBack}
+        style={({ pressed }) => [s.shellTextButton, pressed && s.shellPressed]}
+      >
+        <Icon name="arrow-left" size={17} color="#033d28" />
+        <Text style={s.shellLinkText}>Quay lại sửa thông tin</Text>
       </Pressable>
-
-      <AuthSecurityNote variant="register" />
-    </View>
+    </RegisterLayout>
   );
 }

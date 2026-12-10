@@ -172,7 +172,7 @@
   margin-bottom: 12px;
 }
 .farmContentWithFab {
-  padding-bottom: 158px;
+  padding-bottom: 196px;
 }
 .farmFabWrap {
   position: absolute;
@@ -184,12 +184,12 @@
 .farmFabInner {
   width: 100%;
   max-width: 600px;
-  align-items: flex-end;
+  align-items: stretch;
 }
 .farmFab {
-  min-height: 48px;
-  border-radius: 24px;
-  background-color: $primary;
+  min-height: 56px;
+  border-radius: 28px;
+  background-color: #0a7544;
   flex-direction: row;
   align-items: center;
   justify-content: center;
@@ -203,7 +203,7 @@
 }
 .farmFabText {
   color: #ffffff;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 22px;
   font-weight: 700;
 }

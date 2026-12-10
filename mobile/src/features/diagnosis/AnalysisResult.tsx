@@ -1,103 +1,236 @@
-import { Text, View } from 'react-native';
-import { Icon } from '../../components/Design';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, Text, View, type ImageURISource } from 'react-native';
+import { Icon, type IconName } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import type { Analysis } from '../../types/domain';
-import { resultSummary, scanColors, scanDate } from './scanHelpers';
+import { diseaseName, resultSummary, scanDate } from './scanHelpers';
+
 const rejectionTitles: Record<string, string> = {
   rejected_non_rice: 'Chưa nhận ra cây lúa trong ảnh',
   rejected_poor_quality: 'Ảnh chưa đủ chất lượng để phân tích',
   rejected_uncertain_scope: 'Chưa chắc đây là cây lúa',
 };
+
+type Size = { width: number; height: number };
+type Detection = Analysis['detections'][number];
+
+/** Boxes arrive in pixels of the original photo, so its size is needed to place them. */
+function useImageSize(source?: ImageURISource, known?: Size) {
+  const [loaded, setLoaded] = useState<Size & { uri: string }>();
+  // Strings, not the source object: callers build a new object on every render.
+  const uri = source?.uri;
+  const authorization = source?.headers?.Authorization;
+  useEffect(() => {
+    if (!uri || known) return;
+    let active = true;
+    const done = (width: number, height: number) => {
+      if (active) setLoaded({ uri, width, height });
+    };
+    // Without the size the photo is still shown, only without boxes.
+    if (authorization)
+      Image.getSizeWithHeaders(uri, { Authorization: authorization }, done, () => {});
+    else Image.getSize(uri, done, () => {});
+    return () => {
+      active = false;
+    };
+  }, [uri, authorization, known]);
+  return known ?? (loaded && loaded.uri === uri ? loaded : undefined);
+}
+
+function BoxedPhoto({
+  source,
+  size,
+  detections,
+  selected,
+  onSelect,
+}: {
+  source: ImageURISource;
+  size?: Size;
+  detections: Detection[];
+  selected: number;
+  onSelect: (index: number) => void;
+}) {
+  const [frame, setFrame] = useState<Size>();
+  const [failed, setFailed] = useState(false);
+  // Same fit as resizeMode="contain", so the boxes line up with the drawn photo.
+  const scale = frame && size ? Math.min(frame.width / size.width, frame.height / size.height) : 0;
+  const left = scale ? (frame!.width - size!.width * scale) / 2 : 0;
+  const top = scale ? (frame!.height - size!.height * scale) / 2 : 0;
+  return (
+    <View style={s.lensPhoto} onLayout={event => setFrame(event.nativeEvent.layout)}>
+      {failed ? (
+        <Text style={[s.lensCardText, { padding: 16 }]}>Chưa tải được ảnh gốc.</Text>
+      ) : (
+        <Image
+          source={source}
+          resizeMode="contain"
+          style={s.lensFill}
+          accessibilityLabel="Ảnh lá lúa đã quét"
+          onError={() => setFailed(true)}
+        />
+      )}
+      {!!scale &&
+        !failed &&
+        detections.map((item, index) => (
+          <Pressable
+            key={index}
+            accessibilityRole="button"
+            accessibilityLabel={`Vùng ${index + 1}, ${diseaseName(item.disease)}`}
+            onPress={() => onSelect(index)}
+            style={[
+              s.lensBox,
+              index === selected && s.lensBoxSelected,
+              {
+                left: left + item.bbox.x1 * scale,
+                top: top + item.bbox.y1 * scale,
+                width: (item.bbox.x2 - item.bbox.x1) * scale,
+                height: (item.bbox.y2 - item.bbox.y1) * scale,
+              },
+            ]}
+          >
+            <View style={s.lensBoxTag}>
+              <Text style={s.lensBoxTagText}>{index + 1}</Text>
+            </View>
+          </Pressable>
+        ))}
+    </View>
+  );
+}
+
+function Note({ tone, icon, text }: { tone: 'info' | 'warn'; icon: IconName; text: string }) {
+  const color = tone === 'info' ? '#0a528f' : '#7a5200';
+  return (
+    <View style={[s.lensNote, tone === 'info' ? s.lensNoteInfo : s.lensNoteWarn]}>
+      <Icon name={icon} size={20} color={color} />
+      <Text style={[s.lensNoteText, { color }]}>{text}</Text>
+    </View>
+  );
+}
+
 function RejectionResult({ result }: { result: Analysis }) {
   return (
-    <View style={s.scanResult} accessibilityLiveRegion="polite">
-      <View style={s.scanResultTop}>
-        <View style={s.scanAiBadge}>
-          <Icon name="alert-triangle" size={17} color="#92400e" />
-          <Text style={s.scanAiBadgeText}>Chưa phân tích bệnh</Text>
+    <View style={s.lensResult} accessibilityLiveRegion="polite">
+      <View style={s.lensScore}>
+        <Icon name="alert-triangle" size={34} color="#b26a00" />
+        <View style={s.lensScoreBody}>
+          <Text accessibilityRole="header" style={s.lensScoreTitle}>
+            {rejectionTitles[result.status] ?? 'Không phân tích được ảnh'}
+          </Text>
+          <Text style={s.lensScoreText}>
+            {result.message || 'Hãy chụp lại ảnh lá lúa rõ nét, đủ sáng.'}
+          </Text>
         </View>
       </View>
-      <Text accessibilityRole="header" style={s.scanResultTitle}>
-        {rejectionTitles[result.status] ?? 'Không phân tích được ảnh'}
-      </Text>
-      <Text style={s.scanBody}>{result.message || 'Hãy chụp lại ảnh lá lúa rõ nét, đủ sáng.'}</Text>
-      <Text style={s.scanFootnote}>
+      <Text style={s.lensHint}>
         Ảnh này không được lưu vào lịch sử và không có kết quả chẩn đoán bệnh.
       </Text>
     </View>
   );
 }
-export function AnalysisResult({ result }: { result: Analysis }) {
+
+export function AnalysisResult({
+  result,
+  image,
+  imageSize,
+}: {
+  result: Analysis;
+  /** The scanned photo; boxes are drawn on it when its size is known. */
+  image?: ImageURISource;
+  imageSize?: Size;
+}) {
+  const [selected, setSelected] = useState(0);
+  const size = useImageSize(image, imageSize);
   if (result.rejected) return <RejectionResult result={result} />;
-  const { groups, needsCheck, title, body } = resultSummary(result);
+  const { needsCheck, title, body } = resultSummary(result);
+  const detections = [...result.detections].sort((a, b) => b.confidence - a.confidence);
+  const index = Math.min(selected, Math.max(0, detections.length - 1));
+  const current = detections[index];
+  const percent = current ? Math.round(current.confidence * 100) : 0;
+  const low = current?.confidence_level === 'low';
+  const step = (delta: number) =>
+    setSelected((index + delta + detections.length) % detections.length);
+
   return (
-    <View style={s.scanResult} accessibilityLiveRegion="polite">
-      <View style={s.scanResultTop}>
-        <View style={s.scanAiBadge}>
-          <Icon
-            name={needsCheck ? 'alert-triangle' : 'check-circle'}
-            size={17}
-            color={needsCheck ? '#92400e' : scanColors.green}
-          />
-          <Text style={s.scanAiBadgeText}>
-            {needsCheck ? 'Nghi ngờ · Chưa kết luận' : 'Gợi ý từ AI'}
-          </Text>
-        </View>
-        <Text style={s.scanSmall}>{scanDate(result.created_at, true)}</Text>
-      </View>
-      <Text accessibilityRole="header" style={s.scanResultTitle}>
-        {title}
-      </Text>
-      <Text style={s.scanBody}>{body}</Text>
-      {groups.map(group => {
-        const percent = (group.confidence * 100).toFixed(1);
-        return (
-          <View
-            style={s.scanDetection}
-            key={group.name}
-            accessible
-            accessibilityLabel={`${group.name}, ${group.count} vùng, độ tin cậy nhận diện ${percent}%${group.lowLabel ? `, ${group.lowLabel}` : ''}`}
+    <View style={s.lensResult} accessibilityLiveRegion="polite">
+      {image && (
+        <BoxedPhoto
+          source={image}
+          size={size}
+          detections={detections}
+          selected={index}
+          onSelect={setSelected}
+        />
+      )}
+      {detections.length > 1 && (
+        <View style={s.lensPager}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Vùng trước"
+            onPress={() => step(-1)}
+            style={s.lensPagerButton}
           >
-            <View style={s.scanDetectionHeading}>
-              <Text style={s.scanDetectionName}>{group.name}</Text>
-              <Text style={s.scanConfidence}>{percent}%</Text>
-            </View>
-            <View style={s.scanBar}>
-              <View
-                style={[
-                  s.scanBarFill,
-                  { width: `${Math.round(Math.min(1, Math.max(0, group.confidence)) * 100)}%` },
-                ]}
-              />
-            </View>
-            <Text style={s.scanSaved}>{group.count} vùng · Độ tin cậy nhận diện</Text>
-            {group.lowLabel ? (
-              <View style={s.scanWarning}>
-                <View style={s.scanWarningHeading}>
-                  <Icon name="alert-triangle" size={17} color="#92400e" />
-                  <Text style={s.scanWarningTitle}>{group.lowLabel}</Text>
-                </View>
-                <Text style={s.scanWarningText}>
-                  Độ tin cậy thấp, cần ra ruộng kiểm tra trước khi xử lý.
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
-      <View style={s.scanWarning}>
-        <View style={s.scanWarningHeading}>
-          <Icon name="alert-triangle" size={17} color="#92400e" />
-          <Text style={s.scanWarningTitle}>Không phải chẩn đoán xác nhận</Text>
+            <Icon name="chevron-left" size={22} color="#056b3a" />
+          </Pressable>
+          <Text style={s.lensPagerText}>
+            Vùng {index + 1} / {detections.length}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Vùng tiếp theo"
+            onPress={() => step(1)}
+            style={s.lensPagerButton}
+          >
+            <Icon name="chevron-right" size={22} color="#056b3a" />
+          </Pressable>
         </View>
-        <Text style={s.scanWarningText}>
-          Nhờ cán bộ kỹ thuật kiểm tra trước khi quyết định dùng thuốc.
-        </Text>
-      </View>
-      <Text style={s.scanFootnote}>
+      )}
+      {current ? (
+        <View
+          style={s.lensScore}
+          accessible
+          accessibilityLabel={`Nghi ngờ ${diseaseName(current.disease)}, độ tin cậy ${percent}%`}
+        >
+          <View style={[s.lensRing, { borderColor: low ? '#d98a00' : '#0e9a5f' }]}>
+            <Text style={s.lensRingText}>{percent}%</Text>
+          </View>
+          <View style={s.lensScoreBody}>
+            <Text accessibilityRole="header" style={s.lensScoreTitle}>
+              Nghi ngờ · {diseaseName(current.disease)}
+            </Text>
+            <Text style={s.lensScoreText}>Độ tin cậy của vùng này</Text>
+          </View>
+        </View>
+      ) : (
+        <View style={s.lensScore}>
+          <Icon
+            name={needsCheck ? 'alert-triangle' : 'info'}
+            size={34}
+            color={needsCheck ? '#b26a00' : '#0e9a5f'}
+          />
+          <View style={s.lensScoreBody}>
+            <Text accessibilityRole="header" style={s.lensScoreTitle}>
+              {title}
+            </Text>
+            <Text style={s.lensScoreText}>{body}</Text>
+          </View>
+        </View>
+      )}
+      {low && (
+        <Note
+          tone="warn"
+          icon="alert-triangle"
+          text={`${current.confidence_label ? `${current.confidence_label}. ` : ''}Độ tin cậy thấp, cần ra ruộng kiểm tra trước khi xử lý.`}
+        />
+      )}
+      <Note
+        tone="info"
+        icon="info"
+        text="Không phải chẩn đoán xác nhận. Nhờ cán bộ kỹ thuật kiểm tra trước khi quyết định dùng thuốc."
+      />
+      <Text style={s.lensHint}>
         Để rõ hơn: chụp thêm mặt dưới lá và toàn bụi lúa, đủ sáng, không bị mờ.
       </Text>
-      <Text style={s.scanSaved}>Đã lưu vào lịch sử · {scanDate(result.created_at)}</Text>
+      <Text style={s.lensHint}>Đã lưu vào lịch sử · {scanDate(result.created_at)}</Text>
     </View>
   );
 }

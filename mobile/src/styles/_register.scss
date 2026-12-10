@@ -1,0 +1,129 @@
+// Registration and OTP screens: photo header with the app logo, form sheet overlapping it.
+// Form controls and buttons come from _login.scss and _authPageShell.scss.
+@use 'tokens' as *;
+
+$regInk: #132b23;
+$regMuted: #4f5f57;
+$regGreen: #033d28;
+$regTonal: #e8f2ea;
+
+.regPage {
+  flex: 1;
+  background-color: $bg;
+}
+.regKeyboard {
+  flex: 1;
+}
+.regContent {
+  flex-grow: 1;
+}
+.regHeader {
+  overflow: hidden;
+  background-color: #12332b;
+}
+.regHeaderImage {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 100%;
+  height: 100%;
+}
+.regHeaderShade {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(10, 34, 27, 0.58);
+}
+// The bottom padding keeps the brand clear of the overlapping sheet.
+.regBrand {
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0px 20px 28px 20px;
+}
+.regLogoCircle {
+  width: 92px;
+  height: 92px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 46px;
+  background-color: #ffffff;
+  margin-bottom: 10px;
+}
+.regLogo {
+  width: 78px;
+  height: 78px;
+}
+.regBrandName {
+  color: #ffffff;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+.regSlogan {
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.regBack {
+  position: absolute;
+  left: 12px;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  background-color: rgba(255, 255, 255, 0.92);
+}
+.regSheet {
+  flex-grow: 1;
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  background-color: $bg;
+  margin-top: -28px;
+  padding: 22px 20px 12px 20px;
+}
+.regTitle {
+  color: $regInk;
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 700;
+}
+.regSubtitle {
+  color: $regMuted;
+  font-size: 14px;
+  line-height: 20px;
+  margin-top: 2px;
+  margin-bottom: 16px;
+}
+.regBenefits {
+  flex-direction: row;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.regBenefit {
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  border-radius: 16px;
+  background-color: $regTonal;
+  padding: 10px 6px;
+}
+.regBenefitText {
+  color: $regGreen;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.regSubmit {
+  margin-top: 16px;
+}
+// Sits at the bottom of the screen on tall phones.
+.regFooter {
+  margin-top: auto;
+}

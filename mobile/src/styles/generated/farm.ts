@@ -16,7 +16,7 @@ export const farm = StyleSheet.create({
     "flexGrow": 1,
     "paddingTop": 4,
     "paddingRight": 16,
-    "paddingBottom": 95,
+    "paddingBottom": 112,
     "paddingLeft": 16
   },
   farmColumn: {
@@ -60,28 +60,6 @@ export const farm = StyleSheet.create({
     "lineHeight": 22,
     "marginBottom": 2
   },
-  farmSearch: {
-    "minHeight": 48,
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 10,
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6",
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12,
-    "backgroundColor": "#ffffff",
-    "paddingLeft": 12,
-    "paddingRight": 6,
-    "marginBottom": 12
-  },
   farmSearchInput: {
     "flexGrow": 1,
     "flexShrink": 1,
@@ -123,74 +101,11 @@ export const farm = StyleSheet.create({
     "paddingLeft": 14,
     "marginBottom": 12
   },
-  farmListCard: {
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6",
-    "paddingTop": 14,
-    "paddingRight": 14,
-    "paddingBottom": 14,
-    "paddingLeft": 14
-  },
-  farmSelectedCard: {
-    "borderTopColor": "#0b7a54",
-    "borderRightColor": "#0b7a54",
-    "borderBottomColor": "#0b7a54",
-    "borderLeftColor": "#0b7a54"
-  },
-  farmCardHeading: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 10,
-    "paddingRight": 40
-  },
-  farmCardMain: {
-    "width": "100%"
-  },
-  farmCardActions: {
-    "marginTop": 10
-  },
   farmGrow: {
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
     "minWidth": 0
-  },
-  farmCardTitle: {
-    "color": "#111827",
-    "fontSize": 15,
-    "lineHeight": 21,
-    "fontWeight": "600"
-  },
-  farmCardAddress: {
-    "color": "#4b5563",
-    "fontSize": 12,
-    "lineHeight": 18
-  },
-  farmCardStats: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "justifyContent": "space-between",
-    "gap": 8,
-    "marginTop": 10
-  },
-  farmStatsText: {
-    "color": "#111827",
-    "fontSize": 13,
-    "lineHeight": 19,
-    "fontWeight": "600",
-    "flexShrink": 1
-  },
-  farmSelectionText: {
-    "color": "#0b7a54",
-    "fontSize": 11,
-    "lineHeight": 16,
-    "fontWeight": "600"
   },
   farmCardFooter: {
     "flexDirection": "row",
@@ -287,58 +202,6 @@ export const farm = StyleSheet.create({
     "fontSize": 13,
     "lineHeight": 19
   },
-  farmDetailName: {
-    "color": "#111827",
-    "fontSize": 16,
-    "lineHeight": 22,
-    "fontWeight": "700"
-  },
-  farmInfoRow: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "gap": 8,
-    "marginTop": 10
-  },
-  farmSummaryBar: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "justifyContent": "space-between",
-    "gap": 12,
-    "backgroundColor": "#eaf6ef",
-    "borderTopLeftRadius": 10,
-    "borderTopRightRadius": 10,
-    "borderBottomRightRadius": 10,
-    "borderBottomLeftRadius": 10,
-    "paddingTop": 10,
-    "paddingRight": 12,
-    "paddingBottom": 10,
-    "paddingLeft": 12,
-    "marginTop": 10
-  },
-  farmDetailNotes: {
-    "color": "#4b5563",
-    "fontSize": 14,
-    "lineHeight": 22,
-    "marginTop": 12
-  },
-  farmSectionTitle: {
-    "color": "#111827",
-    "fontSize": 16,
-    "lineHeight": 22,
-    "fontWeight": "700",
-    "marginTop": 4,
-    "marginBottom": 10
-  },
-  farmPlotCard: {
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6"
-  },
   farmActions: {
     "flexDirection": "row",
     "gap": 10,
@@ -349,15 +212,19 @@ export const farm = StyleSheet.create({
     "maxWidth": 560,
     "alignSelf": "center"
   },
-  farmSeasonCard: {
-    "width": "100%",
-    "maxWidth": 560,
-    "alignSelf": "center",
-    "backgroundColor": "#ffffff",
-    "borderTopLeftRadius": 16,
-    "borderTopRightRadius": 16,
-    "borderBottomRightRadius": 16,
-    "borderBottomLeftRadius": 16,
+  farmButtonRow: {
+    "flexDirection": "row",
+    "gap": 10
+  },
+  farmSelect: {
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": 8,
+    "minHeight": 48,
+    "paddingTop": 10,
+    "paddingRight": 10,
+    "paddingBottom": 10,
+    "paddingLeft": 10,
     "borderTopWidth": 1,
     "borderRightWidth": 1,
     "borderBottomWidth": 1,
@@ -366,105 +233,60 @@ export const farm = StyleSheet.create({
     "borderRightColor": "#e5e9e6",
     "borderBottomColor": "#e5e9e6",
     "borderLeftColor": "#e5e9e6",
-    "paddingTop": 14,
-    "paddingRight": 14,
-    "paddingBottom": 14,
-    "paddingLeft": 14,
-    "marginBottom": 12,
-    "gap": 8
+    "borderTopLeftRadius": 12,
+    "borderTopRightRadius": 12,
+    "borderBottomRightRadius": 12,
+    "borderBottomLeftRadius": 12,
+    "backgroundColor": "#f6f7f5"
   },
-  farmSeasonHeading: {
-    "flexDirection": "row",
-    "alignItems": "flex-start",
-    "justifyContent": "space-between",
-    "gap": 10
-  },
-  farmSeasonName: {
+  farmSelectText: {
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
     "color": "#111827",
     "fontSize": 14,
-    "lineHeight": 20,
-    "fontWeight": "600"
+    "lineHeight": 20
   },
-  farmCropTag: {
-    "maxWidth": "50%",
-    "paddingTop": 2,
-    "paddingRight": 8,
-    "paddingBottom": 2,
-    "paddingLeft": 8,
-    "borderTopLeftRadius": 6,
-    "borderTopRightRadius": 6,
-    "borderBottomRightRadius": 6,
-    "borderBottomLeftRadius": 6,
-    "backgroundColor": "#eaf6ef"
-  },
-  farmCropTagText: {
-    "color": "#0b7a54",
-    "fontSize": 11,
-    "lineHeight": 16,
-    "fontWeight": "600"
-  },
-  farmSeasonStatus: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "justifyContent": "space-between",
-    "gap": 8
-  },
-  farmSeasonStatusText: {
-    "flexGrow": 1,
-    "flexShrink": 1,
-    "flexBasis": 0,
-    "color": "#0b7a54",
-    "fontSize": 12,
-    "lineHeight": 18,
-    "fontWeight": "600"
-  },
-  farmSeasonStatusIdle: {
+  farmSelectPlaceholder: {
     "color": "#4b5563"
   },
-  farmSeasonPercent: {
-    "color": "#111827",
-    "fontSize": 12,
-    "lineHeight": 18,
-    "fontWeight": "700"
+  farmSelectTextSelected: {
+    "color": "#0b7a54",
+    "fontWeight": "600"
   },
-  farmSeasonBar: {
-    "height": 6,
-    "borderTopLeftRadius": 3,
-    "borderTopRightRadius": 3,
-    "borderBottomRightRadius": 3,
-    "borderBottomLeftRadius": 3,
-    "backgroundColor": "#e5e9e6",
+  farmSelectList: {
+    "marginTop": 6,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "borderTopLeftRadius": 12,
+    "borderTopRightRadius": 12,
+    "borderBottomRightRadius": 12,
+    "borderBottomLeftRadius": 12,
+    "backgroundColor": "#ffffff",
     "overflow": "hidden"
   },
-  farmSeasonBarFill: {
-    "height": 6,
-    "borderTopLeftRadius": 3,
-    "borderTopRightRadius": 3,
-    "borderBottomRightRadius": 3,
-    "borderBottomLeftRadius": 3,
-    "backgroundColor": "#0b7a54"
-  },
-  farmSeasonBarEnded: {
-    "backgroundColor": "#9ca3af"
-  },
-  farmSeasonDates: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "lineHeight": 16
-  },
-  farmSeasonActions: {
+  farmSelectOption: {
     "flexDirection": "row",
-    "justifyContent": "flex-end",
+    "alignItems": "center",
     "gap": 8,
-    "marginTop": 10,
+    "minHeight": 44,
     "paddingTop": 10,
-    "borderTopWidth": 1,
+    "paddingRight": 10,
+    "paddingBottom": 10,
+    "paddingLeft": 10,
+    "borderBottomWidth": 1,
     "borderTopColor": "#e5e9e6",
     "borderRightColor": "#e5e9e6",
     "borderBottomColor": "#e5e9e6",
     "borderLeftColor": "#e5e9e6"
+  },
+  farmSelectOptionSelected: {
+    "backgroundColor": "#eaf6ef"
   },
 });

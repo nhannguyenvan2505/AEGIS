@@ -31,6 +31,24 @@ export const navigation = StyleSheet.create({
     "fontWeight": "800",
     "letterSpacing": 1.4
   },
+  appHeaderEyebrowStrong: {
+    "alignSelf": "flex-start",
+    "overflow": "hidden",
+    "borderTopLeftRadius": 11,
+    "borderTopRightRadius": 11,
+    "borderBottomRightRadius": 11,
+    "borderBottomLeftRadius": 11,
+    "backgroundColor": "#05532f",
+    "color": "#ffffff",
+    "fontSize": 11,
+    "lineHeight": 16,
+    "letterSpacing": 1,
+    "paddingTop": 3,
+    "paddingRight": 10,
+    "paddingBottom": 3,
+    "paddingLeft": 10,
+    "marginBottom": 3
+  },
   appHeaderTitle: {
     "color": "#111827",
     "fontSize": 20,
@@ -129,42 +147,51 @@ export const navigation = StyleSheet.create({
     "left": 0,
     "right": 0,
     "bottom": 0,
+    "borderTopLeftRadius": 26,
+    "borderTopRightRadius": 26,
     "backgroundColor": "#ffffff",
-    "borderTopWidth": 1,
-    "borderTopColor": "#e5e9e6"
+    "shadowOffset": {
+      "width": 0,
+      "height": -3
+    },
+    "shadowRadius": 14,
+    "shadowColor": "rgba(18, 51, 43, 0.12)",
+    "shadowOpacity": 1,
+    "elevation": 12
   },
   bottomNavRow: {
     "width": "100%",
     "maxWidth": 480,
-    "height": 74,
+    "height": 96,
     "alignSelf": "center",
     "flexDirection": "row",
     "alignItems": "flex-end",
-    "paddingLeft": 4,
-    "paddingRight": 4
+    "paddingLeft": 6,
+    "paddingRight": 6,
+    "elevation": 13
   },
   bottomNavTab: {
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "height": 62,
+    "height": 70,
     "minWidth": 48,
     "alignItems": "center",
     "justifyContent": "center",
     "gap": 4
   },
   bottomNavScanTab: {
-    "height": 74,
+    "height": 96,
     "justifyContent": "flex-start",
-    "gap": 2
+    "gap": 3
   },
   bottomNavIconSlot: {
-    "width": 48,
-    "height": 28,
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14,
+    "width": 56,
+    "height": 34,
+    "borderTopLeftRadius": 17,
+    "borderTopRightRadius": 17,
+    "borderBottomRightRadius": 17,
+    "borderBottomLeftRadius": 17,
     "alignItems": "center",
     "justifyContent": "center"
   },
@@ -174,49 +201,57 @@ export const navigation = StyleSheet.create({
     "right": 0,
     "bottom": 0,
     "left": 0,
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14,
-    "backgroundColor": "#eaf6ef"
+    "borderTopLeftRadius": 17,
+    "borderTopRightRadius": 17,
+    "borderBottomRightRadius": 17,
+    "borderBottomLeftRadius": 17,
+    "backgroundColor": "#0a7544"
   },
   bottomNavImage: {
-    "width": 22,
-    "height": 22
-  },
-  bottomNavScanCircle: {
-    "width": 50,
-    "height": 50,
-    "borderTopLeftRadius": 25,
-    "borderTopRightRadius": 25,
-    "borderBottomRightRadius": 25,
-    "borderBottomLeftRadius": 25,
-    "backgroundColor": "#0b7a54",
-    "shadowOffset": {
-      "width": 0,
-      "height": 1
-    },
-    "shadowRadius": 2,
-    "shadowColor": "rgba(18, 51, 43, 0.05)",
-    "shadowOpacity": 1,
-    "elevation": 1
-  },
-  bottomNavScanSelected: {
-    "backgroundColor": "#12332b"
-  },
-  bottomNavScanImage: {
     "width": 24,
     "height": 24
   },
+  bottomNavScanCircle: {
+    "width": 68,
+    "height": 68,
+    "borderTopLeftRadius": 34,
+    "borderTopRightRadius": 34,
+    "borderBottomRightRadius": 34,
+    "borderBottomLeftRadius": 34,
+    "borderTopWidth": 5,
+    "borderRightWidth": 5,
+    "borderBottomWidth": 5,
+    "borderLeftWidth": 5,
+    "borderTopColor": "#ffffff",
+    "borderRightColor": "#ffffff",
+    "borderBottomColor": "#ffffff",
+    "borderLeftColor": "#ffffff",
+    "backgroundColor": "#0a7544",
+    "shadowOffset": {
+      "width": 0,
+      "height": 6
+    },
+    "shadowRadius": 14,
+    "shadowColor": "rgba(10, 117, 68, 0.45)",
+    "shadowOpacity": 1,
+    "elevation": 8
+  },
+  bottomNavScanSelected: {
+    "backgroundColor": "#05532f"
+  },
+  bottomNavScanImage: {
+    "width": 30,
+    "height": 30
+  },
   bottomNavLabel: {
-    "color": "#4b5563",
-    "fontSize": 11,
-    "lineHeight": 14,
-    "fontWeight": "500",
+    "color": "#56685f",
+    "fontSize": 12,
+    "lineHeight": 16,
+    "fontWeight": "600",
     "textAlign": "center"
   },
   bottomNavLabelSelected: {
-    "color": "#0b7a54",
-    "fontWeight": "700"
+    "color": "#05532f",
+    "fontWeight": "800"
   },
 });
