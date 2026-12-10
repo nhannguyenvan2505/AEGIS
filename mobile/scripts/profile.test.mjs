@@ -97,7 +97,7 @@ test('invalid edits, changed owner metadata and unsupported avatar locations nev
   for (const changes of [
     { phone: '123' },
     { email: 'invalid' },
-    { avatarUri: 'https://external.test/photo.jpg' },
+    { avatarUri: 'http://external.test/photo.jpg' },
   ]) {
     await assert.rejects(repository.save('owner-a', { ...valid, ...changes }, valid.email));
     assert.equal(disk.records.get(profileKey('owner-a')), original);

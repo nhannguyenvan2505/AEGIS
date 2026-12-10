@@ -1,0 +1,101 @@
+name: App tests
+
+# Suites that Backend tests and AI tests do not run: mobile, web admin, and the
+# pilot, tools and forecast checks. Not required checks.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AEGIS_STORAGE_BACKEND: sqlite
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+      - name: Build styles and type-check
+        working-directory: mobile
+        run: npm run check
+      # The three *-http tests need a live server, so they are left out here.
+      - name: Run mobile tests
+        working-directory: mobile
+        run: node --test $(ls scripts/*.test.mjs | grep -v -- '-http\.test\.mjs' | grep -v 'api-integration')
+      # Starts a throwaway SQLite Backend and runs api-integration and farm-http against it.
+      # followup-http has no such launcher yet and is not run.
+      - name: Run mobile client against a real Backend
+        run: |
+          python -m pip install -r backend/requirements.txt
+          python -B backend/checks/mobile_http.py
+
+  web-admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web_admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web_admin/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - name: Type-check and build
+        run: npm run build
+
+  pilot-tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      AEGIS_STORAGE_BACKEND: sqlite
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            tools/requirements-handoff.txt
+            forecast_demo/requirements.txt
+      - name: Install CPU test dependencies
+        run: python -m pip install -r backend/requirements.txt -r tools/requirements-handoff.txt -r forecast_demo/requirements.txt
+      - name: Run pilot (frontend/) tests
+        shell: pwsh
+        run: |
+          $env:FM02_PYTHON = (Get-Command python).Source
+          python -B -m unittest discover -s frontend -p 'test_*.py'
+          exit $LASTEXITCODE
+      - name: Run tools tests
+        if: success() || failure()
+        run: python -B -m unittest discover -s tools -p 'test_*.py'
+      # The other modules in this folder read training runs that are not in git.
+      - name: Run forecast checks
+        if: success() || failure()
+        working-directory: forecast_demo/checks
+        run: python -B -m unittest test_candidate_t17 test_evaluation test_weather_contract
