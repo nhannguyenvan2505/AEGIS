@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { router, type Href } from 'expo-router';
 import {
   ActivityIndicator,
@@ -44,7 +44,10 @@ export function FarmPage({
   headerRight,
   floatingAction,
   eyebrow,
+  scrollTopKey,
 }: {
+  /** The page returns to the top whenever this changes. */
+  scrollTopKey?: string;
   /** Green label above the title; the root page has its own. */
   eyebrow?: string;
   headerRight?: ReactNode;
@@ -57,6 +60,10 @@ export function FarmPage({
   onRefresh?: () => void;
 }) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (scrollTopKey) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [scrollTopKey]);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
@@ -89,6 +96,7 @@ export function FarmPage({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}

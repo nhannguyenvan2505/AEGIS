@@ -234,7 +234,7 @@ export const farmControls = StyleSheet.create({
   farmFabInner: {
     "width": "100%",
     "maxWidth": 600,
-    "alignItems": "stretch"
+    "alignItems": "flex-end"
   },
   farmFab: {
     "minHeight": fitHeight(56),

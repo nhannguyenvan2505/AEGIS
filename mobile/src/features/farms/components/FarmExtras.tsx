@@ -3,7 +3,6 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
 import type { Farm } from '../client';
-import { AddButton } from './AddButton';
 import { hectares } from './FarmUI';
 
 // Only pages that the bottom navigation bar does not already lead to.
@@ -13,11 +12,8 @@ const shortcuts: { label: string; icon: IconName; path: Href; color: string; tin
   { label: 'Lịch sử quét', icon: 'clock', path: '/history', color: '#0a7544', tint: '#dcf3e3' },
 ];
 
-/**
- * Fills the page while every farm is collapsed: totals, shortcuts, the add button
- * and a field tip below it.
- */
-export function FarmExtras({ farms, onAdd }: { farms: Farm[]; onAdd: () => void }) {
+/** Fills the page while every farm is collapsed: totals, shortcuts and a field tip. */
+export function FarmExtras({ farms }: { farms: Farm[] }) {
   const plots = farms.reduce((total, farm) => total + farm.plot_count, 0);
   const area = farms.reduce((total, farm) => total + farm.area_ha, 0);
   // Plots without an area are not in the sum, so say the total is incomplete.
@@ -60,7 +56,6 @@ export function FarmExtras({ farms, onAdd }: { farms: Farm[]; onAdd: () => void 
           </Pressable>
         ))}
       </View>
-      <AddButton onPress={onAdd} />
       <View style={s.flTip}>
         <Image
           source={require('../../../../assets/images/farm/canh-dong.jpg')}
