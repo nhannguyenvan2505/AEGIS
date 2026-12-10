@@ -88,4 +88,44 @@ export const forecastBoard = StyleSheet.create({
     "marginTop": 10,
     "marginBottom": 0
   },
+  fcTilesCompact: {
+    "gap": 6,
+    "marginBottom": 10
+  },
+  fcTileCompact: {
+    "borderTopLeftRadius": 14,
+    "borderTopRightRadius": 14,
+    "borderBottomRightRadius": 14,
+    "borderBottomLeftRadius": 14,
+    "paddingTop": 6,
+    "paddingRight": 8,
+    "paddingBottom": 6,
+    "paddingLeft": 8
+  },
+  fcTileTopCompact: {
+    "justifyContent": "flex-start",
+    "gap": 8
+  },
+  fcTileCountCompact: {
+    "fontSize": 20,
+    "lineHeight": 25
+  },
+  fcTileLabelCompact: {
+    "fontSize": 11,
+    "lineHeight": 15
+  },
+  fcFarmCompact: {
+    "marginBottom": 6
+  },
+  fcFarmNameCompact: {
+    "fontSize": 14,
+    "lineHeight": 19
+  },
+  fcFarmAddressCompact: {
+    "fontSize": 11
+  },
+  fcSmallCompact: {
+    "fontSize": 11,
+    "lineHeight": 16
+  },
 });
