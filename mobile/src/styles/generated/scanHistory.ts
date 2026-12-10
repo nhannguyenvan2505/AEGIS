@@ -36,11 +36,6 @@ export const scanHistory = StyleSheet.create({
     "textAlign": "center",
     "maxWidth": 340
   },
-  scanHistoryIntro: {
-    "color": "#4b5563",
-    "fontSize": 14,
-    "lineHeight": 23
-  },
   scanLoading: {
     "minHeight": 150,
     "alignItems": "center",
@@ -48,18 +43,74 @@ export const scanHistory = StyleSheet.create({
     "gap": 12
   },
   scanHistoryCard: {
-    "borderTopLeftRadius": 16,
-    "borderTopRightRadius": 16,
-    "borderBottomRightRadius": 16,
-    "borderBottomLeftRadius": 16,
+    "borderTopLeftRadius": 22,
+    "borderTopRightRadius": 22,
+    "borderBottomRightRadius": 22,
+    "borderBottomLeftRadius": 22,
     "backgroundColor": "#ffffff",
-    "paddingTop": 14,
-    "paddingRight": 14,
-    "paddingBottom": 14,
-    "paddingLeft": 14,
+    "paddingTop": 12,
+    "paddingRight": 12,
+    "paddingBottom": 12,
+    "paddingLeft": 12,
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": 12
+    "gap": 12,
+    "shadowOffset": {
+      "width": 0,
+      "height": 1
+    },
+    "shadowRadius": 2,
+    "shadowColor": "rgba(18, 51, 43, 0.05)",
+    "shadowOpacity": 1,
+    "borderLeftWidth": 5,
+    "borderLeftColor": "#c5d2ca"
+  },
+  scanHistoryCardFound: {
+    "backgroundColor": "#fefce8",
+    "borderLeftColor": "#eab308"
+  },
+  scanHistoryCardCompact: {
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
+    "paddingTop": 8,
+    "paddingRight": 8,
+    "paddingBottom": 8,
+    "paddingLeft": 8,
+    "gap": 10
+  },
+  scanHistoryBadge: {
+    "alignSelf": "flex-start",
+    "paddingTop": 2,
+    "paddingRight": 8,
+    "paddingBottom": 2,
+    "paddingLeft": 8,
+    "borderTopLeftRadius": 999,
+    "borderTopRightRadius": 999,
+    "borderBottomRightRadius": 999,
+    "borderBottomLeftRadius": 999,
+    "backgroundColor": "#e9eee9"
+  },
+  scanHistoryBadgeFound: {
+    "backgroundColor": "#fde047"
+  },
+  scanHistoryBadgeText: {
+    "color": "#4b5563",
+    "fontSize": 10,
+    "lineHeight": 14,
+    "fontWeight": "700"
+  },
+  scanHistoryBadgeTextFound: {
+    "color": "#713f12"
+  },
+  scanThumbnailCompact: {
+    "width": 60,
+    "height": 64,
+    "borderTopLeftRadius": 10,
+    "borderTopRightRadius": 10,
+    "borderBottomRightRadius": 10,
+    "borderBottomLeftRadius": 10
   },
   scanThumbnail: {
     "width": 72,
@@ -82,16 +133,10 @@ export const scanHistory = StyleSheet.create({
     "gap": 4
   },
   scanHistoryCardTitle: {
-    "color": "#111827",
+    "color": "#12332b",
     "fontSize": 14,
-    "lineHeight": 21,
-    "fontWeight": "600"
-  },
-  scanHistoryLink: {
-    "color": "#0b7a54",
-    "fontSize": 13,
     "lineHeight": 20,
-    "fontWeight": "600"
+    "fontWeight": "700"
   },
   scanPagination: {
     "flexDirection": "row",
