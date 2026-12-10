@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../../constants/theme';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { forecastNumber } from '../../prediction/forecastFields';
 
 export const homeColors = {
@@ -89,7 +90,7 @@ export function HomeMetric({
     >
       <View style={s.homeMetricHeading}>
         <Icon name={icon} size={15} color={accent} />
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={s.homeMetricLabel}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={keepSize(1.15)} style={s.homeMetricLabel}>
           {label}
         </Text>
       </View>

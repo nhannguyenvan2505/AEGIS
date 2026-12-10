@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Image, Pressable, Text, View } from 'react
 import { Icon, type IconName } from '../../../components/Design';
 import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import type { Esp32Alert } from '../../prediction/iotClient';
 
 const photo = require('../../../../assets/images/login/ruong-bac-thang.jpg');
@@ -95,7 +96,7 @@ function AlertBadge({ label, icon, color }: { label: string; icon: IconName; col
         <Icon name={icon} size={compact ? 16 : 20} color={color} />
       </Animated.View>
       <Text
-        maxFontSizeMultiplier={compact ? 1 : 1.2}
+        maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
         style={[s.dashAlertBadgeText, { color }]}
       >
         {label}
@@ -172,14 +173,14 @@ export function HomeStatusHero({
             <View style={s.homeGrow}>
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={compact ? 1 : 1.2}
+                maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
                 style={s.dashPlotName}
               >
                 {plotName}
               </Text>
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={compact ? 1 : 1.2}
+                maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
                 style={s.dashPlotMeta}
               >
                 {plotMeta}
@@ -204,13 +205,13 @@ export function HomeStatusHero({
         )}
         <Text
           accessibilityRole="header"
-          maxFontSizeMultiplier={compact ? 1.15 : 1.3}
+          maxFontSizeMultiplier={compact ? keepSize(1.15) : 1.3}
           style={[s.dashStatusTitle, compact && s.dashStatusTitleCompact]}
         >
           {title}
         </Text>
         <Text
-          maxFontSizeMultiplier={compact ? 1.15 : 1.3}
+          maxFontSizeMultiplier={compact ? keepSize(1.15) : 1.3}
           style={[s.dashStatusText, compact && s.dashStatusTextCompact]}
         >
           {text}
@@ -233,7 +234,7 @@ export function HomeStatusHero({
         {/* In the flow, so it can never cover the button. */}
         {symptom && (
           <View style={s.dashPhotoNote} pointerEvents="none">
-            <Text maxFontSizeMultiplier={1.1} style={s.dashPhotoNoteText}>
+            <Text maxFontSizeMultiplier={keepSize(1.1)} style={s.dashPhotoNoteText}>
               Ảnh minh họa triệu chứng
             </Text>
           </View>

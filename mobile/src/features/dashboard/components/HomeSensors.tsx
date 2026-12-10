@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { forecastNumber } from '../../prediction/forecastFields';
 import { RAINFALL_RANGE, SOIL_PH_RANGE, type SimulatedSoilRain } from '../simulatedSensors';
 import { Sparkline } from './Sparkline';
@@ -65,13 +66,13 @@ function SensorCard({
         <View style={[s.dashSensorIcon, { backgroundColor: look.color }]}>
           <Icon name={look.icon} size={16} color="#ffffff" />
         </View>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={s.dashSensorLabel}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={keepSize(1.15)} style={s.dashSensorLabel}>
           {label}
         </Text>
       </View>
       <Text
         numberOfLines={1}
-        maxFontSizeMultiplier={1.1}
+        maxFontSizeMultiplier={keepSize(1.1)}
         style={[s.dashSensorValue, compact && s.dashSensorValueCompact]}
       >
         {value === null ? '—' : forecastNumber(value)}
@@ -83,7 +84,7 @@ function SensorCard({
         <Text
           // An offline reading carries its time and date, which need a second line.
           numberOfLines={2}
-          maxFontSizeMultiplier={compact ? 1 : 1.15}
+          maxFontSizeMultiplier={keepSize(compact ? 1 : 1.15)}
           style={s.dashStateText}
         >
           {footer}

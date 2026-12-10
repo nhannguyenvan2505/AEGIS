@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { simulatedSensors } from '../../dashboard/simulatedSensors';
 import { fieldLooks, fieldStatus } from '../fieldStatus';
 import type { FieldItem } from '../useFarmPlots';
@@ -38,12 +39,12 @@ export function Reading({
       <Icon name={icon} size={compact ? 16 : 20} color={color} />
       <View style={s.farmGrow}>
         <Text
-          maxFontSizeMultiplier={compact ? 1 : 1.2}
+          maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
           style={[s.flReadingValue, compact && s.flReadingValueCompact]}
         >
           {value}
         </Text>
-        <Text maxFontSizeMultiplier={compact ? 1 : 1.2} style={s.flReadingLabel}>
+        <Text maxFontSizeMultiplier={compact ? keepSize(1) : 1.2} style={s.flReadingLabel}>
           {label}
         </Text>
       </View>
@@ -120,7 +121,7 @@ export function PlotCard({
       >
         <Icon name={look.icon} size={compact ? 16 : 18} color={look.color} />
         <Text
-          maxFontSizeMultiplier={compact ? 1.1 : 1.2}
+          maxFontSizeMultiplier={compact ? keepSize(1.1) : 1.2}
           style={[s.flStatusText, compact && s.flStatusTextCompact, { color: look.color }]}
         >
           {label}

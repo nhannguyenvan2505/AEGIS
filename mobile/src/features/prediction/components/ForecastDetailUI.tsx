@@ -17,6 +17,7 @@ import { BottomNavigation } from '../../../components/BottomNavigation';
 import { colors } from '../../../constants/theme';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { forecastNumber, type FieldStatus } from '../forecastFields';
 import type { IotReadings } from '../iotPreview';
 import { riskColors, riskLevel } from '../riskLevel';
@@ -340,13 +341,13 @@ export function DetailHero({
           accessibilityLabel={`${status.label}${hasScore ? `, điểm mô hình ${forecastNumber(score, 2)}` : ''}`}
         >
           {hasScore ? (
-            <Text maxFontSizeMultiplier={1} style={[s.forecastHeroScore, { color: risk.text }]}>
+            <Text maxFontSizeMultiplier={keepSize(1)} style={[s.forecastHeroScore, { color: risk.text }]}>
               {forecastNumber(score, 2)}
             </Text>
           ) : (
             <Icon name={levelIcons[level]} size={20} color={risk.text} />
           )}
-          <Text maxFontSizeMultiplier={1} style={[s.forecastHeroLevel, { color: risk.text }]}>
+          <Text maxFontSizeMultiplier={keepSize(1)} style={[s.forecastHeroLevel, { color: risk.text }]}>
             {hasScore ? 'điểm' : levelWords[level]}
           </Text>
         </View>

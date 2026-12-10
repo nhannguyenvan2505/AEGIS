@@ -5,6 +5,7 @@ import { useCompactLayout } from '../../../components/useCompactLayout';
 import { ApiError } from '../../../services/api';
 import { useAuth } from '../../../state/AuthContext';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { diseaseName } from '../../diagnosis/scanHelpers';
 import { useFarmData } from '../../farms/useFarmData';
 import { fetchEsp32HourlyRisk, type Esp32HourlyRisk } from '../../prediction/iotClient';
@@ -43,11 +44,11 @@ function DayBoxes({ level }: { level: Level }) {
           accessibilityLabel={`${day}: ${look.label}`}
           style={[s.dashRisk, compact && s.dashRiskCompact, { backgroundColor: look.background }]}
         >
-          <Text maxFontSizeMultiplier={1.15} style={[s.dashRiskName, { color: look.color }]}>
+          <Text maxFontSizeMultiplier={keepSize(1.15)} style={[s.dashRiskName, { color: look.color }]}>
             {day}
           </Text>
           <Icon name={look.icon} size={compact ? 18 : 22} color={look.color} />
-          <Text maxFontSizeMultiplier={1.15} style={[s.dashRiskLevel, { color: look.color }]}>
+          <Text maxFontSizeMultiplier={keepSize(1.15)} style={[s.dashRiskLevel, { color: look.color }]}>
             {look.label}
           </Text>
         </View>

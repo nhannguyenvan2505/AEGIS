@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import type { Esp32Alert } from '../../prediction/iotClient';
 
 const shortcuts: {
@@ -97,7 +98,7 @@ export function HomeShortcuts() {
           ]}
         >
           <Icon name={item.icon} size={24} color={item.color} />
-          <Text maxFontSizeMultiplier={1.15} style={[s.dashShortcutText, { color: item.color }]}>
+          <Text maxFontSizeMultiplier={keepSize(1.15)} style={[s.dashShortcutText, { color: item.color }]}>
             {item.label}
           </Text>
         </Pressable>

@@ -5,6 +5,7 @@ import { useAuth } from '../state/AuthContext';
 import { useProfile } from '../features/profile/ProfileContext';
 import { profileInitial } from '../features/profile/profileModel';
 import { s } from '../styles/generated/styles';
+import { keepSize } from '../styles/scale';
 import { Icon } from './Design';
 
 /** Small round account button; opens the account page. */
@@ -29,7 +30,7 @@ export function HeaderAvatar() {
           onError={() => setFailedUri(profile.avatarUri!)}
         />
       ) : session ? (
-        <Text maxFontSizeMultiplier={1} style={s.appHeaderAvatarText}>
+        <Text maxFontSizeMultiplier={keepSize(1)} style={s.appHeaderAvatarText}>
           {profileInitial(profile)}
         </Text>
       ) : (
@@ -88,7 +89,7 @@ export function AppHeader({
           {!!eyebrow && (
             <Text
               numberOfLines={1}
-              maxFontSizeMultiplier={1}
+              maxFontSizeMultiplier={keepSize(1)}
               style={[s.appHeaderEyebrow, strongEyebrow && s.appHeaderEyebrowStrong]}
             >
               {eyebrow}
@@ -99,7 +100,7 @@ export function AppHeader({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
-            maxFontSizeMultiplier={1.1}
+            maxFontSizeMultiplier={keepSize(1.1)}
             style={s.appHeaderTitle}
           >
             {title}

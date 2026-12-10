@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { farmClient } from './client';
 import { useFarmWorkspace } from './FarmWorkspace';
 import { useFarmData, useFarmIds } from './useFarmData';
@@ -93,7 +94,7 @@ export function PlotDetailScreen() {
               <Icon name={item.icon} size={20} color={selected ? '#ffffff' : '#52645a'} />
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={1.1}
+                maxFontSizeMultiplier={keepSize(1.1)}
                 style={[s.pdTabText, selected && s.pdTabTextSelected]}
               >
                 {item.label}

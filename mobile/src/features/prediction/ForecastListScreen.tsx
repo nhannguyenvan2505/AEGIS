@@ -13,6 +13,7 @@ import { ApiError } from '../../services/api';
 import { fieldStatus, type FieldLevel } from '../farms/fieldStatus';
 import { useFarmData } from '../farms/useFarmData';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { loadForecastFarms } from './forecastFields';
 import { useFieldReadings, type FieldReading } from './useFieldReadings';
 import { ForecastFieldCard } from './components/ForecastFieldCard';
@@ -139,14 +140,14 @@ function Overview({ levels }: { levels: FieldLevel[] }) {
           <View style={[s.fcTileTop, compact && s.fcTileTopCompact]}>
             <Icon name={tile.icon} size={compact ? 16 : 20} color={tile.color} />
             <Text
-              maxFontSizeMultiplier={compact ? 1.1 : undefined}
+              maxFontSizeMultiplier={compact ? keepSize(1.1) : undefined}
               style={[s.fcTileCount, compact && s.fcTileCountCompact, { color: tile.color }]}
             >
               {tile.count}
             </Text>
           </View>
           <Text
-            maxFontSizeMultiplier={compact ? 1 : 1.15}
+            maxFontSizeMultiplier={keepSize(compact ? 1 : 1.15)}
             style={[s.fcTileLabel, compact && s.fcTileLabelCompact, { color: tile.color }]}
           >
             {tile.label}

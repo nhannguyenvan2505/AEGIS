@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 
 export function LensHeader({
   eyebrow,
@@ -85,7 +86,7 @@ export function LensRound({
       <View style={[s.lensRoundCircle, primary && s.lensShutter]}>
         <Icon name={icon} size={primary ? 30 : 22} color={primary ? '#ffffff' : '#0a7544'} />
       </View>
-      <Text maxFontSizeMultiplier={1.1} style={s.lensRoundText}>
+      <Text maxFontSizeMultiplier={keepSize(1.1)} style={s.lensRoundText}>
         {label}
       </Text>
     </Pressable>
@@ -178,7 +179,7 @@ export function LensGuide() {
             <View style={s.lensTipIcon}>
               <Icon name={icon} size={18} color="#0a7544" />
             </View>
-            <Text maxFontSizeMultiplier={1.1} style={s.lensTipText}>
+            <Text maxFontSizeMultiplier={keepSize(1.1)} style={s.lensTipText}>
               {label}
             </Text>
           </View>
