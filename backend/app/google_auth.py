@@ -135,6 +135,8 @@ def _verify_google_id_token(config, id_token, client_id, expected_nonce):
             signing_key.key,
             algorithms=['RS256'],
             audience=client_id,
+            # Tolerate a local clock that drifts from Google's, else fresh tokens fail on iat.
+            leeway=60,
             options=dict(require=['iss', 'aud', 'sub', 'exp', 'email']),
         )
     if claims.get('iss') not in _GOOGLE_ISSUERS:
