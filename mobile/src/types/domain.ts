@@ -36,6 +36,7 @@ export interface Analysis {
   message?: string;
   is_rice?: boolean | null;
   diagnosis?: { status: string; message?: string };
+  image?: { width: number; height: number; orientation?: string };
   detections: {
     disease: string;
     confidence: number;

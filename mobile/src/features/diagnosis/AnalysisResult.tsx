@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Image, Pressable, Text, View, type ImageURISource } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, Text, View, type ImageURISource } from 'react-native';
 import { Icon, type IconName } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import type { Analysis } from '../../types/domain';
 import { diseaseName, resultSummary, scanDate } from './scanHelpers';
+import { useAuthenticatedImage, type ResolvedImageState } from './useAuthenticatedImage';
 
 const rejectionTitles: Record<string, string> = {
   rejected_non_rice: 'Chưa nhận ra cây lúa trong ảnh',
@@ -38,20 +39,23 @@ function useImageSize(source?: ImageURISource, known?: Size) {
 }
 
 function BoxedPhoto({
-  source,
+  imageState,
   size,
   detections,
   selected,
   onSelect,
 }: {
-  source: ImageURISource;
+  imageState: ResolvedImageState;
   size?: Size;
   detections: Detection[];
   selected: number;
   onSelect: (index: number) => void;
 }) {
   const [frame, setFrame] = useState<Size>();
-  const [failed, setFailed] = useState(false);
+  const [failedUri, setFailedUri] = useState<string>();
+  const resolvedUri = imageState.source?.uri;
+  const failed = imageState.failed || (!!resolvedUri && failedUri === resolvedUri);
+  const ready = !failed && !imageState.loading && !!imageState.source;
   // Same fit as resizeMode="contain", so the boxes line up with the drawn photo.
   const scale = frame && size ? Math.min(frame.width / size.width, frame.height / size.height) : 0;
   const left = scale ? (frame!.width - size!.width * scale) / 2 : 0;
@@ -60,17 +64,21 @@ function BoxedPhoto({
     <View style={s.lensPhoto} onLayout={event => setFrame(event.nativeEvent.layout)}>
       {failed ? (
         <Text style={[s.lensCardText, { padding: 16 }]}>Chưa tải được ảnh gốc.</Text>
+      ) : !ready ? (
+        <View style={[s.lensFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <ActivityIndicator color="#ffffff" />
+        </View>
       ) : (
         <Image
-          source={source}
+          source={imageState.source!}
           resizeMode="contain"
           style={s.lensFill}
           accessibilityLabel="Ảnh lá lúa đã quét"
-          onError={() => setFailed(true)}
+          onError={() => setFailedUri(resolvedUri)}
         />
       )}
       {!!scale &&
-        !failed &&
+        ready &&
         detections.map((item, index) => (
           <Pressable
             key={index}
@@ -139,7 +147,17 @@ export function AnalysisResult({
   imageSize?: Size;
 }) {
   const [selected, setSelected] = useState(0);
-  const size = useImageSize(image, imageSize);
+  const resolvedImage = useAuthenticatedImage(image);
+  const knownWidth = imageSize?.width ?? result.image?.width;
+  const knownHeight = imageSize?.height ?? result.image?.height;
+  const knownSize = useMemo(
+    () =>
+      knownWidth && knownHeight && knownWidth > 0 && knownHeight > 0
+        ? { width: knownWidth, height: knownHeight }
+        : undefined,
+    [knownWidth, knownHeight],
+  );
+  const size = useImageSize(resolvedImage.source, knownSize);
   if (result.rejected) return <RejectionResult result={result} />;
   const { needsCheck, title, body } = resultSummary(result);
   const detections = [...result.detections].sort((a, b) => b.confidence - a.confidence);
@@ -154,7 +172,7 @@ export function AnalysisResult({
     <View style={s.lensResult} accessibilityLiveRegion="polite">
       {image && (
         <BoxedPhoto
-          source={image}
+          imageState={resolvedImage}
           size={size}
           detections={detections}
           selected={index}

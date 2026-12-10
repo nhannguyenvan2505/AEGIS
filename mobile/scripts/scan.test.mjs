@@ -10,6 +10,16 @@ const code = ts.transpileModule(
 const { summarizeDetections, validateScanImage, analysisImageSource, scanDate } = await import(
   'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
 );
+const cacheCode = ts.transpileModule(
+  await readFile(
+    new URL('../src/features/diagnosis/authenticatedImageCache.ts', import.meta.url),
+    'utf8',
+  ),
+  { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } },
+).outputText;
+const { cacheSlotKey, createAuthenticatedImageCache } = await import(
+  'data:text/javascript;base64,' + Buffer.from(cacheCode).toString('base64')
+);
 
 test('scan rejects unsuitable uploads and accepts the existing API boundaries', () => {
   const image = {
@@ -96,4 +106,52 @@ test('history images keep authentication on configured API and encode the resour
     if (previous === undefined) delete process.env.EXPO_PUBLIC_API_URL;
     else process.env.EXPO_PUBLIC_API_URL = previous;
   }
+});
+
+test('authenticated image cache downloads with Bearer headers, isolates tokens, and retries failures', async () => {
+  const calls = [];
+  let shouldFail = false;
+  const cache = createAuthenticatedImageCache(async (uri, headers) => {
+    calls.push({ uri, authorization: headers.Authorization });
+    if (shouldFail) throw new Error('HTTP 401');
+    return `file:///cache/${cacheSlotKey(uri)}/image.jpg`;
+  }, 2);
+
+  // Local picker previews without headers bypass transport synchronously.
+  assert.equal(cache.peek('file:///local/leaf.jpg'), 'file:///local/leaf.jpg');
+  assert.equal(await cache.load('file:///local/leaf.jpg'), 'file:///local/leaf.jpg');
+  assert.equal(calls.length, 0);
+
+  const uriA = 'http://127.0.0.1:5000/api/disease/analyses/a1/image';
+  const uriB = 'http://127.0.0.1:5000/api/disease/analyses/b2/image';
+  const token1 = { Authorization: 'Bearer token-1' };
+  const token2 = { Authorization: 'Bearer token-2' };
+
+  // Distinct URLs produce distinct, path-safe slot directories.
+  assert.notEqual(cacheSlotKey(uriA), cacheSlotKey(uriB));
+  assert.match(
+    cacheSlotKey('http://127.0.0.1:5000/api/disease/analyses/../evil/image'),
+    /^img-[0-9a-f]{8}-[0-9a-f]{8}$/,
+  );
+
+  // Concurrent loads for the same URL + token share one in-flight download and populate peek().
+  const [first, second] = await Promise.all([cache.load(uriA, token1), cache.load(uriA, token1)]);
+  assert.equal(first, second);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].authorization, 'Bearer token-1');
+  assert.equal(cache.peek(uriA, token1), first);
+
+  // Switching session tokens never reuses another user's cached entry without re-authenticating.
+  assert.equal(cache.peek(uriA, token2), undefined);
+  await cache.load(uriA, token2);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].authorization, 'Bearer token-2');
+
+  // Failed downloads are evicted so retrying succeeds once connectivity/auth recovers.
+  shouldFail = true;
+  await assert.rejects(() => cache.load(uriB, token2), /HTTP 401/);
+  assert.equal(cache.peek(uriB, token2), undefined);
+  shouldFail = false;
+  const recovered = await cache.load(uriB, token2);
+  assert.match(recovered, /^file:\/\/\/cache\/img-/);
 });
