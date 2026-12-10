@@ -1,0 +1,240 @@
+// Login screen (New UI): full-width photo header with the sign-in sheet overlapping it.
+// Other auth screens keep the shared layout in _auth.scss.
+@use 'tokens' as *;
+
+$loginHeroInk: #12332b;
+$loginGreenText: #033d28;
+$loginTonal: #e8f2ea;
+$loginInk: #132b23;
+$loginMuted: #4f5f57;
+$loginFieldBorder: #dfe6e1;
+
+.loginPage {
+  flex: 1;
+  background-color: $bg;
+}
+.loginKeyboard {
+  flex: 1;
+}
+.loginContent {
+  flex-grow: 1;
+}
+// Rounded sheet that overlaps the bottom of the photo header.
+.loginSheet {
+  flex-grow: 1;
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  background-color: $bg;
+  margin-top: -28px;
+  padding: 24px 20px 12px 20px;
+}
+.loginTitle {
+  color: $loginInk;
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 700;
+}
+.loginSubtitle {
+  color: $loginMuted;
+  font-size: 14px;
+  line-height: 20px;
+  margin-top: 2px;
+  margin-bottom: 20px;
+}
+
+// Photo slideshow header; its height is set from the window size.
+.loginHero {
+  overflow: hidden;
+  background-color: $loginHeroInk;
+}
+// Padding lives here so the photos can cover the whole header. The extra bottom
+// padding keeps the text clear of the overlapping sheet.
+.loginHeroBody {
+  flex-grow: 1;
+  justify-content: space-between;
+  padding: 16px 20px 44px 20px;
+}
+.loginHeroImage {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 100%;
+  height: 100%;
+}
+.loginHeroBadge {
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  border-radius: 999px;
+  background-color: #d8f3e2;
+  padding: 8px 14px;
+}
+.loginHeroBadgeIcon {
+  width: 18px;
+  height: 18px;
+}
+.loginHeroBadgeText {
+  color: $loginHeroInk;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.loginHeroTitle {
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.loginHeroText {
+  color: #d9ebe1;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.loginHeroDots {
+  flex-direction: row;
+  gap: 6px;
+  margin-top: 12px;
+}
+.loginHeroDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.45);
+}
+.loginHeroDotActive {
+  width: 22px;
+  background-color: #ffffff;
+}
+
+// Fields.
+.loginField {
+  margin-bottom: 16px;
+}
+.loginFieldLabel {
+  color: $loginInk;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.loginInputRow {
+  flex-direction: row;
+  align-items: center;
+  min-height: 56px;
+  border-width: 1px;
+  border-color: $loginFieldBorder;
+  border-radius: 16px;
+  background-color: $card;
+  padding-left: 16px;
+  padding-right: 4px;
+}
+.loginInputFocused {
+  border-color: $primary;
+  border-width: 2px;
+}
+.loginInputInvalid {
+  border-color: $danger;
+  background-color: $dangerBg;
+}
+.loginInput {
+  flex: 1;
+  min-width: 0px;
+  color: $loginInk;
+  font-size: 16px;
+  line-height: 22px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.loginInputIcon {
+  width: 48px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+}
+.loginFieldError {
+  color: $danger;
+  font-size: 13px;
+  line-height: 18px;
+  margin-top: 6px;
+}
+
+// Secondary actions.
+.loginForgot {
+  align-self: flex-end;
+  min-height: 40px;
+  justify-content: center;
+  padding-left: 8px;
+  margin-top: -8px;
+}
+.loginLinkText {
+  color: $loginGreenText;
+  font-size: 15px;
+  font-weight: 700;
+}
+.loginError {
+  color: $danger;
+  font-size: 14px;
+  line-height: 20px;
+  margin-bottom: 8px;
+}
+// Sits at the bottom of the screen; spare height on tall phones goes above it.
+.loginFooter {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.loginFooterText {
+  color: $loginMuted;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.loginTonalButton {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  border-radius: 999px;
+  background-color: $loginTonal;
+  margin-top: 10px;
+}
+.loginTonalText {
+  color: $loginGreenText;
+  font-size: 16px;
+  font-weight: 700;
+}
+.loginGuest {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 4px;
+}
+.loginPressed {
+  opacity: 0.75;
+}
+
+// Primary action.
+.loginPrimaryButton {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background-color: $primary;
+}
+.loginPrimaryText {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.loginDisabled {
+  opacity: 0.55;
+}
