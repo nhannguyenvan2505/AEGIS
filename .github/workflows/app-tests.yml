@@ -75,6 +75,13 @@ jobs:
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
+      # The runner's default TEMP is a short 8.3 path (RUNNER~1), which the backup and
+      # packaging path guards reject as a redirected path.
+      - name: Use a long temporary path
+        shell: pwsh
+        run: |
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
