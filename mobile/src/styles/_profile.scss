@@ -18,7 +18,8 @@
 }
 .profileFooter {
   margin-bottom: 62px;
-  padding: 10px 16px 16px;
+  // The round scan button rises 34px above the bar, so the footer keeps clear of it.
+  padding: 10px 16px 40px;
   background-color: $bg;
   border-top-width: 1px;
   border-top-color: $divider;

@@ -26,7 +26,7 @@ export const profile = StyleSheet.create({
     "marginBottom": fitSpace(62),
     "paddingTop": fitSpace(10),
     "paddingRight": fitSpace(16),
-    "paddingBottom": fitSpace(16),
+    "paddingBottom": fitSpace(40),
     "paddingLeft": fitSpace(16),
     "backgroundColor": "#f6f7f5",
     "borderTopWidth": 1,
