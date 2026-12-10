@@ -159,13 +159,19 @@ export const reportSourceLines = (report: ReportData) =>
         item => `${SOURCE_LABELS[item.source] ?? item.source}: ${item.readings} số đo`,
       )
     : ['Chưa có số đo môi trường của ruộng trong kỳ.'];
+/** Readers see the product name; the short code still identifies the exact model file. */
+function modelName(version: string) {
+  if (!/^aegis-yolo/i.test(version)) return version;
+  const release = /-v(\d+)/i.exec(version)?.[1];
+  return `AI nhận diện bệnh lúa AEGIS ${release ? `bản ${release}` : '(bản thử nghiệm)'}`;
+}
 export const reportModelLines = (report: ReportData) =>
   report.diagnoses.models.length
-    ? report.diagnoses.models.map(
-        item =>
-          `${item.model_version}${item.model_sha256 ? ` (SHA-256 ${item.model_sha256.slice(0, 12)})` : ''}: ${item.analyses} ảnh`,
-      )
-    : ['Chưa có ảnh được chẩn đoán trong kỳ nên không có phiên bản model.'];
+    ? report.diagnoses.models.map(item => {
+        const code = item.model_sha256 ? ` (mã ${item.model_sha256.slice(0, 12)})` : '';
+        return `${modelName(item.model_version)}${code}: ${item.analyses} ảnh`;
+      })
+    : ['Chưa có ảnh được chẩn đoán trong kỳ nên không có phiên bản AI.'];
 export const alertStatusLabel = (status: ReportAlert['status']) =>
   status === 'open' ? 'Chưa đọc' : status === 'resolved' ? 'Đã xử lý' : 'Đã đọc';
 export const alertSummary = (report: ReportData) =>
