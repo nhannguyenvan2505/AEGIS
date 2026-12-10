@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -123,6 +124,23 @@ class MySQLCoreTests(unittest.TestCase):
         headers = dict(self.headers[owner], **{'Idempotency-Key':key})
         return (client or self.client).post('/api/disease/detect',headers=headers,
             data={'image':(io.BytesIO(payload),'image.png')})
+
+    def test_farmer_token_opens_no_admin_route(self):
+        # NFR04: the role is checked on every request, not only the token.
+        public = {'/api/admin/ping', '/api/admin/auth/login'}
+        seen = 0
+        for rule in self.app.url_map.iter_rules():
+            if not rule.rule.startswith('/api/admin') or rule.rule in public:
+                continue
+            path = re.sub(r'<(?:(\w+):)?\w+>', lambda m: '1' if m[1] == 'int' else str(uuid.uuid4()), rule.rule)
+            for method in sorted(rule.methods - {'HEAD', 'OPTIONS'}):
+                seen += 1
+                with self.subTest(method=method, rule=rule.rule):
+                    status = self.client.open(path, method=method, headers=self.headers[0]).status_code
+                    self.assertIn(status, (401, 403))
+        self.assertGreater(seen, 60)
+        # Signing out of the admin API must not have ended the farmer's session.
+        self.assertEqual(self.client.get('/api/auth/me', headers=self.headers[0]).status_code, 200)
 
     def test_auth_restart_logout_and_inactive_user(self):
         duplicate = self.client.post('/api/auth/register',json=dict(email=self.emails[0],password='test-password-123'))
