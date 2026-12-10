@@ -517,3 +517,10 @@
 - Các file đã chỉnh sửa: `src/features/farms/components/PlotCard.tsx`, `progress.md`.
 - Kết quả kiểm tra: `tsc --noEmit` và `eslint` đạt; đã xem trên LDPlayer.
 - # Vấn đề còn tồn tại: ruộng chưa có số đo ESP32 thì không hiện bốn chỉ số.
+
+## 2026-12-10 — Giao diện mới trang chi tiết ruộng (phần 2/3)
+
+- Công việc: trang chi tiết ruộng chia 5 mục Tổng quan / Dự báo / Mùa vụ / Báo cáo / Thiết bị, dùng số đo ESP32 thật (pH và mưa là số mô phỏng như trang chủ). Nhánh `nvn/giao-dien-chi-tiet-ruong`.
+- Các file đã chỉnh sửa: thêm `src/features/farms/{PlotDetailScreen.tsx,usePlotLive.ts}`, `src/features/farms/components/plot/*.tsx`, `src/styles/_plotDetail.scss`; xóa `src/features/farms/FarmScreens.tsx`; sửa `FarmUI.tsx`, `HomeStatusHero.tsx` (bộ chọn ruộng thành tùy chọn), `_farm.scss`, `app.scss`, route chi tiết ruộng, `progress.md`.
+- Kết quả kiểm tra: `tsc --noEmit` và `eslint` đạt; đã xem 5 mục trên LDPlayer.
+- # Vấn đề còn tồn tại: chưa thử sửa/kết thúc/xóa mùa vụ trên giao diện mới; trang báo cáo chưa tự chọn sẵn ruộng; form thêm/sửa (phần 3) chưa đổi.

@@ -43,7 +43,10 @@ export function FarmPage({
   onRefresh,
   headerRight,
   floatingAction,
+  eyebrow,
 }: {
+  /** Green label above the title; the root page has its own. */
+  eyebrow?: string;
   headerRight?: ReactNode;
   floatingAction?: ReactNode;
   title: string;
@@ -67,7 +70,7 @@ export function FarmPage({
       <PageBackdrop lush />
       <AppHeader
         title={title}
-        eyebrow={root ? 'QUẢN LÝ ĐỒNG RUỘNG' : undefined}
+        eyebrow={root ? 'QUẢN LÝ ĐỒNG RUỘNG' : eyebrow}
         strongEyebrow
         avatar={root}
         right={headerRight}
@@ -284,35 +287,3 @@ export function FarmLoading() {
   );
 }
 
-/** Small action chip used in the footer of a season card. */
-export function CardAction({
-  label,
-  icon,
-  danger = false,
-  onPress,
-  testID,
-}: {
-  label: string;
-  icon: IconName;
-  danger?: boolean;
-  onPress: () => void;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      testID={testID}
-      onPress={onPress}
-      style={({ pressed }) => [
-        s.farmCardAction,
-        danger && s.farmCardActionDanger,
-        pressed && s.farmPressed,
-      ]}
-    >
-      <Icon name={icon} size={14} color={danger ? '#dc2626' : farmColors.teal} />
-      <Text style={[s.farmCardActionText, danger && s.farmCardActionTextDanger]}>{label}</Text>
-    </Pressable>
-  );
-}

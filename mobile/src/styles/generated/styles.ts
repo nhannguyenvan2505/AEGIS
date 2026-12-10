@@ -7,10 +7,10 @@ import { authPageShell } from './authPageShell';
 import { register } from './register';
 import { authPassword } from './authPassword';
 import { farm } from './farm';
-import { farm2 } from './farm2';
 import { farmControls } from './farmControls';
 import { farmList } from './farmList';
 import { farmField } from './farmField';
+import { plotDetail } from './plotDetail';
 import { scan } from './scan';
 import { scanHistory } from './scanHistory';
 import { scanLens } from './scanLens';
@@ -37,10 +37,10 @@ export const s = {
   ...register,
   ...authPassword,
   ...farm,
-  ...farm2,
   ...farmControls,
   ...farmList,
   ...farmField,
+  ...plotDetail,
   ...scan,
   ...scanHistory,
   ...scanLens,

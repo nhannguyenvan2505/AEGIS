@@ -106,7 +106,8 @@ type HomeStatusHeroProps = {
   plotMeta: string;
   hasPlot: boolean;
   sample: boolean;
-  onSelectPlot: () => void;
+  /** Left out on a page that already belongs to one plot; hides the plot picker. */
+  onSelectPlot?: () => void;
   onOpenForecast: () => void;
 };
 
@@ -140,27 +141,29 @@ export function HomeStatusHero({
             <Text style={s.dashSampleText}>Dữ liệu minh họa</Text>
           </View>
         )}
-        <Pressable
-          testID="home-field-selector"
-          accessibilityRole="button"
-          accessibilityLabel={
-            hasPlot ? `Đổi ruộng đang theo dõi, ${plotName}` : 'Chọn ruộng đang theo dõi'
-          }
-          accessibilityHint="Mở danh sách nông trại và ruộng"
-          onPress={onSelectPlot}
-          style={({ pressed }) => [s.dashPlot, pressed && s.homePressed]}
-        >
-          <Icon name="map-pin" size={18} color="#ffffff" />
-          <View style={s.homeGrow}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.dashPlotName}>
-              {plotName}
-            </Text>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.dashPlotMeta}>
-              {plotMeta}
-            </Text>
-          </View>
-          <Icon name="chevron-down" size={20} color="#ffffff" />
-        </Pressable>
+        {onSelectPlot && (
+          <Pressable
+            testID="home-field-selector"
+            accessibilityRole="button"
+            accessibilityLabel={
+              hasPlot ? `Đổi ruộng đang theo dõi, ${plotName}` : 'Chọn ruộng đang theo dõi'
+            }
+            accessibilityHint="Mở danh sách nông trại và ruộng"
+            onPress={onSelectPlot}
+            style={({ pressed }) => [s.dashPlot, pressed && s.homePressed]}
+          >
+            <Icon name="map-pin" size={18} color="#ffffff" />
+            <View style={s.homeGrow}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.dashPlotName}>
+                {plotName}
+              </Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.dashPlotMeta}>
+                {plotMeta}
+              </Text>
+            </View>
+            <Icon name="chevron-down" size={20} color="#ffffff" />
+          </Pressable>
+        )}
         {alerting ? (
           <AlertBadge
             label={status === 'danger' ? 'CẢNH BÁO KHẨN' : 'CẢNH BÁO'}
