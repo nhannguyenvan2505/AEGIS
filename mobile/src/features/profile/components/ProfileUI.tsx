@@ -312,27 +312,37 @@ export const ProfileField = forwardRef<
         ]}
       >
         <Icon name={icon} size={19} color={error ? profileColors.red : profileColors.muted} />
-        <TextInput
-          {...props}
-          ref={ref}
-          editable={locked ? false : props.editable}
-          onChangeText={locked ? undefined : props.onChangeText}
-          accessibilityLabel={label}
-          accessibilityHint={
-            locked ? 'Email đăng nhập, không thể chỉnh sửa' : props.accessibilityHint
-          }
-          placeholderTextColor="#9ca3af"
-          selectionColor={profileColors.teal}
-          onFocus={event => {
-            setFocused(true);
-            props.onFocus?.(event);
-          }}
-          onBlur={event => {
-            setFocused(false);
-            props.onBlur?.(event);
-          }}
-          style={[s.profileInput, locked && s.profileReadOnlyText]}
-        />
+        {locked ? (
+          // Plain text, not an input: a long value shrinks to stay whole on one line.
+          <Text
+            testID={props.testID}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            accessibilityLabel={`${label}: ${props.value}`}
+            accessibilityHint="Email đăng nhập, không thể chỉnh sửa"
+            style={[s.profileInput, s.profileReadOnlyText]}
+          >
+            {props.value}
+          </Text>
+        ) : (
+          <TextInput
+            {...props}
+            ref={ref}
+            accessibilityLabel={label}
+            placeholderTextColor="#9ca3af"
+            selectionColor={profileColors.teal}
+            onFocus={event => {
+              setFocused(true);
+              props.onFocus?.(event);
+            }}
+            onBlur={event => {
+              setFocused(false);
+              props.onBlur?.(event);
+            }}
+            style={s.profileInput}
+          />
+        )}
         {locked && <Icon name="lock" size={16} color={profileColors.muted} />}
         {!!error && <Icon name="alert-circle" size={18} color={profileColors.red} />}
       </View>
