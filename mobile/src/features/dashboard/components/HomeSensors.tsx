@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
 import { forecastNumber } from '../../prediction/forecastFields';
 import { RAINFALL_RANGE, SOIL_PH_RANGE, type SimulatedSoilRain } from '../simulatedSensors';
@@ -45,6 +46,7 @@ function SensorCard({
   onPress: () => void;
 }) {
   const shown = value === null ? 'Chưa có số đo' : `${forecastNumber(value)} ${unit}`;
+  const compact = useCompactLayout();
   return (
     <Pressable
       accessibilityRole="button"
@@ -53,7 +55,9 @@ function SensorCard({
       onPress={onPress}
       style={({ pressed }) => [
         s.dashSensor,
-        { backgroundColor: look.background },
+        // A frame in the sensor's own colour makes each tile easy to tell apart.
+        { backgroundColor: look.background, borderColor: `${look.color}55` },
+        compact && s.dashSensorCompact,
         pressed && s.homePressed,
       ]}
     >
@@ -65,14 +69,23 @@ function SensorCard({
           {label}
         </Text>
       </View>
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={s.dashSensorValue}>
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.1}
+        style={[s.dashSensorValue, compact && s.dashSensorValueCompact]}
+      >
         {value === null ? '—' : forecastNumber(value)}
         {value !== null && !!unit && <Text style={s.dashSensorUnit}> {unit}</Text>}
       </Text>
-      <Sparkline values={history} color={look.color} />
+      <Sparkline values={history} color={look.color} height={compact ? 26 : undefined} />
       <View style={s.dashState}>
         {online !== undefined && <View style={[s.dashStateDot, !online && s.dashStateDotIdle]} />}
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={s.dashStateText}>
+        <Text
+          // An offline reading carries its time and date, which need a second line.
+          numberOfLines={2}
+          maxFontSizeMultiplier={compact ? 1 : 1.15}
+          style={s.dashStateText}
+        >
           {footer}
         </Text>
       </View>
@@ -98,11 +111,12 @@ export function HomeSensors({
   simulated: SimulatedSoilRain | null;
   onPress: () => void;
 }) {
+  const compact = useCompactLayout();
   const recent = history.slice(0, SPARK_POINTS).reverse();
   const soilPh = simulated?.soilPh ?? null;
   const rainfall = simulated?.rainfall ?? null;
   return (
-    <View style={s.dashSensors}>
+    <View style={[s.dashSensors, compact && s.dashSensorsCompact]}>
       <SensorCard
         label="Nhiệt độ"
         look={looks.temperature}

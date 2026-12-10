@@ -156,9 +156,8 @@ $dashTonal: #d9f5e1;
   font-weight: 700;
 }
 .dashPhotoNote {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
+  align-self: flex-end;
+  margin-top: 6px;
   border-radius: 999px;
   background-color: rgba(0, 0, 0, 0.38);
   padding: 3px 9px;
@@ -192,6 +191,7 @@ $dashTonal: #d9f5e1;
   flex-basis: 40%;
   border-radius: 24px;
   padding: 14px 16px;
+  border-width: 1.5px;
 }
 .dashSensorHead {
   flex-direction: row;
@@ -370,6 +370,73 @@ $dashTonal: #d9f5e1;
 .dashShortcutText {
   font-size: 13px;
   font-weight: 800;
+}
+// Narrow screens or large system fonts: same blocks, less height.
+.dashHeroBodyCompact {
+  padding: 10px 12px 12px 12px;
+}
+.dashPlotCompact {
+  min-height: 44px;
+  border-radius: 14px;
+  padding: 5px 10px;
+  margin-bottom: 10px;
+}
+.dashAlertBadgeCompact {
+  gap: 6px;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+}
+.dashStatusTitleCompact {
+  font-size: 19px;
+  line-height: 25px;
+}
+.dashStatusTextCompact {
+  font-size: 13px;
+  line-height: 18px;
+}
+.dashHeroButtonCompact {
+  min-height: 40px;
+  padding: 0px 16px;
+  margin-top: 10px;
+}
+.dashSensorsCompact {
+  gap: 8px;
+}
+.dashSensorCompact {
+  border-radius: 18px;
+  padding: 10px;
+}
+.dashSensorValueCompact {
+  font-size: 26px;
+  line-height: 32px;
+  margin-top: 2px;
+}
+.dashRiskCompact {
+  gap: 3px;
+  border-radius: 14px;
+  padding: 8px 4px;
+}
+.dashRowCompact {
+  gap: 10px;
+  min-height: 60px;
+  border-radius: 18px;
+  padding: 10px;
+}
+// Today's task stands out while the sensor alert asks for action.
+.dashRowWarning {
+  border-width: 1.5px;
+  border-color: $warn;
+  background-color: #fff7e6;
+}
+.dashRowIconCompact {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.dashShortcutCompact {
+  min-height: 60px;
+  gap: 4px;
+  border-radius: 14px;
 }
 .dashSignIn {
   flex-direction: row;

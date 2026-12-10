@@ -185,9 +185,8 @@ export const homeDashboard = StyleSheet.create({
     "fontWeight": "700"
   },
   dashPhotoNote: {
-    "position": "absolute",
-    "right": 12,
-    "bottom": 10,
+    "alignSelf": "flex-end",
+    "marginTop": 6,
     "borderTopLeftRadius": 999,
     "borderTopRightRadius": 999,
     "borderBottomRightRadius": 999,
@@ -236,7 +235,11 @@ export const homeDashboard = StyleSheet.create({
     "paddingTop": 14,
     "paddingRight": 16,
     "paddingBottom": 14,
-    "paddingLeft": 16
+    "paddingLeft": 16,
+    "borderTopWidth": 1.5,
+    "borderRightWidth": 1.5,
+    "borderBottomWidth": 1.5,
+    "borderLeftWidth": 1.5
   },
   dashSensorHead: {
     "flexDirection": "row",
@@ -449,12 +452,30 @@ export const homeDashboard = StyleSheet.create({
     "fontSize": 13,
     "fontWeight": "800"
   },
-  dashSignIn: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "justifyContent": "center",
-    "gap": 8,
-    "minHeight": 48,
-    "marginTop": 12
+  dashHeroBodyCompact: {
+    "paddingTop": 10,
+    "paddingRight": 12,
+    "paddingBottom": 12,
+    "paddingLeft": 12
+  },
+  dashPlotCompact: {
+    "minHeight": 44,
+    "borderTopLeftRadius": 14,
+    "borderTopRightRadius": 14,
+    "borderBottomRightRadius": 14,
+    "borderBottomLeftRadius": 14,
+    "paddingTop": 5,
+    "paddingRight": 10,
+    "paddingBottom": 5,
+    "paddingLeft": 10,
+    "marginBottom": 10
+  },
+  dashAlertBadgeCompact: {
+    "gap": 6,
+    "paddingTop": 4,
+    "paddingRight": 10,
+    "paddingBottom": 4,
+    "paddingLeft": 10,
+    "marginBottom": 6
   },
 });

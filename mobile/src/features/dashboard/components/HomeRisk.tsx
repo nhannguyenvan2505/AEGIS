@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { useCompactLayout } from '../../../components/useCompactLayout';
 import { ApiError } from '../../../services/api';
 import { useAuth } from '../../../state/AuthContext';
 import { s } from '../../../styles/generated/styles';
@@ -10,8 +11,8 @@ import { fetchEsp32HourlyRisk, type Esp32HourlyRisk } from '../../prediction/iot
 
 type Level = 'safe' | 'warning' | 'danger' | 'none';
 const looks: Record<Level, { label: string; icon: IconName; color: string; background: string }> = {
-  safe: { label: 'Ổn định', icon: 'check-circle', color: '#087a3e', background: '#d6f5df' },
-  warning: { label: 'Cần chú ý', icon: 'alert-triangle', color: '#8a5a00', background: '#ffe98a' },
+  safe: { label: 'Ổn định', icon: 'check-circle', color: '#ffffff', background: '#148a4a' },
+  warning: { label: 'Cần chú ý', icon: 'alert-triangle', color: '#4a3200', background: '#ffcb2e' },
   danger: { label: 'Nguy cơ cao', icon: 'alert-octagon', color: '#ffffff', background: '#e5352b' },
   none: { label: 'Chưa có số đo', icon: 'minus', color: '#5b6b62', background: '#e9eee9' },
 };
@@ -32,6 +33,7 @@ function summarize(risk?: Esp32HourlyRisk): { level: Level; disease?: string } {
 
 function DayBoxes({ level }: { level: Level }) {
   const look = looks[level];
+  const compact = useCompactLayout();
   return (
     <View style={s.dashRisks}>
       {DAYS.map(day => (
@@ -39,12 +41,12 @@ function DayBoxes({ level }: { level: Level }) {
           key={day}
           accessible
           accessibilityLabel={`${day}: ${look.label}`}
-          style={[s.dashRisk, { backgroundColor: look.background }]}
+          style={[s.dashRisk, compact && s.dashRiskCompact, { backgroundColor: look.background }]}
         >
           <Text maxFontSizeMultiplier={1.15} style={[s.dashRiskName, { color: look.color }]}>
             {day}
           </Text>
-          <Icon name={look.icon} size={22} color={look.color} />
+          <Icon name={look.icon} size={compact ? 18 : 22} color={look.color} />
           <Text maxFontSizeMultiplier={1.15} style={[s.dashRiskLevel, { color: look.color }]}>
             {look.label}
           </Text>

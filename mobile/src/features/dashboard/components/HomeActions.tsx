@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
 import type { Esp32Alert } from '../../prediction/iotClient';
 
@@ -36,6 +37,7 @@ export function HomeToday({
   alert?: Esp32Alert;
   onOpenForecast: () => void;
 }) {
+  const compact = useCompactLayout();
   const warning = !!alert && alert.level !== 'safe';
   const icon: IconName = alert ? (warning ? 'search' : 'check') : 'camera';
   const title = alert
@@ -54,9 +56,14 @@ export function HomeToday({
       <Pressable
         accessibilityRole="button"
         onPress={() => (alert ? onOpenForecast() : router.push('/diagnosis'))}
-        style={({ pressed }) => [s.dashRow, pressed && s.homePressed]}
+        style={({ pressed }) => [
+          s.dashRow,
+          compact && s.dashRowCompact,
+          warning && s.dashRowWarning,
+          pressed && s.homePressed,
+        ]}
       >
-        <View style={s.dashRowIcon}>
+        <View style={[s.dashRowIcon, compact && s.dashRowIconCompact]}>
           <Icon name={icon} size={22} color="#033d28" />
         </View>
         <View style={s.homeGrow}>
@@ -74,6 +81,7 @@ export function HomeToday({
 }
 
 export function HomeShortcuts() {
+  const compact = useCompactLayout();
   return (
     <View style={s.dashShortcuts}>
       {shortcuts.map(item => (
@@ -83,6 +91,7 @@ export function HomeShortcuts() {
           onPress={() => router.push(item.path)}
           style={({ pressed }) => [
             s.dashShortcut,
+            compact && s.dashShortcutCompact,
             { backgroundColor: item.background },
             pressed && s.homePressed,
           ]}

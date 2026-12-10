@@ -11,7 +11,15 @@ const FILL_STEP = 2;
  * Line chart with a soft area underneath, oldest value first. Drawn with plain views,
  * so it needs no SVG library: rotated bars for the line, thin columns for the area.
  */
-export function Sparkline({ values, color }: { values: number[]; color: string }) {
+export function Sparkline({
+  values,
+  color,
+  height = HEIGHT,
+}: {
+  values: number[];
+  color: string;
+  height?: number;
+}) {
   const [width, setWidth] = useState(0);
   const min = Math.min(...values);
   const span = Math.max(...values) - min;
@@ -21,14 +29,14 @@ export function Sparkline({ values, color }: { values: number[]; color: string }
       : values.map((value, index) => ({
           x: (index / (values.length - 1)) * width,
           // An unchanged series is drawn at mid height rather than flat on the floor.
-          y: span ? PAD + (1 - (value - min) / span) * (HEIGHT - PAD * 2 - 6) : HEIGHT / 2,
+          y: span ? PAD + (1 - (value - min) / span) * (height - PAD * 2 - 6) : height / 2,
         }));
   const segments = points.slice(1).map((end, index) => ({ start: points[index], end }));
   const columns = Math.floor(width / FILL_STEP);
 
   return (
     <View
-      style={s.dashSpark}
+      style={[s.dashSpark, { height }]}
       onLayout={event => setWidth(event.nativeEvent.layout.width)}
       accessible={false}
       importantForAccessibility="no-hide-descendants"
