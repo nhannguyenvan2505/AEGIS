@@ -548,6 +548,9 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
         cur.execute(_param(sql, is_mysql), values)
         rows = cur.fetchall()
 
+        # An owner's rows are grouped per (device, plot) first, so MySQL can jump to the
+        # newest reading of each pair (migration 022) instead of reading their whole history.
+        grouping = 'r.device_uid' if plot_ids is None else 'r.device_uid, r.plot_id'
         cur.execute(
             _param(
                 f'''SELECT r.device_uid, r.plot_id, b.device_name,
@@ -555,10 +558,14 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
                           r.alert_message, r.observed_at
                    FROM esp32_telemetry_readings r
                    INNER JOIN (
-                       SELECT r.device_uid, MAX(r.reading_id) AS max_id
-                       FROM esp32_telemetry_readings r
-                       WHERE {visible}
-                       GROUP BY r.device_uid
+                       SELECT MAX(newest.max_id) AS max_id
+                       FROM (
+                           SELECT r.device_uid, MAX(r.reading_id) AS max_id
+                           FROM esp32_telemetry_readings r
+                           WHERE {visible}
+                           GROUP BY {grouping}
+                       ) newest
+                       GROUP BY newest.device_uid
                    ) latest ON latest.max_id = r.reading_id
                    LEFT JOIN esp32_device_bindings b ON b.device_uid = r.device_uid{name_scope}
                    ORDER BY r.observed_at DESC, r.reading_id DESC''',

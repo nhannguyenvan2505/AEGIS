@@ -58,6 +58,7 @@ thiếu. Volume Docker mới tự chạy toàn bộ SQL cấp một trong `mysql
 | 012 | `push_tokens`, `push_deliveries`, hàng đợi push trong `notifications` |
 | 013 | Loại model `rice_gatekeeper` trong `model_versions`; suy luận tự ghi gatekeeper đã dùng |
 | 014 | Index "số đo mới nhất mỗi thiết bị" (xem [NFR01](../../docs/NFR01_BENCHMARK.md)) |
+| 022 | Index "số đo mới nhất mỗi thiết bị" cho chủ ruộng, theo (thiết bị, thửa) |
 
 Nếu một migration dừng ở trạng thái `running`, bộ chạy từ chối chạy tiếp: khôi phục từ backup hoặc kiểm schema
 bằng tay. Quay về code cũ sau 009 cần khôi phục backup (code cũ đọc cột thời gian dạng chuỗi).
