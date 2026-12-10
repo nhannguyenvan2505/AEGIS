@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { Icon } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { useDemo } from '../../state/DemoContext';
 import { s } from '../../styles/generated/styles';
 import { useProfile } from './ProfileContext';
-import { profileName } from './profileModel';
+import { ProfileBanner, ProfileTotals } from './components/ProfileHome';
 import {
-  ProfileAvatar,
   ProfileButton,
   ProfileNotice,
   ProfilePage,
@@ -41,65 +40,64 @@ export function ProfileScreen() {
     }
   }
   return (
-    <ProfilePage title="Tài khoản" onHelp={() => setSheet('help')}>
-      <Pressable
-        testID="profile-open-details"
-        accessibilityRole="button"
-        accessibilityLabel="Xem thông tin cá nhân"
+    <ProfilePage title="Cá nhân" eyebrow="TÀI KHOẢN CỦA TÔI" onHelp={() => setSheet('help')}>
+      <ProfileBanner
+        profile={profile}
+        signedIn={!!session}
+        loading={!ready || loading}
         onPress={() => router.push(session ? '/profile/details' : '/login')}
-        style={({ pressed }) => [s.profileIdentity, pressed && s.profilePressed]}
-      >
-        <View style={s.profileIdentityRing}>
-          <ProfileAvatar profile={profile} />
-        </View>
-        <Text numberOfLines={1} style={s.profileIdentityName}>
-          {session ? profileName(profile) : 'Chào bạn!'}
-        </Text>
-        <Text numberOfLines={1} style={s.profileIdentityEmail}>
-          {session ? profile.email : 'Đăng nhập để quản lý tài khoản'}
-        </Text>
-        <View style={s.profileIdentityAction}>
-          {!ready || loading ? (
-            <ActivityIndicator color={profileColors.teal} size="small" />
-          ) : (
-            <>
-              <Text style={s.profileIdentityActionText}>{session ? 'Xem hồ sơ' : 'Đăng nhập'}</Text>
-              <Icon name="chevron-right" color={profileColors.teal} size={14} />
-            </>
-          )}
-        </View>
-      </Pressable>
+      />
+      {!!session && <ProfileTotals />}
       {!!error && (
         <>
           <ProfileNotice message={error} />
           <ProfileButton title="Tải lại hồ sơ" outline onPress={reload} />
         </>
       )}
-      <View style={s.profileMenu}>
+      <View>
+        <ProfileSetting
+          title="Thông tin cá nhân"
+          subtitle="Họ tên, email và số điện thoại"
+          icon="person"
+          onPress={() => router.push(session ? '/profile/details' : '/login')}
+        />
         <ProfileSetting
           title="Báo cáo thống kê"
           subtitle="Tổng quan ruộng và mùa vụ"
           icon="stats-chart"
+          color="#8a5a00"
+          tint="#fff0c2"
           testID="profile-reports"
           onPress={() => router.push('/reports')}
+        />
+        <ProfileSetting
+          title="Lịch sử quét lá"
+          subtitle="Xem lại các lần kiểm tra bệnh"
+          icon="time"
+          color="#0b6a99"
+          tint="#dcf0fa"
+          onPress={() => router.push('/history')}
         />
         <ProfileSetting
           title="Đổi mật khẩu"
           subtitle="Cập nhật mật khẩu đăng nhập"
           icon="lock-closed"
+          color="#5b3fc4"
+          tint="#ede8fd"
           onPress={() => router.push('/change-password')}
         />
         <ProfileSetting
           title="Cài đặt thông báo"
           subtitle="Quản lý cảnh báo và nhắc nhở"
           icon="notifications"
+          color="#a8560a"
+          tint="#ffebd2"
           onPress={() => setSheet('notifications')}
         />
         <ProfileSetting
           title="Hỗ trợ & giới thiệu"
           subtitle="Góp ý và thông tin về AEGIS"
           icon="information-circle"
-          last
           onPress={() => setSheet('help')}
         />
       </View>

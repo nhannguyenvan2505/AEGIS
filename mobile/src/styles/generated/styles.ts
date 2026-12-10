@@ -27,6 +27,7 @@ import { homeSheet } from './homeSheet';
 import { homeDashboard } from './homeDashboard';
 import { profile } from './profile';
 import { profile2 } from './profile2';
+import { profileHome } from './profileHome';
 import { reports } from './reports';
 import { reports2 } from './reports2';
 export const s = {
@@ -58,6 +59,7 @@ export const s = {
   ...homeDashboard,
   ...profile,
   ...profile2,
+  ...profileHome,
   ...reports,
   ...reports2,
 };

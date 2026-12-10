@@ -31,7 +31,7 @@
 }
 .profileColumn {
   width: 100%;
-  max-width: 480px;
+  max-width: 600px;
   align-self: center;
   gap: 12px;
 }
@@ -57,59 +57,6 @@
 .profileGrow {
   flex: 1;
   min-width: 0px;
-}
-.profileMenu {
-  background-color: $card;
-  border-radius: $radiusCard;
-  border-width: 1px;
-  border-color: $divider;
-  padding-left: 14px;
-  padding-right: 14px;
-}
-.profileIdentity {
-  padding: 4px 16px 2px;
-  align-items: center;
-}
-.profileIdentityRing {
-  padding: 4px;
-  border-radius: 30px;
-  background-color: $card;
-  box-shadow: $shadowSoft;
-  elevation: 2;
-  margin-bottom: 8px;
-}
-.profileIdentityName {
-  color: $strong;
-  font-size: 17px;
-  line-height: 23px;
-  font-weight: 700;
-  text-align: center;
-}
-.profileIdentityEmail {
-  color: $strong;
-  font-size: 12px;
-  line-height: 18px;
-  text-align: center;
-}
-.profileIdentityAction {
-  min-width: 108px;
-  min-height: 28px;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 4px 14px;
-  border-radius: 15px;
-  border-width: 1px;
-  border-color: $divider;
-  background-color: $card;
-  margin-top: 8px;
-}
-.profileIdentityActionText {
-  color: $accent;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
 }
 .profileAvatar {
   width: 52px;
@@ -154,7 +101,7 @@
 }
 .profileCard {
   background-color: $card;
-  border-radius: $radiusCard;
+  border-radius: 24px;
   padding: $spaceCard;
   box-shadow: $shadowSoft;
   elevation: 1;
@@ -169,53 +116,44 @@
   margin-bottom: 12px;
 }
 .profileSetting {
-  min-height: 60px;
+  min-height: 68px;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-}
-.profileSettingBody {
-  flex: 1;
-  min-width: 0px;
-  align-self: stretch;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-.profileSettingBorder {
-  border-bottom-width: 1px;
-  border-bottom-color: $divider;
+  gap: 14px;
+  border-radius: 22px;
+  background-color: $card;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  box-shadow: $shadowSoft;
 }
 .profileSettingIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background-color: $primaryTint;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background-color: #dcf3e3;
   align-items: center;
   justify-content: center;
 }
 .profileSettingTitle {
-  color: $ink;
-  font-size: 13px;
-  line-height: 19px;
-  font-weight: 600;
+  color: #132b23;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
   flex-shrink: 1;
 }
 .profileSettingSubtitle {
   color: $muted;
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 17px;
 }
 .profilePressed {
   opacity: 0.7;
 }
 .profileButton {
-  min-height: $controlHeight;
+  min-height: 54px;
   padding: 12px 8px;
-  border-radius: $radiusControl;
-  background-color: $strong;
+  border-radius: 27px;
+  background-color: #0a7544;
   flex-direction: row;
   align-items: center;
   justify-content: center;
@@ -223,7 +161,7 @@
 }
 .profileButtonOutline {
   border-width: 1px;
-  border-color: $divider;
+  border-color: #bfe3ca;
   background-color: $card;
 }
 .profileButtonDanger {
@@ -284,27 +222,28 @@
   text-align: center;
 }
 .profileFacts {
-  gap: 3px;
+  gap: 10px;
 }
 .profileFact {
-  min-height: 74px;
+  min-height: 72px;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  gap: 14px;
+  border-radius: 22px;
+  background-color: $card;
+  padding: 10px 14px;
+  box-shadow: $shadowSoft;
 }
 .profileFactLabel {
   color: $muted;
   font-size: 12px;
-  line-height: 20px;
-  margin-bottom: 4px;
+  line-height: 17px;
 }
 .profileFactValue {
-  color: $ink;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 500;
+  color: #132b23;
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 700;
 }
 .profileAvatarAction {
   align-items: center;
@@ -328,25 +267,26 @@
   margin-bottom: 15px;
 }
 .profileFieldLabel {
-  color: $muted;
-  font-size: 12px;
+  color: #132b23;
+  font-size: 13px;
   line-height: 20px;
+  font-weight: 700;
   margin-bottom: 7px;
 }
 .profileRequired {
   color: $muted;
 }
 .profileInputRow {
-  min-height: $controlHeight;
+  min-height: 54px;
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  padding-left: 13px;
-  padding-right: 11px;
+  padding-left: 15px;
+  padding-right: 13px;
   border-width: 1px;
-  border-color: $divider;
-  background-color: $bg;
-  border-radius: $radiusControl;
+  border-color: #cfe6d6;
+  background-color: $card;
+  border-radius: 18px;
 }
 .profileInputFocused {
   border-color: $accent;

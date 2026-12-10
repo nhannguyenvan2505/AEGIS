@@ -33,6 +33,7 @@ export const profileColors = {
 
 export function ProfilePage({
   title,
+  eyebrow = 'TÀI KHOẢN',
   children,
   footer,
   backTo,
@@ -42,6 +43,7 @@ export function ProfilePage({
   form = false,
 }: {
   title: string;
+  eyebrow?: string;
   children: ReactNode;
   footer?: ReactNode;
   backTo?: Href;
@@ -52,9 +54,11 @@ export function ProfilePage({
 }) {
   return (
     <SafeAreaView style={s.profilePage}>
-      <PageBackdrop />
+      <PageBackdrop lush />
       <AppHeader
         title={title}
+        eyebrow={eyebrow}
+        strongEyebrow
         backTo={backTo}
         onBack={
           backTo
@@ -141,14 +145,17 @@ export function ProfileSetting({
   subtitle,
   icon,
   onPress,
-  last = false,
+  color = '#0a7544',
+  tint = '#dcf3e3',
   testID,
 }: {
   title: string;
   subtitle?: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
   onPress: () => void;
-  last?: boolean;
+  /** Icon colour and the tile behind it. */
+  color?: string;
+  tint?: string;
   testID?: string;
 }) {
   return (
@@ -159,17 +166,14 @@ export function ProfileSetting({
       onPress={onPress}
       style={({ pressed }) => [s.profileSetting, pressed && s.profilePressed]}
     >
-      <View style={s.profileSettingIcon}>
-        <Ionicons name={icon} size={20} color={profileColors.ink} />
+      <View style={[s.profileSettingIcon, { backgroundColor: tint }]}>
+        <Ionicons name={icon} size={22} color={color} />
       </View>
-      {/* The divider belongs to this part, so it starts after the icon. */}
-      <View style={[s.profileSettingBody, !last && s.profileSettingBorder]}>
-        <View style={s.profileGrow}>
-          <Text style={s.profileSettingTitle}>{title}</Text>
-          {subtitle && <Text style={s.profileSettingSubtitle}>{subtitle}</Text>}
-        </View>
-        <Icon name="chevron-right" size={20} color={profileColors.muted} />
+      <View style={s.profileGrow}>
+        <Text style={s.profileSettingTitle}>{title}</Text>
+        {subtitle && <Text style={s.profileSettingSubtitle}>{subtitle}</Text>}
       </View>
+      <Icon name="chevron-right" size={20} color={profileColors.muted} />
     </Pressable>
   );
 }
@@ -193,7 +197,7 @@ export function ProfileButton({
   disabled?: boolean;
   testID?: string;
 }) {
-  const color = danger ? profileColors.red : outline ? profileColors.ink : '#ffffff';
+  const color = danger ? profileColors.red : outline ? '#05532f' : '#ffffff';
   return (
     <Pressable
       testID={testID}
@@ -239,7 +243,7 @@ export function ProfileFacts({ profile }: { profile: PersonalProfile }) {
       ].map(([label, value, icon]) => (
         <View key={label} style={s.profileFact}>
           <View style={s.profileSettingIcon}>
-            <Icon name={icon as IconName} size={19} color={profileColors.muted} />
+            <Icon name={icon as IconName} size={20} color="#0a7544" />
           </View>
           <View style={s.profileGrow}>
             <Text style={s.profileFactLabel}>{label}</Text>

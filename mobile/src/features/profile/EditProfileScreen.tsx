@@ -303,7 +303,6 @@ function EditProfileForm() {
             title="Chọn từ thư viện"
             icon="image"
             testID="profile-avatar-library"
-            last
             onPress={() => void pick(false)}
           />
           <ProfileButton
