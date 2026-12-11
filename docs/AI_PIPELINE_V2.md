@@ -14,7 +14,7 @@ Số liệu trong §5 chỉ đo trên ảnh lá cận cảnh; không tuyên bố
 |---|---|---|
 | S0 | Laplacian variance, luminance mean/std (numpy, không cần train) | xác định, rẻ, giải thích được |
 | S1 | YOLO11n-cls 224px, 2 lớp `rice`/`non_rice` (`train_gatekeeper.py`) | ~3 MB, CPU/edge ok; tách khỏi detector để thay độc lập |
-| S2 | YOLO11 detect hiện có (3 lớp bệnh); nâng cấp YOLO11-seg khi có polygon | giữ checkpoint V4; seg tùy chọn vì chi phí gán nhãn |
+| S2 | YOLO11 detect, ghép 5 model bằng WBF (3 lớp bệnh); nâng cấp YOLO11-seg khi có polygon | V4 vẫn là thành viên và là phương án dự phòng (`AEGIS_DETECTOR=single`); seg tùy chọn vì chi phí gán nhãn |
 
 **OOD**: chấp nhận khi `P(rice) ≥ 0.80` **và** entropy chuẩn hóa ≤ 0.60. Từ chối
 `rejected_non_rice` khi `P(non_rice) ≥ 0.70` và phân phối "chắc"; mọi trường hợp lưng chừng →
@@ -121,6 +121,20 @@ Hạn chế đã biết:
 
 ### Kết quả detector (S2) trên test v4 — 24/11/2026
 `baseline_v4_50epochs/weights/best.pt`, 520 ảnh / 1.601 vùng, conf 0,001: mAP@0,5 = 0,727; mAP@0,5:0,95 = 0,337; P = 0,690; R = 0,670. Theo lớp (P / R / F1 / AP50): rice_blast 0,687 / 0,615 / 0,649 / 0,681; brown_spot 0,733 / 0,704 / 0,718 / 0,775; sheath_blight 0,650 / 0,692 / 0,670 / 0,725. Ảnh test cùng nguồn RiceLeafDiseaseBD, chưa phải ảnh ngoài ruộng. Lúa khỏe/Tungro/Leaf smut vẫn bị trả một trong ba bệnh vì detector chỉ có 3 lớp.
+
+### Detector ghép 5 model (12/12/2026)
+S2 mặc định chạy **5 model YOLO ghép bằng weighted box fusion**: V4 (Release `midterm-models-2026-11-09`) cùng 4 model của Release `detector-ensemble5-2026-12-12` (e150, 11s, 1024, aug1024). Danh sách, SHA-256 từng file, ngưỡng ghép nằm ở `ai_service/api/ensemble.json`; mã nạp ở `ai_service/api/ensemble_detector.py`. SHA-256 trả về của detector là mã băm gộp (mỗi dòng `tên:sha256`), thiếu hoặc sai một file thì dịch vụ không khởi động (trừ khi đặt `AEGIS_ALLOW_UNPINNED_MODELS=1`).
+
+| Phép đo (test 520 ảnh) | V4 một mình | Ghép 5 model |
+|---|---:|---:|
+| mAP50, công cụ val chuẩn | 72,7% | 76,1% |
+| mAP50, đường chạy của dịch vụ (từng ảnh, không multi-label) | 69,8% | 73,1% |
+| Precision / Recall tại ngưỡng đáng tin 0,15 | — | 71,3% / 69,3% |
+| Precision / Recall tại ngưỡng nghi ngờ 0,08 | — | 56,9% / 82,4% |
+
+Ngưỡng do leader AI chốt 12/12/2026: `disease_conf_min` 0,15, `uncertain_conf_min` 0,08. Điểm ghép có thang khác điểm của một model (bằng trung bình điểm nhân tỷ lệ model đồng ý), nên không so trực tiếp với ngưỡng 0,25/0,10 của V4; `/predict` cũ dùng ngưỡng 0,15 khi chạy bản ghép. Mục tiêu NFR02 (trên 85%) vẫn chưa đạt; chưa đo trên ảnh thực địa. Thời gian CPU khoảng 5 lần V4 (≈0,8 s/ảnh trên laptop).
+
+Cài: `python tools/provision_midterm_model.py --artifact ensemble`. `AEGIS_DETECTOR=auto` (mặc định) dùng bản ghép nếu đủ file, ngược lại V4; `single` buộc dùng V4; `ensemble` buộc dùng bản ghép (thiếu file thì báo lỗi). Nhãn test đã sửa (227 vùng thiếu) chỉ để tham khảo: V4 73,4%, ghép 78,1%.
 
 ### Chạy chức năng nhận diện lúa / không phải lúa
 ```powershell

@@ -198,7 +198,8 @@ def build_gatekeeper():
 class DiagnosisPipeline:
     def __init__(self, detector, gatekeeper, thresholds=None):
         self.detector, self.gatekeeper = detector, gatekeeper
-        self.t = {**DEFAULTS, **(thresholds or {})}
+        own = getattr(detector, "thresholds", None)  # a detector with its own score scale brings its thresholds
+        self.t = {**DEFAULTS, **(own if isinstance(own, dict) else {}), **(thresholds or {})}
 
     def describe(self):
         return {"gatekeeper": {"method": self.gatekeeper.method, "version": getattr(self.gatekeeper, "version", "none"),

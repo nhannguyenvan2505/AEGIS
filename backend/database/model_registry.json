@@ -1,16 +1,17 @@
 [
   {
-    "manifest": "ai_service/api/checkpoint.json",
+    "manifest": "ai_service/api/ensemble.json",
     "model_type": "yolo_detection",
-    "version_name": "aegis-yolo11n-v4-50epochs",
-    "algorithm": "YOLO11n detection",
+    "version_name": "aegis-detector-ensemble5-2026-12-12",
+    "algorithm": "5 YOLO11 detectors, weighted box fusion",
     "training_dataset": "rice disease detector v4",
     "metrics": {
       "split": "V4 test, 520 images",
-      "map50": 0.727,
-      "map50_95": 0.337,
-      "source": "docs/DECISIONS_20261120.md D-06",
-      "limits": "NFR02 target above 0.85 is not met; not measured on field photos"
+      "map50": 0.761,
+      "map50_95": 0.349,
+      "v4_alone_map50": 0.726,
+      "source": "docs/AI_PIPELINE_V2.md (12/12/2026)",
+      "limits": "NFR02 target above 0.85 is not met; not measured on field photos; about 5x the CPU time of V4"
     }
   },
   {

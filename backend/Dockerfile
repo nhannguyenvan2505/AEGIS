@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt -r requirements-serve.txt
 COPY backend/app ./app
 COPY backend/database ./database
 # register_models.py reads the model manifests; audit_iot_data.py checks stored IoT data.
-COPY ai_service/api/checkpoint.json ai_service/api/gatekeeper.json /app/ai_service/api/
+COPY ai_service/api/checkpoint.json ai_service/api/gatekeeper.json ai_service/api/ensemble.json /app/ai_service/api/
 COPY tools/audit_iot_data.py /app/tools/
 # Pilot APIs (forecast, follow-up). The model itself runs in the forecast image; the web
 # server only needs the feature preparation code and the synthetic demo inputs.

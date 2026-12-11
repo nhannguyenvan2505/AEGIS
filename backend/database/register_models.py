@@ -28,7 +28,7 @@ def load_entries(registry=REGISTRY, root=BACKEND.parent):
     for entry in json.loads(Path(registry).read_text(encoding='utf-8')):
         manifest = json.loads((Path(root) / entry['manifest']).read_text(encoding='utf-8'))
         entries.append(dict(entry, sha256=manifest['sha256'],
-                            artifact_path=manifest['target']))
+                            artifact_path=manifest.get('target') or entry['manifest']))
     return entries
 
 
