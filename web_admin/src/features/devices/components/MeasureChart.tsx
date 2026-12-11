@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../../core/api/client';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/feedback/Feedback';
+import { isSimulatedMeasure, SimulatedTag } from '../../../shared/status/Badges';
 import { Icon } from '../../../shared/ui/Icon';
 import { RangeSwitch } from '../../iot/RangeSwitch';
 import { bucketFor, bucketLabel, type HourlyPoint, type HourlyResponse } from '../../iot/types';
@@ -39,6 +40,7 @@ export function MeasureChart({ kind, deviceUid }: { kind: Measure; deviceUid: st
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
         <RangeSwitch value={hours} onChange={setHours} />
         <span className="small muted"><strong>{label}</strong> · {rain ? `mỗi cột là lượng mưa trong ${bucketLabel(bucket)}` : `mỗi điểm là trung bình ${bucketLabel(bucket)}`}</span>
+        {isSimulatedMeasure(kind) && <SimulatedTag />}
         <div className="row" style={{ marginLeft: 'auto', gap: 8 }}>
           <label className="small muted row" style={{ gap: 5, cursor: 'pointer' }}>
             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
