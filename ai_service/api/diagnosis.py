@@ -173,7 +173,7 @@ class YoloClsGatekeeper:
         return {"rice_probability": float(probs[self.rice_index]), "probabilities": probs.tolist()}
 
 
-DEFAULT_GATE_WEIGHTS = Path(__file__).resolve().parents[1] / "experiments/gatekeeper/gate_v1b/best.pt"
+DEFAULT_GATE_WEIGHTS = Path(__file__).resolve().parents[1] / "experiments/gatekeeper/gate_v4s/best.pt"
 
 
 def build_gatekeeper():
