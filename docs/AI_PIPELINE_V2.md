@@ -1,6 +1,6 @@
 # AEGIS AI pipeline v2 — Gatekeeper → Lesion Detector
 
-Trạng thái (24/11/2026): **gatekeeper `gate_v1b` đã huấn luyện và chạy được qua `run_ai_service.ps1`; chưa kiểm chứng trên ảnh thực địa (xem §5)**.
+Trạng thái (11/12/2026): **gatekeeper đang dùng là `gate_v4s`, chạy được qua `run_ai_service.ps1`; chưa kiểm chứng trên ảnh thực địa (xem §5)**.
 Số liệu trong §5 chỉ đo trên ảnh lá cận cảnh; không tuyên bố hiệu năng ngoài ruộng cho tới khi có ảnh thực địa.
 
 ## 1. Kiến trúc
@@ -99,13 +99,33 @@ Huấn luyện YOLO11n-cls, 224 px, dừng sớm ở epoch 26/40. Tập test `ga
 - `run_ai_service.ps1` đặt `AEGIS_GATE_WEIGHTS` cho bản chạy thử/demo; không coi là sẵn sàng sản xuất khi chưa có ảnh thực địa. Khi viết báo cáo: "kiểm thử trên ảnh lá lúa cận cảnh có nền ngoài ruộng; chưa kiểm thử trên ảnh chụp xa hoặc ảnh tự chụp".
 - Cần làm lại khi có ảnh thực địa: đo recall, chốt `rice_accept_min`/entropy, xem lại nhãn đáng ngờ.
 
+### Gatekeeper `gate_v4s` thay `gate_v1b` (11/12/2026)
+YOLO11s-cls, 224 px, 15 epoch, lấy `last.pt`. Dữ liệu train `gate_v4`: `gate_v1`, thêm vùng cắt RiceSEG và ảnh không phải lúa chưa dùng, thêm 353 ảnh web (167 lúa, 186 không phải lúa, mỗi ảnh lặp 8 lần). Ngưỡng giữ nguyên: nhận khi P(rice) ≥ 0,80 và entropy ≤ 0,60.
+
+| Phép đo | `gate_v1b` | `gate_v4s` |
+|---|---:|---:|
+| test `gate_v1`: ảnh lúa bị từ chối (1.160) | 2 | 1 |
+| test `gate_v1`: ảnh không phải lúa bị nhận (804) | 0 | 0 |
+| ảnh web đợt 1: lúa được nhận (50) | 5 | 41 |
+| ảnh web đợt 1: không phải lúa bị nhận (50) | 2 | 2 |
+| ảnh web đợt 2: lúa được nhận (43) | 8 | 33 |
+| ảnh web đợt 2: không phải lúa bị nhận (59) | 5 | 8 |
+| CPU, trung vị một ảnh | 12 ms | 17 ms |
+
+**Đây là ngoại lệ so với tiêu chí đã chốt trước khi train**, do leader AI quyết ngày 11/12/2026 sau khi xem kết quả. `gate_v4s` trượt hai điều kiện: nhận thêm 2 ảnh cỏ mà `gate_v1b` từ chối (đợt 1), và nhận nhầm nhiều hơn 3 ảnh ở đợt 2. Chọn thay vì mức nhận đúng ảnh lúa tăng nhiều.
+
+Hạn chế đã biết:
+- Sả và cỏ lá dài có thể được nhận là lúa; khi đó app có thể trả lời "lúa khỏe".
+- Đợt 1 đã dùng để so sánh nhiều model nên không còn là tập kiểm tra độc lập; cả hai đợt đều nhỏ và lấy từ web.
+- Một phần ảnh lúa trên web vẫn bị từ chối. Chưa đo trên ảnh tự chụp ngoài ruộng.
+
 ### Kết quả detector (S2) trên test v4 — 24/11/2026
 `baseline_v4_50epochs/weights/best.pt`, 520 ảnh / 1.601 vùng, conf 0,001: mAP@0,5 = 0,727; mAP@0,5:0,95 = 0,337; P = 0,690; R = 0,670. Theo lớp (P / R / F1 / AP50): rice_blast 0,687 / 0,615 / 0,649 / 0,681; brown_spot 0,733 / 0,704 / 0,718 / 0,775; sheath_blight 0,650 / 0,692 / 0,670 / 0,725. Ảnh test cùng nguồn RiceLeafDiseaseBD, chưa phải ảnh ngoài ruộng. Lúa khỏe/Tungro/Leaf smut vẫn bị trả một trong ba bệnh vì detector chỉ có 3 lớp.
 
 ### Chạy chức năng nhận diện lúa / không phải lúa
 ```powershell
 cd D:\AEGIS\ai_service
-.\run_ai_service.ps1            # bật gatekeeper gate_v1b (trọng số: ai_service\experiments\gatekeeper\gate_v1b\best.pt, git-ignore)
+.\run_ai_service.ps1            # bật gatekeeper gate_v4s (trọng số: ai_service\experiments\gatekeeper\gate_v4s\best.pt, git-ignore)
 ```
 Backend gọi `POST /v2/diagnose` (mặc định `AEGIS_AI_API_VERSION=v2`; đặt `v1` để quay về `/predict`). `rejected_non_rice`, `rejected_poor_quality`, `rejected_uncertain_scope` trả HTTP 200 với `rejected: true`, không lưu ảnh hay analysis; mobile hiển thị thông báo tương ứng. `healthy`/`uncertain_lesion` lưu `status=no_detection`; kết luận được lưu riêng ở cột `diagnosis_status` (MySQL migration 008) và trả lại ở GET, lịch sử và replay, xem [API.md](../backend/docs/API.md).
 

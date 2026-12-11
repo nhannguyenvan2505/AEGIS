@@ -85,7 +85,7 @@ class StartupPinTests(unittest.TestCase):
         with patch.object(diagnosis, 'pinned_sha256', return_value=hashlib.sha256(b'released').hexdigest()):
             gate = diagnosis.build_gatekeeper()
         # Stored with every analysis, so it must name the release, not the file ("best.pt").
-        self.assertEqual((gate.pinned, gate.version), (True, 'gatekeeper-gate-v1b-2026-11-24'))
+        self.assertEqual((gate.pinned, gate.version), (True, 'gatekeeper-gate-v4s-2026-12-11'))
 
 
 class GatekeeperConcurrencyTests(unittest.TestCase):
@@ -123,7 +123,7 @@ class GatekeeperConcurrencyTests(unittest.TestCase):
 class ManifestTests(unittest.TestCase):
     def test_pins_come_from_the_release_manifests(self):
         self.assertEqual(diagnosis.pinned_sha256('checkpoint.json')[:12], '1b755ca0263d')
-        self.assertEqual(diagnosis.pinned_sha256('gatekeeper.json')[:12], 'be639ce13319')
+        self.assertEqual(diagnosis.pinned_sha256('gatekeeper.json')[:12], '8112b49aa932')
 
 
 class HealthTests(unittest.TestCase):

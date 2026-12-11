@@ -36,7 +36,7 @@ from pymysql.constants import CLIENT
 
 REPO = Path(__file__).resolve().parents[1]
 DETECTOR_WEIGHTS = Path("yolo/baseline_v4_50epochs/weights/best.pt")
-GATE_WEIGHTS = Path("gatekeeper/gate_v1b/best.pt")
+GATE_WEIGHTS = Path("gatekeeper/gate_v4s/best.pt")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
