@@ -22,7 +22,7 @@ export function PageBackdrop({ dim = false }: { dim?: boolean }) {
       importantForAccessibility="no-hide-descendants"
     >
       <Image
-        source={require('../../assets/images/anhBGsang.png')}
+        source={require('../../assets/images/anhBGsang.jpg')}
         style={s.pageBackdropImage}
         resizeMode="cover"
         accessible={false}

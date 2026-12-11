@@ -106,7 +106,11 @@ export function AppHeader({
             {title}
           </Text>
           {!!subtitle && (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.appHeaderSubtitle}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={keepSize(1.2)}
+              style={s.appHeaderSubtitle}
+            >
               {subtitle}
             </Text>
           )}

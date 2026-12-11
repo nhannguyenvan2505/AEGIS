@@ -88,15 +88,12 @@ function AlertBadge({ label, icon, color }: { label: string; icon: IconName; col
   }, [pulse]);
   const compact = useCompactLayout();
   return (
-    <View
-      style={[s.dashAlertBadge, compact && s.dashAlertBadgeCompact]}
-      accessibilityRole="alert"
-    >
+    <View style={[s.dashAlertBadge, compact && s.dashAlertBadgeCompact]} accessibilityRole="alert">
       <Animated.View style={{ transform: [{ scale: pulse }] }}>
         <Icon name={icon} size={compact ? 11 : 12} color={color} />
       </Animated.View>
       <Text
-        maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
+        maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
         style={[s.dashAlertBadgeText, { color }]}
       >
         {label}
@@ -174,14 +171,14 @@ export function HomeStatusHero({
             <View style={s.homeGrow}>
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
+                maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
                 style={s.dashPlotName}
               >
                 {plotName}
               </Text>
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
+                maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
                 style={s.dashPlotMeta}
               >
                 {plotMeta}
@@ -199,20 +196,20 @@ export function HomeStatusHero({
         ) : (
           <View style={s.dashStatusLabel}>
             <Icon name={look.icon} size={12} color="#ffffff" />
-            <Text maxFontSizeMultiplier={1.2} style={s.dashStatusLabelText}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.dashStatusLabelText}>
               TÌNH TRẠNG RUỘNG
             </Text>
           </View>
         )}
         <Text
           accessibilityRole="header"
-          maxFontSizeMultiplier={compact ? keepSize(1.15) : 1.3}
+          maxFontSizeMultiplier={compact ? keepSize(1.15) : keepSize(1.3)}
           style={[s.dashStatusTitle, compact && s.dashStatusTitleCompact]}
         >
           {title}
         </Text>
         <Text
-          maxFontSizeMultiplier={compact ? keepSize(1.15) : 1.3}
+          maxFontSizeMultiplier={compact ? keepSize(1.15) : keepSize(1.3)}
           style={[s.dashStatusText, compact && s.dashStatusTextCompact]}
         >
           {text}
@@ -228,7 +225,10 @@ export function HomeStatusHero({
             pressed && s.homePressed,
           ]}
         >
-          <Text maxFontSizeMultiplier={1.2} style={[s.dashHeroButtonText, { color: look.accent }]}>
+          <Text
+            maxFontSizeMultiplier={keepSize(1.2)}
+            style={[s.dashHeroButtonText, { color: look.accent }]}
+          >
             {actionLabel ?? (alerting ? 'Xem cách xử lý' : 'Xem dự báo')}
           </Text>
           <Icon name="arrow-right" size={13} color={look.accent} />

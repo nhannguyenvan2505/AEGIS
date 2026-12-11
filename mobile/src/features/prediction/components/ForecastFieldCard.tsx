@@ -66,7 +66,7 @@ export function ForecastFieldCard({
       >
         <Icon name={look.icon} size={compact ? 16 : 18} color={look.color} />
         <Text
-          maxFontSizeMultiplier={compact ? keepSize(1.1) : 1.2}
+          maxFontSizeMultiplier={compact ? keepSize(1.1) : keepSize(1.2)}
           style={[s.flStatusText, compact && s.flStatusTextCompact, { color: look.color }]}
         >
           {label}
@@ -112,12 +112,10 @@ export function ForecastFieldCard({
         </>
       ) : (
         data &&
-        !data.failed && (
-          <Text style={s.flStale}>Ruộng này chưa nhận được số đo từ thiết bị.</Text>
-        )
+        !data.failed && <Text style={s.flStale}>Ruộng này chưa nhận được số đo từ thiết bị.</Text>
       )}
       <View style={[s.flOpen, compact && s.flOpenCompact]}>
-        <Text maxFontSizeMultiplier={compact ? keepSize(1.1) : 1.2} style={s.flOpenText}>
+        <Text maxFontSizeMultiplier={compact ? keepSize(1.1) : keepSize(1.2)} style={s.flOpenText}>
           Xem dự báo
         </Text>
         <Icon name="arrow-right" size={18} color="#05532f" />

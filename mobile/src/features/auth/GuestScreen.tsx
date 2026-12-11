@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { AuthPageShell, ShellNote } from './components/AuthPageShell';
 import { LoginHero } from './components/LoginHero';
 
@@ -26,10 +27,10 @@ function GuestRow({
         <Icon name={icon} size={24} color="#033d28" />
       </View>
       <View style={s.guestRowBody}>
-        <Text maxFontSizeMultiplier={1.3} style={s.guestRowTitle}>
+        <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.guestRowTitle}>
           {title}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} style={s.guestRowText}>
+        <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.guestRowText}>
           {text}
         </Text>
       </View>

@@ -104,7 +104,7 @@ export function AuthLayout({
               />
               <View style={s.authHeaderText}>
                 <Text
-                  maxFontSizeMultiplier={1.2}
+                  maxFontSizeMultiplier={keepSize(1.2)}
                   style={[s.authHeaderName, { color: theme.heading }]}
                 >
                   AEGIS

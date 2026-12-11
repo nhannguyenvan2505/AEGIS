@@ -3,13 +3,13 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import type { Farm } from '../client';
 import type { useFarmPlots } from '../useFarmPlots';
 import { FarmEmpty, FarmError, FarmLoading, hectares } from './FarmUI';
 import { PlotCard } from './PlotCard';
 
-const farmArea = (farm: Farm) =>
-  farm.plots_without_area ? 'Chưa đủ' : hectares(farm.area_ha);
+const farmArea = (farm: Farm) => (farm.plots_without_area ? 'Chưa đủ' : hectares(farm.area_ha));
 
 function HeroButton({
   label,
@@ -75,7 +75,7 @@ export function FarmBlock({
         <View style={[s.flHeroBody, compact && s.flHeroBodyCompact]}>
           <View style={[s.flHeroTop, compact && s.flHeroTopCompact]}>
             <View style={s.flHeroTag}>
-              <Text maxFontSizeMultiplier={1.2} style={s.flHeroTagText}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.flHeroTagText}>
                 {position ? `NÔNG TRẠI ${String(position).padStart(2, '0')}` : 'NÔNG TRẠI'}
               </Text>
             </View>
@@ -85,15 +85,10 @@ export function FarmBlock({
                 icon="edit-2"
                 onPress={() => router.push(`/farms/${farm.id}/edit`)}
               />
-              {onCollapse && (
-                <HeroButton label="Thu gọn" icon="chevron-up" onPress={onCollapse} />
-              )}
+              {onCollapse && <HeroButton label="Thu gọn" icon="chevron-up" onPress={onCollapse} />}
             </View>
           </View>
-          <Text
-            accessibilityRole="header"
-            style={[s.flHeroName, compact && s.flHeroNameCompact]}
-          >
+          <Text accessibilityRole="header" style={[s.flHeroName, compact && s.flHeroNameCompact]}>
             {farm.name}
           </Text>
           <View style={s.flHeroLine}>

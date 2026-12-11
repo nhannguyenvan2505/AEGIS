@@ -25,10 +25,10 @@ export function LensHeader({
         <Icon name="arrow-left" size={22} color="#132b23" />
       </Pressable>
       <View style={s.lensHeading}>
-        <Text maxFontSizeMultiplier={1.2} style={s.lensEyebrow}>
+        <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensEyebrow}>
           {eyebrow}
         </Text>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={s.lensTitle}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={keepSize(1.2)} style={s.lensTitle}>
           {title}
         </Text>
       </View>
@@ -186,7 +186,7 @@ export function LensGuide() {
         ))}
       </View>
       <View>
-        <Text maxFontSizeMultiplier={1.2} style={s.lensSectionTitle}>
+        <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensSectionTitle}>
           AI nhận diện được 3 bệnh
         </Text>
         <View style={s.lensDiseases}>
@@ -199,10 +199,10 @@ export function LensGuide() {
                 accessible={false}
               />
               <View style={s.lensDiseaseBody}>
-                <Text maxFontSizeMultiplier={1.2} style={s.lensDiseaseName}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseName}>
                   {item.name}
                 </Text>
-                <Text maxFontSizeMultiplier={1.2} style={s.lensDiseaseText}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseText}>
                   {item.sign}
                 </Text>
               </View>

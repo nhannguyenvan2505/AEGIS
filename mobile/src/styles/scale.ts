@@ -25,8 +25,9 @@ export function fitHeight(value: number) {
 }
 
 /**
- * For `maxFontSizeMultiplier` limits of 1.15 or less. Those texts are already limited, so this
- * undoes the reduction from `fitText` and keeps them at the size they were designed for.
+ * For every `maxFontSizeMultiplier` limit. Without it a text is reduced twice, by `fitText` and
+ * by the limit. With it the text follows the system font size up to the smaller of the limit and
+ * `TEXT_LIMIT`.
  */
 export function keepSize(multiplier: number) {
   return multiplier / textRatio;

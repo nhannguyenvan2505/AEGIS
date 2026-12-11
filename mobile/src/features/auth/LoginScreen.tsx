@@ -14,6 +14,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { useAuth } from '../../state/AuthContext';
 import { GoogleLoginButton } from './components/GoogleLoginButton';
 import { LoginField } from './components/LoginField';
@@ -66,10 +67,14 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
           <LoginHero height={heroHeight} topInset={insets.top} />
           <View style={s.loginSheet}>
             <View>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={s.loginTitle}>
+              <Text
+                accessibilityRole="header"
+                maxFontSizeMultiplier={keepSize(1.2)}
+                style={s.loginTitle}
+              >
                 Đăng nhập
               </Text>
-              <Text maxFontSizeMultiplier={1.2} style={s.loginSubtitle}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginSubtitle}>
                 Chào mừng bạn trở lại với ruộng lúa của mình.
               </Text>
               <LoginField
@@ -102,7 +107,7 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
                 onPress={() => router.push('/forgot-password')}
                 style={({ pressed }) => [s.loginForgot, pressed && s.loginPressed]}
               >
-                <Text maxFontSizeMultiplier={1.2} style={s.loginLinkText}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginLinkText}>
                   Quên mật khẩu?
                 </Text>
               </Pressable>
@@ -126,14 +131,14 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
                 ]}
               >
                 <Icon name="log-in" size={20} color="#ffffff" />
-                <Text maxFontSizeMultiplier={1.2} style={s.loginPrimaryText}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginPrimaryText}>
                   {submitTitle}
                 </Text>
               </Pressable>
               <GoogleLoginButton />
             </View>
             <View style={s.loginFooter}>
-              <Text maxFontSizeMultiplier={1.2} style={s.loginFooterText}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginFooterText}>
                 Chưa có tài khoản?
               </Text>
               <Pressable
@@ -142,7 +147,7 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
                 style={({ pressed }) => [s.loginTonalButton, pressed && s.loginPressed]}
               >
                 <Icon name="user-plus" size={20} color={linkColor} />
-                <Text maxFontSizeMultiplier={1.2} style={s.loginTonalText}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginTonalText}>
                   Tạo tài khoản
                 </Text>
               </Pressable>
@@ -153,7 +158,7 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
                 style={({ pressed }) => [s.loginGuest, pressed && s.loginPressed]}
               >
                 <Icon name="arrow-right" size={20} color={linkColor} />
-                <Text maxFontSizeMultiplier={1.2} style={s.loginLinkText}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginLinkText}>
                   Tiếp tục với tư cách khách
                 </Text>
               </Pressable>

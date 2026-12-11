@@ -161,7 +161,7 @@ export const reportSourceLines = (report: ReportData) =>
     : ['Chưa có số đo môi trường của ruộng trong kỳ.'];
 /** Readers see only the product name for AEGIS models; other models keep their identifiers. */
 function modelName({ model_version, model_sha256 }: ReportModelVersion) {
-  if (/^aegis-yolo/i.test(model_version)) return 'AI nhận diện bệnh lúa AEGIS';
+  if (/^aegis-yolo/i.test(model_version)) return 'AEGIS';
   return model_sha256 ? `${model_version} (mã ${model_sha256.slice(0, 12)})` : model_version;
 }
 export function reportModelLines(report: ReportData) {

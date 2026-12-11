@@ -9,6 +9,7 @@ import { Icon } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { AdminNoticeCard } from './AdminNoticeCard';
 import { useAdminMessages } from './useAdminMessages';
 import type { AdminMessage } from './adminClient';
@@ -76,9 +77,20 @@ function ConnectedNotifications({ token }: { token: string }) {
     return !range || (at >= Date.parse(range.from) && at < Date.parse(range.to));
   });
   const adminUnread = adminItems.filter(m => !m.is_read);
-  const feed: ({ kind: 'alert'; at: string; alert: FarmAlert } | { kind: 'admin'; at: string; msg: AdminMessage })[] = [
-    ...(filter === 'unread' ? unread : items).map(alert => ({ kind: 'alert' as const, at: alert.generated_at, alert })),
-    ...(filter === 'unread' ? adminUnread : adminItems).map(msg => ({ kind: 'admin' as const, at: msg.created_at, msg })),
+  const feed: (
+    | { kind: 'alert'; at: string; alert: FarmAlert }
+    | { kind: 'admin'; at: string; msg: AdminMessage }
+  )[] = [
+    ...(filter === 'unread' ? unread : items).map(alert => ({
+      kind: 'alert' as const,
+      at: alert.generated_at,
+      alert,
+    })),
+    ...(filter === 'unread' ? adminUnread : adminItems).map(msg => ({
+      kind: 'admin' as const,
+      at: msg.created_at,
+      msg,
+    })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const totalUnread = (day ? unread.length : unreadCount) + adminUnread.length;
   const anyUnread = unread.length > 0 || adminUnread.length > 0;
@@ -163,7 +175,7 @@ function ConnectedNotifications({ token }: { token: string }) {
               >
                 <Text
                   numberOfLines={1}
-                  maxFontSizeMultiplier={1.2}
+                  maxFontSizeMultiplier={keepSize(1.2)}
                   style={[s.noticeTabText, selected && s.noticeTabTextSelected]}
                 >
                   {tab === 'all'
@@ -248,7 +260,9 @@ function ConnectedNotifications({ token }: { token: string }) {
                     item={entry.msg}
                     expanded={openAdmin === entry.msg.id}
                     onPress={() => {
-                      setOpenAdmin(current => (current === entry.msg.id ? undefined : entry.msg.id));
+                      setOpenAdmin(current =>
+                        current === entry.msg.id ? undefined : entry.msg.id,
+                      );
                       void admin.markRead(entry.msg);
                     }}
                   />

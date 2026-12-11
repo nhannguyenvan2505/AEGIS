@@ -42,12 +42,15 @@ export function Reading({
       <Icon name={icon} size={compact ? 16 : 20} color={color} />
       <View style={s.farmGrow}>
         <Text
-          maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
+          maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
           style={[s.flReadingValue, compact && s.flReadingValueCompact]}
         >
           {value}
         </Text>
-        <Text maxFontSizeMultiplier={compact ? keepSize(1) : 1.2} style={s.flReadingLabel}>
+        <Text
+          maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
+          style={s.flReadingLabel}
+        >
           {label}
         </Text>
         {simulated && <SimulatedTag />}
@@ -109,11 +112,7 @@ export function PlotCard({
           accessibilityRole="button"
           accessibilityLabel={`Sửa ruộng ${plot.name}`}
           onPress={() => router.push(`/farms/${farmId}/plots/${plot.id}/edit`)}
-          style={({ pressed }) => [
-            s.flEdit,
-            compact && s.flEditCompact,
-            pressed && s.farmPressed,
-          ]}
+          style={({ pressed }) => [s.flEdit, compact && s.flEditCompact, pressed && s.farmPressed]}
         >
           <Icon name="edit-2" size={17} color="#0a7544" />
         </Pressable>
@@ -124,7 +123,7 @@ export function PlotCard({
       >
         <Icon name={look.icon} size={compact ? 16 : 18} color={look.color} />
         <Text
-          maxFontSizeMultiplier={compact ? keepSize(1.1) : 1.2}
+          maxFontSizeMultiplier={compact ? keepSize(1.1) : keepSize(1.2)}
           style={[s.flStatusText, compact && s.flStatusTextCompact, { color: look.color }]}
         >
           {label}
@@ -186,13 +185,9 @@ export function PlotCard({
         accessibilityRole="button"
         accessibilityLabel={`Mở ruộng ${plot.name}`}
         onPress={open}
-        style={({ pressed }) => [
-          s.flOpen,
-          compact && s.flOpenCompact,
-          pressed && s.farmPressed,
-        ]}
+        style={({ pressed }) => [s.flOpen, compact && s.flOpenCompact, pressed && s.farmPressed]}
       >
-        <Text maxFontSizeMultiplier={1.2} style={s.flOpenText}>
+        <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.flOpenText}>
           Xem chi tiết ruộng
         </Text>
         <Icon name="arrow-right" size={18} color="#05532f" />

@@ -2,13 +2,20 @@ import { router, type Href } from 'expo-router';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import type { Farm } from '../client';
 import { hectares } from './FarmUI';
 
 // Only pages that the bottom navigation bar does not already lead to.
 const shortcuts: { label: string; icon: IconName; path: Href; color: string; tint: string }[] = [
   { label: 'Thông báo', icon: 'bell', path: '/notifications', color: '#a8560a', tint: '#ffebd2' },
-  { label: 'Chăm sóc', icon: 'droplet', path: '/recommendations', color: '#0b6a99', tint: '#dcf0fa' },
+  {
+    label: 'Chăm sóc',
+    icon: 'droplet',
+    path: '/recommendations',
+    color: '#0b6a99',
+    tint: '#dcf0fa',
+  },
   { label: 'Lịch sử quét', icon: 'clock', path: '/history', color: '#0a7544', tint: '#dcf3e3' },
 ];
 
@@ -50,7 +57,7 @@ export function FarmExtras({ farms }: { farms: Farm[] }) {
             <View style={[s.flShortcutIcon, { backgroundColor: item.tint }]}>
               <Icon name={item.icon} size={24} color={item.color} />
             </View>
-            <Text maxFontSizeMultiplier={1.2} style={s.flShortcutText}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.flShortcutText}>
               {item.label}
             </Text>
           </Pressable>
@@ -69,8 +76,8 @@ export function FarmExtras({ farms }: { farms: Farm[] }) {
             <Text style={s.flTipTitle}>Mẹo thăm đồng</Text>
           </View>
           <Text style={s.flTipText}>
-            Nên thăm ruộng vào buổi sáng, khi trời mát và đủ sáng để nhìn rõ từng lá. Lật xem cả
-            hai mặt lá để tìm đốm nâu hoặc vết cháy hình thoi của bệnh đạo ôn.
+            Nên thăm ruộng vào buổi sáng, khi trời mát và đủ sáng để nhìn rõ từng lá. Lật xem cả hai
+            mặt lá để tìm đốm nâu hoặc vết cháy hình thoi của bệnh đạo ôn.
           </Text>
           <Text style={s.flTipText}>
             Đừng quên kiểm tra bẹ lá sát mặt nước, nơi bệnh khô vằn thường bắt đầu. Thấy dấu hiệu

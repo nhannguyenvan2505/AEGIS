@@ -21,6 +21,7 @@ import { AnalysisResult } from './AnalysisResult';
 import { LensCorners, LensGuide, LensHeader, LensProgress, LensRound } from './components/LensUI';
 import { validateScanImage } from './scanHelpers';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 
 const guidePhoto = require('../../../assets/images/scan/la-lua.jpg');
 export function DiagnosisScreen() {
@@ -194,7 +195,7 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
                   <Icon name="camera" size={30} color="#0a7544" />
                 </View>
                 <View style={s.lensFinderLabel}>
-                  <Text maxFontSizeMultiplier={1.2} style={s.lensFinderLabelText}>
+                  <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensFinderLabelText}>
                     Chạm để chụp lá lúa
                   </Text>
                 </View>

@@ -6,6 +6,7 @@ import { BottomNavigation } from '../../components/BottomNavigation';
 import { Icon } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { diseaseName } from '../diagnosis/scanHelpers';
 import { useFarmWorkspace } from '../farms/FarmWorkspace';
 import { useFarmData } from '../farms/useFarmData';
@@ -181,13 +182,13 @@ function DashboardHome() {
         <View style={s.dashColumn}>
           <View style={s.dashHeader}>
             <View style={s.homeGrow}>
-              <Text maxFontSizeMultiplier={1.2} style={s.dashDate}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.dashDate}>
                 AEGIS · {day}, {shortDate}
               </Text>
               <Text
                 accessibilityRole="header"
                 numberOfLines={1}
-                maxFontSizeMultiplier={1.2}
+                maxFontSizeMultiplier={keepSize(1.2)}
                 style={s.dashGreeting}
               >
                 {greeting}, {firstName}

@@ -54,10 +54,10 @@ export function HomeToday({
           <Icon name={icon} size={15} color={warning ? '#b45309' : '#056b3a'} />
         </View>
         <View style={s.homeGrow}>
-          <Text maxFontSizeMultiplier={1.3} style={s.dashRowTitle}>
+          <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.dashRowTitle}>
             {title}
           </Text>
-          <Text numberOfLines={3} maxFontSizeMultiplier={1.3} style={s.dashRowText}>
+          <Text numberOfLines={3} maxFontSizeMultiplier={keepSize(1.3)} style={s.dashRowText}>
             {text}
           </Text>
         </View>
