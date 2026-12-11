@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { forecastNumber } from '../../prediction/forecastFields';
+import { SimulatedTag } from './SimulatedTag';
 
 export const homeColors = {
   ink: colors.textPrimary,
@@ -86,7 +87,7 @@ export function HomeMetric({
     <View
       style={[s.homeMetric, single && s.homeMetricFull]}
       accessible
-      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}`}`}
+      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}${simulated ? ', số mô phỏng' : ''}`}`}
     >
       <View style={s.homeMetricHeading}>
         <Icon name={icon} size={15} color={accent} />
@@ -117,6 +118,7 @@ export function HomeMetric({
           ]}
         />
       </View>
+      {simulated && value !== null && <SimulatedTag />}
     </View>
   );
 }

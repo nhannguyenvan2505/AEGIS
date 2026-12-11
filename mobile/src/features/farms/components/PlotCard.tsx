@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../../../components/Design';
 import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
+import { SimulatedTag } from '../../dashboard/components/SimulatedTag';
 import { simulatedSensors } from '../../dashboard/simulatedSensors';
 import { fieldLooks, fieldStatus } from '../fieldStatus';
 import type { FieldItem } from '../useFarmPlots';
@@ -17,11 +18,13 @@ export function Reading({
   color,
   label,
   value,
+  simulated,
 }: {
   icon: IconName;
   color: string;
   label: string;
   value: string;
+  simulated?: boolean;
 }) {
   const compact = useCompactLayout();
   const tone = {
@@ -34,7 +37,7 @@ export function Reading({
     <View
       style={[s.flReading, compact && s.flReadingCompact, tone]}
       accessible
-      accessibilityLabel={`${label} ${value}`}
+      accessibilityLabel={`${label} ${value}${simulated ? ', số mô phỏng' : ''}`}
     >
       <Icon name={icon} size={compact ? 16 : 20} color={color} />
       <View style={s.farmGrow}>
@@ -47,6 +50,7 @@ export function Reading({
         <Text maxFontSizeMultiplier={compact ? keepSize(1) : 1.2} style={s.flReadingLabel}>
           {label}
         </Text>
+        {simulated && <SimulatedTag />}
       </View>
     </View>
   );
@@ -79,7 +83,6 @@ export function PlotCard({
     : '';
   const open = () => router.push(`/farms/${farmId}/plots/${plot.id}`);
   // pH đất và lượng mưa là số mô phỏng, cùng nguồn với trang chủ nên hai nơi khớp nhau.
-  // Không gắn nhãn theo quyết định của nhóm ngày 10/12/2026; người thuyết trình tự nêu.
   const simulated = reading ? simulatedSensors.get(plot.id, reading.observed_at) : null;
 
   return (
@@ -156,12 +159,14 @@ export function PlotCard({
               icon="activity"
               color="#1f9d47"
               label="pH đất"
+              simulated
               value={simulated.soilPh.toFixed(1).replace('.', ',')}
             />
             <Reading
               icon="cloud-rain"
               color="#6c4ce0"
               label="Lượng mưa"
+              simulated
               value={`${number(simulated.rainfall)} mm`}
             />
           </View>

@@ -225,6 +225,7 @@ export function DetailReadings({
       <HomeMetric
         label="pH đất"
         value={soilPh}
+        simulated
         unit="pH"
         icon="activity"
         single={single}
@@ -235,6 +236,7 @@ export function DetailReadings({
       <HomeMetric
         label="Lượng mưa"
         value={rainfall}
+        simulated
         unit="mm"
         icon="cloud-rain"
         single={single}

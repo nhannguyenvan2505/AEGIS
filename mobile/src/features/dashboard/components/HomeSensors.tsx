@@ -5,6 +5,7 @@ import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { forecastNumber } from '../../prediction/forecastFields';
 import { RAINFALL_RANGE, SOIL_PH_RANGE, type SimulatedSoilRain } from '../simulatedSensors';
+import { SimulatedTag } from './SimulatedTag';
 import { Sparkline } from './Sparkline';
 
 const SPARK_POINTS = 18;
@@ -18,12 +19,13 @@ function simulatedSeries(value: number, swing: number, min: number, max: number,
   });
 }
 
-type CardLook = { icon: IconName; color: string; background: string };
+type CardLook = { icon: IconName; color: string };
+// The tiles share one grey background; only the figures and charts carry the sensor's colour.
 const looks: Record<'temperature' | 'humidity' | 'soilPh' | 'rainfall', CardLook> = {
-  temperature: { icon: 'thermometer', color: '#f26a14', background: '#fff0e3' },
-  humidity: { icon: 'droplet', color: '#1280e0', background: '#e3f2ff' },
-  soilPh: { icon: 'activity', color: '#1f9d47', background: '#e4f7e6' },
-  rainfall: { icon: 'cloud-rain', color: '#6c4ce0', background: '#eee9ff' },
+  temperature: { icon: 'thermometer', color: '#d2570c' },
+  humidity: { icon: 'droplet', color: '#0b6a99' },
+  soilPh: { icon: 'activity', color: '#178a3c' },
+  rainfall: { icon: 'cloud-rain', color: '#6c4ce0' },
 };
 
 function SensorCard({
@@ -34,6 +36,7 @@ function SensorCard({
   history,
   footer,
   online,
+  simulated,
   onPress,
 }: {
   label: string;
@@ -44,9 +47,12 @@ function SensorCard({
   footer: string;
   /** Only device readings carry a connection dot. */
   online?: boolean;
+  simulated?: boolean;
   onPress: () => void;
 }) {
-  const shown = value === null ? 'Chưa có số đo' : `${forecastNumber(value)} ${unit}`;
+  const reading = value === null ? 'Chưa có số đo' : `${forecastNumber(value)} ${unit}`;
+  const tagged = simulated && value !== null;
+  const shown = tagged ? `${reading}, số mô phỏng` : reading;
   const compact = useCompactLayout();
   return (
     <Pressable
@@ -56,29 +62,31 @@ function SensorCard({
       onPress={onPress}
       style={({ pressed }) => [
         s.dashSensor,
-        // A frame in the sensor's own colour makes each tile easy to tell apart.
-        { backgroundColor: look.background, borderColor: `${look.color}55` },
         compact && s.dashSensorCompact,
         pressed && s.homePressed,
       ]}
     >
       <View style={s.dashSensorHead}>
         <View style={[s.dashSensorIcon, { backgroundColor: look.color }]}>
-          <Icon name={look.icon} size={16} color="#ffffff" />
+          <Icon name={look.icon} size={11} color="#ffffff" />
         </View>
-        <Text numberOfLines={1} maxFontSizeMultiplier={keepSize(1.15)} style={s.dashSensorLabel}>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={keepSize(1.15)}
+          style={[s.dashSensorLabel, { color: look.color }]}
+        >
           {label}
         </Text>
       </View>
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={keepSize(1.1)}
-        style={[s.dashSensorValue, compact && s.dashSensorValueCompact]}
+        style={[s.dashSensorValue, compact && s.dashSensorValueCompact, { color: look.color }]}
       >
         {value === null ? '—' : forecastNumber(value)}
         {value !== null && !!unit && <Text style={s.dashSensorUnit}> {unit}</Text>}
       </Text>
-      <Sparkline values={history} color={look.color} height={compact ? 26 : undefined} />
+      <Sparkline values={history} color={look.color} height={compact ? 16 : 18} />
       <View style={s.dashState}>
         {online !== undefined && <View style={[s.dashStateDot, !online && s.dashStateDotIdle]} />}
         <Text
@@ -89,6 +97,7 @@ function SensorCard({
         >
           {footer}
         </Text>
+        {tagged && <SimulatedTag />}
       </View>
     </Pressable>
   );
@@ -117,7 +126,7 @@ export function HomeSensors({
   const soilPh = simulated?.soilPh ?? null;
   const rainfall = simulated?.rainfall ?? null;
   return (
-    <View style={[s.dashSensors, compact && s.dashSensorsCompact]}>
+    <View style={[s.dashCard, s.dashSensors, compact && s.dashSensorsCompact]}>
       <SensorCard
         label="Nhiệt độ"
         look={looks.temperature}
@@ -142,6 +151,7 @@ export function HomeSensors({
         label="pH đất"
         look={looks.soilPh}
         unit="pH"
+        simulated
         value={soilPh}
         history={
           soilPh === null ? [] : simulatedSeries(soilPh, 0.2, SOIL_PH_RANGE.min, SOIL_PH_RANGE.max)
@@ -153,6 +163,7 @@ export function HomeSensors({
         label="Lượng mưa"
         look={looks.rainfall}
         unit="mm"
+        simulated
         value={rainfall}
         history={
           rainfall === null

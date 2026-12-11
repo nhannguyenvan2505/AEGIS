@@ -20,6 +20,7 @@ import { HomeRisk } from './components/HomeRisk';
 import { HomeSensors } from './components/HomeSensors';
 import { HomeStatusHero, type HomeStatus } from './components/HomeStatusHero';
 import { HomeSheet, homeColors as colors } from './components/HomeUI';
+import { SimulatedTag } from './components/SimulatedTag';
 import { simulatedSensors } from './simulatedSensors';
 import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
@@ -95,8 +96,7 @@ function DashboardHome() {
           : 'Chào buổi tối';
   const firstName = (session && profile.fullName.split(' ').filter(Boolean).at(-1)) || 'bạn';
   const shortDate = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-  // pH đất và lượng mưa: số mô phỏng (ESP32 không đo hai đại lượng này). Giao diện không gắn nhãn
-  // theo quyết định của nhóm ngày 10/12/2026; người thuyết trình tự nêu.
+  // pH đất và lượng mưa: số mô phỏng (ESP32 không đo hai đại lượng này), giao diện gắn nhãn "Mô phỏng".
   const plotId = plot?.id;
   const observedAt = readings.observedAt;
   const simulated = useMemo(
@@ -199,9 +199,10 @@ function DashboardHome() {
                 hasUnread ? 'Mở thông báo, có thông báo chưa đọc' : 'Mở thông báo'
               }
               onPress={() => router.push('/notifications')}
+              hitSlop={6}
               style={({ pressed }) => [s.dashBell, pressed && s.homePressed]}
             >
-              <Icon name="bell" color={colors.ink} size={22} />
+              <Icon name="bell" color={colors.ink} size={17} />
               {hasUnread && <View style={s.dashBellDot} />}
             </Pressable>
           </View>
@@ -295,7 +296,10 @@ function DashboardHome() {
             const unit = ['°C', '%', ' pH', ' mm'][index];
             return (
               <View key={label} style={s.homeSensorRow}>
-                <Text style={s.homeSensorName}>{label}</Text>
+                <View>
+                  <Text style={s.homeSensorName}>{label}</Text>
+                  {index >= 2 && value !== null && <SimulatedTag />}
+                </View>
                 <Text style={s.homeSensorStatus}>
                   {value !== null ? `${forecastNumber(value)}${unit}` : '—'}
                 </Text>

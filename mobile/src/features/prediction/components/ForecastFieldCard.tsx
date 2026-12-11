@@ -93,12 +93,14 @@ export function ForecastFieldCard({
               icon="activity"
               color="#1f9d47"
               label="pH đất"
+              simulated
               value={simulated.soilPh.toFixed(1).replace('.', ',')}
             />
             <Reading
               icon="cloud-rain"
               color="#6c4ce0"
               label="Lượng mưa"
+              simulated
               value={`${forecastNumber(simulated.rainfall)} mm`}
             />
           </View>

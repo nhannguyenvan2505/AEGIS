@@ -6,98 +6,116 @@ export const homeDashboard = StyleSheet.create({
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "backgroundColor": "#f1faf3"
+    "backgroundColor": "#f6f7f5"
+  },
+  dashCard: {
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
+    "backgroundColor": "#ffffff",
+    "paddingTop": fitSpace(8),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(8),
+    "paddingLeft": fitSpace(8),
+    "shadowOffset": {
+      "width": 0,
+      "height": 1
+    },
+    "shadowRadius": 2,
+    "shadowColor": "rgba(18, 51, 43, 0.05)",
+    "shadowOpacity": 1
   },
   dashScroll: {
-    "paddingTop": fitSpace(12),
-    "paddingRight": fitSpace(16),
+    "paddingTop": fitSpace(6),
+    "paddingRight": fitSpace(14),
     "paddingBottom": fitSpace(112),
-    "paddingLeft": fitSpace(16)
+    "paddingLeft": fitSpace(14)
   },
   dashColumn: {
     "width": "100%",
-    "maxWidth": 480,
+    "maxWidth": 400,
     "alignSelf": "center"
   },
   dashHeader: {
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": fitSpace(12),
-    "marginBottom": fitSpace(16)
+    "gap": fitSpace(8),
+    "marginBottom": fitSpace(6)
   },
   dashDate: {
-    "color": "#5b6b62",
-    "fontSize": fitText(13),
-    "lineHeight": fitText(18),
+    "color": "#52645a",
+    "fontSize": fitText(10),
+    "lineHeight": fitText(13),
     "fontWeight": "600"
   },
   dashGreeting: {
     "color": "#132b23",
-    "fontSize": fitText(22),
-    "lineHeight": fitText(30),
+    "fontSize": fitText(15),
+    "lineHeight": fitText(20),
     "fontWeight": "700"
   },
   dashBell: {
-    "width": 48,
-    "height": 48,
+    "width": 36,
+    "height": 36,
     "alignItems": "center",
     "justifyContent": "center",
-    "borderTopLeftRadius": 24,
-    "borderTopRightRadius": 24,
-    "borderBottomRightRadius": 24,
-    "borderBottomLeftRadius": 24,
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
     "backgroundColor": "#ffffff"
   },
   dashBellDot: {
     "position": "absolute",
-    "top": 12,
-    "right": 13,
-    "width": 9,
-    "height": 9,
-    "borderTopLeftRadius": 5,
-    "borderTopRightRadius": 5,
-    "borderBottomRightRadius": 5,
-    "borderBottomLeftRadius": 5,
+    "top": 8,
+    "right": 9,
+    "width": 7,
+    "height": 7,
+    "borderTopLeftRadius": 4,
+    "borderTopRightRadius": 4,
+    "borderBottomRightRadius": 4,
+    "borderBottomLeftRadius": 4,
     "backgroundColor": "#dc2626"
   },
   dashHero: {
     "overflow": "hidden",
-    "borderTopLeftRadius": 24,
-    "borderTopRightRadius": 24,
-    "borderBottomRightRadius": 24,
-    "borderBottomLeftRadius": 24,
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "marginBottom": fitSpace(6)
+  },
+  dashHeroAlert: {
     "borderTopWidth": 2,
     "borderRightWidth": 2,
     "borderBottomWidth": 2,
-    "borderLeftWidth": 2,
-    "marginBottom": fitSpace(12)
-  },
-  dashHeroAlert: {
-    "borderTopWidth": 4,
-    "borderRightWidth": 4,
-    "borderBottomWidth": 4,
-    "borderLeftWidth": 4
+    "borderLeftWidth": 2
   },
   dashAlertBadge: {
     "flexDirection": "row",
     "alignItems": "center",
     "alignSelf": "flex-start",
-    "gap": fitSpace(8),
+    "gap": fitSpace(4),
     "borderTopLeftRadius": 999,
     "borderTopRightRadius": 999,
     "borderBottomRightRadius": 999,
     "borderBottomLeftRadius": 999,
     "backgroundColor": "#ffffff",
-    "paddingTop": fitSpace(8),
-    "paddingRight": fitSpace(16),
-    "paddingBottom": fitSpace(8),
-    "paddingLeft": fitSpace(16),
-    "marginBottom": fitSpace(10)
+    "paddingTop": fitSpace(2),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(2),
+    "paddingLeft": fitSpace(8),
+    "marginBottom": fitSpace(4)
   },
   dashAlertBadgeText: {
-    "fontSize": fitText(14),
+    "fontSize": fitText(10),
     "fontWeight": "800",
-    "letterSpacing": 0.8
+    "letterSpacing": 0.4
   },
   dashHeroFill: {
     "position": "absolute",
@@ -107,100 +125,100 @@ export const homeDashboard = StyleSheet.create({
     "height": "100%"
   },
   dashHeroBody: {
-    "paddingTop": fitSpace(14),
-    "paddingRight": fitSpace(16),
-    "paddingBottom": fitSpace(18),
-    "paddingLeft": fitSpace(16)
+    "paddingTop": fitSpace(8),
+    "paddingRight": fitSpace(10),
+    "paddingBottom": fitSpace(8),
+    "paddingLeft": fitSpace(10)
   },
   dashPlot: {
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": fitSpace(10),
-    "minHeight": fitHeight(52),
-    "borderTopLeftRadius": 18,
-    "borderTopRightRadius": 18,
-    "borderBottomRightRadius": 18,
-    "borderBottomLeftRadius": 18,
+    "gap": fitSpace(6),
+    "minHeight": fitHeight(34),
+    "borderTopLeftRadius": 10,
+    "borderTopRightRadius": 10,
+    "borderBottomRightRadius": 10,
+    "borderBottomLeftRadius": 10,
     "backgroundColor": "rgba(255, 255, 255, 0.14)",
-    "paddingTop": fitSpace(8),
-    "paddingRight": fitSpace(12),
-    "paddingBottom": fitSpace(8),
-    "paddingLeft": fitSpace(12),
-    "marginBottom": fitSpace(18)
+    "paddingTop": fitSpace(3),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(3),
+    "paddingLeft": fitSpace(8),
+    "marginBottom": fitSpace(6)
   },
   dashPlotName: {
     "color": "#ffffff",
-    "fontSize": fitText(16),
-    "lineHeight": fitText(21),
+    "fontSize": fitText(12),
+    "lineHeight": fitText(15),
     "fontWeight": "700"
   },
   dashPlotMeta: {
     "color": "rgba(255, 255, 255, 0.82)",
-    "fontSize": fitText(13),
-    "lineHeight": fitText(18)
+    "fontSize": fitText(10),
+    "lineHeight": fitText(13)
   },
   dashStatusLabel: {
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": fitSpace(8),
-    "marginBottom": fitSpace(6)
+    "gap": fitSpace(4),
+    "marginBottom": fitSpace(2)
   },
   dashStatusLabelText: {
     "color": "rgba(255, 255, 255, 0.85)",
-    "fontSize": fitText(12),
+    "fontSize": fitText(10),
     "fontWeight": "700",
-    "letterSpacing": 0.8
+    "letterSpacing": 0.6
   },
   dashStatusTitle: {
     "color": "#ffffff",
-    "fontSize": fitText(26),
-    "lineHeight": fitText(33),
+    "fontSize": fitText(15),
+    "lineHeight": fitText(20),
     "fontWeight": "700"
   },
   dashStatusText: {
     "color": "rgba(255, 255, 255, 0.9)",
-    "fontSize": fitText(15),
-    "lineHeight": fitText(21),
-    "marginTop": fitSpace(4)
+    "fontSize": fitText(11),
+    "lineHeight": fitText(15)
   },
   dashHeroButton: {
     "flexDirection": "row",
     "alignItems": "center",
     "alignSelf": "flex-start",
-    "gap": fitSpace(8),
-    "minHeight": fitHeight(48),
+    "gap": fitSpace(5),
+    "minHeight": fitHeight(32),
     "borderTopLeftRadius": 999,
     "borderTopRightRadius": 999,
     "borderBottomRightRadius": 999,
     "borderBottomLeftRadius": 999,
     "backgroundColor": "#ffffff",
     "paddingTop": 0,
-    "paddingRight": fitSpace(20),
+    "paddingRight": fitSpace(12),
     "paddingBottom": 0,
-    "paddingLeft": fitSpace(20),
-    "marginTop": fitSpace(16)
+    "paddingLeft": fitSpace(12),
+    "marginTop": fitSpace(6)
   },
   dashHeroButtonText: {
     "color": "#132b23",
-    "fontSize": fitText(15),
+    "fontSize": fitText(11),
     "fontWeight": "700"
   },
   dashPhotoNote: {
-    "alignSelf": "flex-end",
-    "marginTop": fitSpace(6),
+    "position": "absolute",
+    "right": 8,
+    "bottom": 6,
     "borderTopLeftRadius": 999,
     "borderTopRightRadius": 999,
     "borderBottomRightRadius": 999,
     "borderBottomLeftRadius": 999,
     "backgroundColor": "rgba(0, 0, 0, 0.38)",
-    "paddingTop": fitSpace(3),
-    "paddingRight": fitSpace(9),
-    "paddingBottom": fitSpace(3),
-    "paddingLeft": fitSpace(9)
+    "paddingTop": fitSpace(1),
+    "paddingRight": fitSpace(6),
+    "paddingBottom": fitSpace(1),
+    "paddingLeft": fitSpace(6)
   },
   dashPhotoNoteText: {
     "color": "#ffffff",
-    "fontSize": fitText(11),
+    "fontSize": fitText(8),
     "fontWeight": "600"
   },
   dashSample: {
@@ -210,76 +228,71 @@ export const homeDashboard = StyleSheet.create({
     "borderBottomRightRadius": 999,
     "borderBottomLeftRadius": 999,
     "backgroundColor": "rgba(255, 255, 255, 0.92)",
-    "paddingTop": fitSpace(4),
-    "paddingRight": fitSpace(10),
-    "paddingBottom": fitSpace(4),
-    "paddingLeft": fitSpace(10),
-    "marginBottom": fitSpace(10)
+    "paddingTop": fitSpace(2),
+    "paddingRight": fitSpace(6),
+    "paddingBottom": fitSpace(2),
+    "paddingLeft": fitSpace(6),
+    "marginBottom": fitSpace(4)
   },
   dashSampleText: {
     "color": "#132b23",
-    "fontSize": fitText(12),
+    "fontSize": fitText(10),
     "fontWeight": "700"
   },
   dashSensors: {
     "flexDirection": "row",
     "flexWrap": "wrap",
-    "gap": fitSpace(12)
+    "gap": fitSpace(6)
   },
   dashSensor: {
     "flexGrow": 1,
     "flexBasis": "40%",
-    "borderTopLeftRadius": 24,
-    "borderTopRightRadius": 24,
-    "borderBottomRightRadius": 24,
-    "borderBottomLeftRadius": 24,
-    "paddingTop": fitSpace(14),
-    "paddingRight": fitSpace(16),
-    "paddingBottom": fitSpace(14),
-    "paddingLeft": fitSpace(16),
-    "borderTopWidth": 1.5,
-    "borderRightWidth": 1.5,
-    "borderBottomWidth": 1.5,
-    "borderLeftWidth": 1.5
+    "borderTopLeftRadius": 12,
+    "borderTopRightRadius": 12,
+    "borderBottomRightRadius": 12,
+    "borderBottomLeftRadius": 12,
+    "paddingTop": fitSpace(6),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(6),
+    "paddingLeft": fitSpace(8),
+    "backgroundColor": "#eceeed"
   },
   dashSensorHead: {
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": fitSpace(8)
+    "gap": fitSpace(5)
   },
   dashSensorIcon: {
-    "width": 28,
-    "height": 28,
+    "width": 18,
+    "height": 18,
     "alignItems": "center",
     "justifyContent": "center",
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14
+    "borderTopLeftRadius": 9,
+    "borderTopRightRadius": 9,
+    "borderBottomRightRadius": 9,
+    "borderBottomLeftRadius": 9
   },
   dashSensorLabel: {
     "color": "#132b23",
-    "fontSize": fitText(14),
+    "fontSize": fitText(11),
     "fontWeight": "600"
   },
   dashSensorValue: {
     "color": "#132b23",
-    "fontSize": fitText(34),
-    "lineHeight": fitText(42),
-    "fontWeight": "700",
-    "marginTop": fitSpace(4)
+    "fontSize": fitText(17),
+    "lineHeight": fitText(22),
+    "fontWeight": "700"
   },
   dashSensorUnit: {
-    "color": "#5b6b62",
-    "fontSize": fitText(16),
+    "color": "#52645a",
+    "fontSize": fitText(10),
     "fontWeight": "600"
   },
   dashSpark: {
-    "height": 40,
+    "height": 18,
     "justifyContent": "center",
     "overflow": "hidden",
-    "marginTop": fitSpace(4),
-    "marginBottom": fitSpace(8)
+    "marginBottom": fitSpace(2)
   },
   dashSparkFill: {
     "position": "absolute",
@@ -288,28 +301,50 @@ export const homeDashboard = StyleSheet.create({
   },
   dashSparkLine: {
     "position": "absolute",
-    "height": 2.5,
-    "borderTopLeftRadius": 2,
-    "borderTopRightRadius": 2,
-    "borderBottomRightRadius": 2,
-    "borderBottomLeftRadius": 2
+    "height": 1.5,
+    "borderTopLeftRadius": 1,
+    "borderTopRightRadius": 1,
+    "borderBottomRightRadius": 1,
+    "borderBottomLeftRadius": 1
   },
   dashSparkEmpty: {
-    "height": 2,
+    "height": 1.5,
     "backgroundColor": "#e5e9e6"
   },
   dashState: {
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": fitSpace(6)
+    "gap": fitSpace(4)
   },
-  dashStateDot: {
-    "width": 8,
-    "height": 8,
+  simTag: {
+    "alignSelf": "flex-start",
     "borderTopLeftRadius": 4,
     "borderTopRightRadius": 4,
     "borderBottomRightRadius": 4,
     "borderBottomLeftRadius": 4,
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1,
+    "borderTopColor": "#e0b45c",
+    "borderRightColor": "#e0b45c",
+    "borderBottomColor": "#e0b45c",
+    "borderLeftColor": "#e0b45c",
+    "backgroundColor": "#fff6e0",
+    "color": "#7a5200",
+    "paddingLeft": fitSpace(3),
+    "paddingRight": fitSpace(3),
+    "fontSize": fitText(8),
+    "lineHeight": fitText(11),
+    "fontWeight": "600"
+  },
+  dashStateDot: {
+    "width": 5,
+    "height": 5,
+    "borderTopLeftRadius": 3,
+    "borderTopRightRadius": 3,
+    "borderBottomRightRadius": 3,
+    "borderBottomLeftRadius": 3,
     "backgroundColor": "#0b7a54"
   },
   dashStateDotIdle: {
@@ -319,164 +354,129 @@ export const homeDashboard = StyleSheet.create({
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "color": "#5b6b62",
-    "fontSize": fitText(12),
-    "lineHeight": fitText(16),
+    "color": "#52645a",
+    "fontSize": fitText(9),
+    "lineHeight": fitText(12),
     "fontWeight": "600"
   },
   dashSection: {
     "flexDirection": "row",
     "alignItems": "flex-end",
     "justifyContent": "space-between",
-    "gap": fitSpace(12),
-    "marginTop": fitSpace(22),
-    "marginBottom": fitSpace(10)
+    "gap": fitSpace(8),
+    "marginTop": fitSpace(10),
+    "marginBottom": fitSpace(4)
   },
   dashSectionTitle: {
     "color": "#132b23",
-    "fontSize": fitText(18),
-    "lineHeight": fitText(24),
+    "fontSize": fitText(13),
+    "lineHeight": fitText(17),
     "fontWeight": "700"
   },
   dashSectionNote: {
-    "color": "#5b6b62",
-    "fontSize": fitText(12),
-    "lineHeight": fitText(18)
+    "color": "#52645a",
+    "fontSize": fitText(9),
+    "lineHeight": fitText(13)
   },
   dashRisks: {
     "flexDirection": "row",
-    "gap": fitSpace(10)
+    "gap": fitSpace(6)
   },
   dashRisk: {
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
     "alignItems": "center",
-    "gap": fitSpace(6),
-    "borderTopLeftRadius": 18,
-    "borderTopRightRadius": 18,
-    "borderBottomRightRadius": 18,
-    "borderBottomLeftRadius": 18,
-    "paddingTop": fitSpace(12),
-    "paddingRight": fitSpace(6),
-    "paddingBottom": fitSpace(12),
-    "paddingLeft": fitSpace(6)
+    "gap": fitSpace(1),
+    "borderTopLeftRadius": 10,
+    "borderTopRightRadius": 10,
+    "borderBottomRightRadius": 10,
+    "borderBottomLeftRadius": 10,
+    "paddingTop": fitSpace(4),
+    "paddingRight": fitSpace(3),
+    "paddingBottom": fitSpace(4),
+    "paddingLeft": fitSpace(3),
+    "borderTopWidth": 1,
+    "borderRightWidth": 1,
+    "borderBottomWidth": 1,
+    "borderLeftWidth": 1
   },
   dashRiskName: {
-    "fontSize": fitText(13),
-    "lineHeight": fitText(18),
+    "fontSize": fitText(10),
+    "lineHeight": fitText(13),
     "fontWeight": "600"
   },
   dashRiskLevel: {
-    "fontSize": fitText(13),
-    "lineHeight": fitText(18),
+    "fontSize": fitText(10),
+    "lineHeight": fitText(13),
     "fontWeight": "800",
     "textAlign": "center"
   },
   dashRiskNote: {
     "color": "#132b23",
-    "fontSize": fitText(14),
-    "lineHeight": fitText(20),
+    "fontSize": fitText(10),
+    "lineHeight": fitText(14),
     "fontWeight": "700",
-    "marginTop": fitSpace(8)
+    "marginTop": fitSpace(4)
   },
   dashRiskError: {
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": fitSpace(12),
-    "marginTop": fitSpace(8)
+    "gap": fitSpace(8),
+    "marginTop": fitSpace(4)
   },
   dashMessageText: {
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "color": "#5b6b62",
-    "fontSize": fitText(14),
-    "lineHeight": fitText(20)
+    "color": "#52645a",
+    "fontSize": fitText(11),
+    "lineHeight": fitText(15)
   },
   dashRow: {
     "flexDirection": "row",
     "alignItems": "center",
-    "gap": fitSpace(14),
-    "minHeight": fitHeight(76),
-    "borderTopLeftRadius": 24,
-    "borderTopRightRadius": 24,
-    "borderBottomRightRadius": 24,
-    "borderBottomLeftRadius": 24,
-    "backgroundColor": "#ffffff",
-    "paddingTop": fitSpace(12),
-    "paddingRight": fitSpace(16),
-    "paddingBottom": fitSpace(12),
-    "paddingLeft": fitSpace(16)
-  },
-  dashRowIcon: {
-    "width": 48,
-    "height": 48,
-    "alignItems": "center",
-    "justifyContent": "center",
-    "borderTopLeftRadius": 16,
-    "borderTopRightRadius": 16,
-    "borderBottomRightRadius": 16,
-    "borderBottomLeftRadius": 16,
-    "backgroundColor": "#d9f5e1"
-  },
-  dashRowTitle: {
-    "color": "#132b23",
-    "fontSize": fitText(16),
-    "lineHeight": fitText(22),
-    "fontWeight": "700"
-  },
-  dashRowText: {
-    "color": "#5b6b62",
-    "fontSize": fitText(13),
-    "lineHeight": fitText(18)
-  },
-  dashShortcuts: {
-    "flexDirection": "row",
-    "gap": fitSpace(10),
-    "marginTop": fitSpace(22)
-  },
-  dashShortcut: {
-    "flexGrow": 1,
-    "flexShrink": 1,
-    "flexBasis": 0,
-    "alignItems": "center",
-    "gap": fitSpace(6),
-    "minHeight": fitHeight(76),
-    "justifyContent": "center",
+    "gap": fitSpace(8),
+    "minHeight": fitHeight(44),
     "borderTopLeftRadius": 18,
     "borderTopRightRadius": 18,
     "borderBottomRightRadius": 18,
-    "borderBottomLeftRadius": 18
-  },
-  dashShortcutText: {
-    "fontSize": fitText(13),
-    "fontWeight": "800"
-  },
-  dashHeroBodyCompact: {
-    "paddingTop": fitSpace(10),
-    "paddingRight": fitSpace(12),
-    "paddingBottom": fitSpace(12),
-    "paddingLeft": fitSpace(12)
-  },
-  dashPlotCompact: {
-    "minHeight": fitHeight(44),
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14,
-    "paddingTop": fitSpace(5),
+    "borderBottomLeftRadius": 18,
+    "backgroundColor": "#ffffff",
+    "paddingTop": fitSpace(8),
     "paddingRight": fitSpace(10),
-    "paddingBottom": fitSpace(5),
+    "paddingBottom": fitSpace(8),
     "paddingLeft": fitSpace(10),
-    "marginBottom": fitSpace(10)
+    "shadowOffset": {
+      "width": 0,
+      "height": 1
+    },
+    "shadowRadius": 2,
+    "shadowColor": "rgba(18, 51, 43, 0.05)",
+    "shadowOpacity": 1
   },
-  dashAlertBadgeCompact: {
-    "gap": fitSpace(6),
-    "paddingTop": fitSpace(4),
-    "paddingRight": fitSpace(10),
-    "paddingBottom": fitSpace(4),
-    "paddingLeft": fitSpace(10),
-    "marginBottom": fitSpace(6)
+  dashRowWarning: {
+    "borderLeftWidth": 5,
+    "borderTopColor": "#f0b800",
+    "borderRightColor": "#f0b800",
+    "borderBottomColor": "#f0b800",
+    "borderLeftColor": "#f0b800"
+  },
+  dashRowIcon: {
+    "width": 28,
+    "height": 28,
+    "alignItems": "center",
+    "justifyContent": "center",
+    "borderTopLeftRadius": 9,
+    "borderTopRightRadius": 9,
+    "borderBottomRightRadius": 9,
+    "borderBottomLeftRadius": 9,
+    "backgroundColor": "#dcf3e3"
+  },
+  dashRowTitle: {
+    "color": "#132b23",
+    "fontSize": fitText(12),
+    "lineHeight": fitText(16),
+    "fontWeight": "700"
   },
 });

@@ -10,24 +10,10 @@ const shortcuts: {
   icon: IconName;
   label: string;
   path: '/diagnosis' | '/reports' | '/followups';
-  color: string;
-  background: string;
 }[] = [
-  { icon: 'camera', label: 'Quét lá', path: '/diagnosis', color: '#056b3a', background: '#d3f4dd' },
-  {
-    icon: 'bar-chart-2',
-    label: 'Báo cáo',
-    path: '/reports',
-    color: '#0b63b8',
-    background: '#dbedff',
-  },
-  {
-    icon: 'check-square',
-    label: 'Nhiệm vụ',
-    path: '/followups',
-    color: '#b05200',
-    background: '#ffe8cc',
-  },
+  { icon: 'camera', label: 'Quét lá', path: '/diagnosis' },
+  { icon: 'bar-chart-2', label: 'Báo cáo', path: '/reports' },
+  { icon: 'check-square', label: 'Nhiệm vụ', path: '/followups' },
 ];
 
 /** Today's suggestion comes from the sensor alert; without one, suggest checking a leaf. */
@@ -65,7 +51,7 @@ export function HomeToday({
         ]}
       >
         <View style={[s.dashRowIcon, compact && s.dashRowIconCompact]}>
-          <Icon name={icon} size={22} color="#033d28" />
+          <Icon name={icon} size={15} color={warning ? '#b45309' : '#056b3a'} />
         </View>
         <View style={s.homeGrow}>
           <Text maxFontSizeMultiplier={1.3} style={s.dashRowTitle}>
@@ -75,7 +61,7 @@ export function HomeToday({
             {text}
           </Text>
         </View>
-        <Icon name="chevron-right" size={20} color="#5b6b62" />
+        <Icon name="chevron-right" size={16} color="#5b6b62" />
       </Pressable>
     </>
   );
@@ -93,12 +79,13 @@ export function HomeShortcuts() {
           style={({ pressed }) => [
             s.dashShortcut,
             compact && s.dashShortcutCompact,
-            { backgroundColor: item.background },
             pressed && s.homePressed,
           ]}
         >
-          <Icon name={item.icon} size={24} color={item.color} />
-          <Text maxFontSizeMultiplier={keepSize(1.15)} style={[s.dashShortcutText, { color: item.color }]}>
+          <View style={s.dashShortcutIcon}>
+            <Icon name={item.icon} size={15} color="#05532f" />
+          </View>
+          <Text maxFontSizeMultiplier={keepSize(1.15)} style={s.dashShortcutText}>
             {item.label}
           </Text>
         </Pressable>

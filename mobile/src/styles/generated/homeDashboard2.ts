@@ -2,96 +2,141 @@
 import { StyleSheet } from 'react-native';
 import { fitText, fitSpace, fitHeight } from '../scale';
 export const homeDashboard2 = StyleSheet.create({
-  dashStatusTitleCompact: {
-    "fontSize": fitText(19),
-    "lineHeight": fitText(25)
+  dashRowText: {
+    "color": "#52645a",
+    "fontSize": fitText(10),
+    "lineHeight": fitText(13)
   },
-  dashStatusTextCompact: {
-    "fontSize": fitText(13),
-    "lineHeight": fitText(18)
-  },
-  dashHeroButtonCompact: {
-    "minHeight": fitHeight(40),
-    "paddingTop": 0,
-    "paddingRight": fitSpace(16),
-    "paddingBottom": 0,
-    "paddingLeft": fitSpace(16),
+  dashShortcuts: {
+    "flexDirection": "row",
+    "gap": fitSpace(6),
     "marginTop": fitSpace(10)
   },
+  dashShortcut: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 0,
+    "alignItems": "center",
+    "gap": fitSpace(2),
+    "minHeight": fitHeight(44),
+    "justifyContent": "center",
+    "borderTopLeftRadius": 16,
+    "borderTopRightRadius": 16,
+    "borderBottomRightRadius": 16,
+    "borderBottomLeftRadius": 16,
+    "backgroundColor": "#ffffff",
+    "paddingTop": fitSpace(6),
+    "paddingBottom": fitSpace(6),
+    "shadowOffset": {
+      "width": 0,
+      "height": 1
+    },
+    "shadowRadius": 2,
+    "shadowColor": "rgba(18, 51, 43, 0.05)",
+    "shadowOpacity": 1
+  },
+  dashShortcutIcon: {
+    "width": 28,
+    "height": 28,
+    "alignItems": "center",
+    "justifyContent": "center",
+    "borderTopLeftRadius": 9,
+    "borderTopRightRadius": 9,
+    "borderBottomRightRadius": 9,
+    "borderBottomLeftRadius": 9,
+    "backgroundColor": "#dcf3e3"
+  },
+  dashShortcutText: {
+    "color": "#132b23",
+    "fontSize": fitText(10),
+    "fontWeight": "800"
+  },
+  dashHeroBodyCompact: {
+    "paddingTop": fitSpace(6),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(6),
+    "paddingLeft": fitSpace(8)
+  },
+  dashPlotCompact: {
+    "minHeight": fitHeight(32),
+    "paddingTop": fitSpace(2),
+    "paddingRight": fitSpace(6),
+    "paddingBottom": fitSpace(2),
+    "paddingLeft": fitSpace(6),
+    "marginBottom": fitSpace(4)
+  },
+  dashAlertBadgeCompact: {
+    "gap": fitSpace(3),
+    "paddingTop": fitSpace(1),
+    "paddingRight": fitSpace(6),
+    "paddingBottom": fitSpace(1),
+    "paddingLeft": fitSpace(6),
+    "marginBottom": fitSpace(3)
+  },
+  dashStatusTitleCompact: {
+    "fontSize": fitText(14),
+    "lineHeight": fitText(18)
+  },
+  dashStatusTextCompact: {
+    "fontSize": fitText(10),
+    "lineHeight": fitText(14)
+  },
+  dashHeroButtonCompact: {
+    "minHeight": fitHeight(30),
+    "paddingTop": 0,
+    "paddingRight": fitSpace(10),
+    "paddingBottom": 0,
+    "paddingLeft": fitSpace(10),
+    "marginTop": fitSpace(4)
+  },
   dashSensorsCompact: {
-    "gap": fitSpace(8)
+    "gap": fitSpace(5)
   },
   dashSensorCompact: {
-    "borderTopLeftRadius": 18,
-    "borderTopRightRadius": 18,
-    "borderBottomRightRadius": 18,
-    "borderBottomLeftRadius": 18,
-    "paddingTop": fitSpace(10),
-    "paddingRight": fitSpace(10),
-    "paddingBottom": fitSpace(10),
-    "paddingLeft": fitSpace(10)
+    "borderTopLeftRadius": 10,
+    "borderTopRightRadius": 10,
+    "borderBottomRightRadius": 10,
+    "borderBottomLeftRadius": 10,
+    "paddingTop": fitSpace(5),
+    "paddingRight": fitSpace(6),
+    "paddingBottom": fitSpace(5),
+    "paddingLeft": fitSpace(6)
   },
   dashSensorValueCompact: {
-    "fontSize": fitText(26),
-    "lineHeight": fitText(32),
-    "marginTop": fitSpace(2)
+    "fontSize": fitText(15),
+    "lineHeight": fitText(20)
   },
   dashRiskCompact: {
-    "gap": fitSpace(3),
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14,
-    "paddingTop": fitSpace(8),
-    "paddingRight": fitSpace(4),
-    "paddingBottom": fitSpace(8),
-    "paddingLeft": fitSpace(4)
+    "borderTopLeftRadius": 8,
+    "borderTopRightRadius": 8,
+    "borderBottomRightRadius": 8,
+    "borderBottomLeftRadius": 8,
+    "paddingTop": fitSpace(3),
+    "paddingRight": fitSpace(2),
+    "paddingBottom": fitSpace(3),
+    "paddingLeft": fitSpace(2)
   },
   dashRowCompact: {
-    "gap": fitSpace(10),
-    "minHeight": fitHeight(60),
-    "borderTopLeftRadius": 18,
-    "borderTopRightRadius": 18,
-    "borderBottomRightRadius": 18,
-    "borderBottomLeftRadius": 18,
-    "paddingTop": fitSpace(10),
-    "paddingRight": fitSpace(10),
-    "paddingBottom": fitSpace(10),
-    "paddingLeft": fitSpace(10)
-  },
-  dashRowWarning: {
-    "borderTopWidth": 1.5,
-    "borderRightWidth": 1.5,
-    "borderBottomWidth": 1.5,
-    "borderLeftWidth": 1.5,
-    "borderTopColor": "#d97706",
-    "borderRightColor": "#d97706",
-    "borderBottomColor": "#d97706",
-    "borderLeftColor": "#d97706",
-    "backgroundColor": "#fff7e6"
+    "gap": fitSpace(6),
+    "minHeight": fitHeight(44),
+    "paddingTop": fitSpace(5),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(5),
+    "paddingLeft": fitSpace(8)
   },
   dashRowIconCompact: {
-    "width": 38,
-    "height": 38,
-    "borderTopLeftRadius": 12,
-    "borderTopRightRadius": 12,
-    "borderBottomRightRadius": 12,
-    "borderBottomLeftRadius": 12
+    "width": 26,
+    "height": 26
   },
   dashShortcutCompact: {
-    "minHeight": fitHeight(60),
-    "gap": fitSpace(4),
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14
+    "minHeight": fitHeight(44)
   },
   dashSignIn: {
     "flexDirection": "row",
     "alignItems": "center",
     "justifyContent": "center",
-    "gap": fitSpace(8),
-    "minHeight": fitHeight(48),
-    "marginTop": fitSpace(12)
+    "gap": fitSpace(6),
+    "minHeight": fitHeight(44),
+    "marginTop": fitSpace(8)
   },
 });

@@ -93,7 +93,7 @@ function AlertBadge({ label, icon, color }: { label: string; icon: IconName; col
       accessibilityRole="alert"
     >
       <Animated.View style={{ transform: [{ scale: pulse }] }}>
-        <Icon name={icon} size={compact ? 16 : 20} color={color} />
+        <Icon name={icon} size={compact ? 11 : 12} color={color} />
       </Animated.View>
       <Text
         maxFontSizeMultiplier={compact ? keepSize(1) : 1.2}
@@ -157,6 +157,7 @@ export function HomeStatusHero({
         {onSelectPlot && (
           <Pressable
             testID="home-field-selector"
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={
               hasPlot ? `Đổi ruộng đang theo dõi, ${plotName}` : 'Chọn ruộng đang theo dõi'
@@ -169,7 +170,7 @@ export function HomeStatusHero({
               pressed && s.homePressed,
             ]}
           >
-            <Icon name="map-pin" size={18} color="#ffffff" />
+            <Icon name="map-pin" size={13} color="#ffffff" />
             <View style={s.homeGrow}>
               <Text
                 numberOfLines={1}
@@ -186,7 +187,7 @@ export function HomeStatusHero({
                 {plotMeta}
               </Text>
             </View>
-            <Icon name="chevron-down" size={20} color="#ffffff" />
+            <Icon name="chevron-down" size={14} color="#ffffff" />
           </Pressable>
         )}
         {alerting ? (
@@ -197,7 +198,7 @@ export function HomeStatusHero({
           />
         ) : (
           <View style={s.dashStatusLabel}>
-            <Icon name={look.icon} size={18} color="#ffffff" />
+            <Icon name={look.icon} size={12} color="#ffffff" />
             <Text maxFontSizeMultiplier={1.2} style={s.dashStatusLabelText}>
               TÌNH TRẠNG RUỘNG
             </Text>
@@ -218,6 +219,7 @@ export function HomeStatusHero({
         </Text>
         <Pressable
           testID="home-open-forecast"
+          hitSlop={8}
           accessibilityRole="button"
           onPress={onOpenForecast}
           style={({ pressed }) => [
@@ -229,9 +231,9 @@ export function HomeStatusHero({
           <Text maxFontSizeMultiplier={1.2} style={[s.dashHeroButtonText, { color: look.accent }]}>
             {actionLabel ?? (alerting ? 'Xem cách xử lý' : 'Xem dự báo')}
           </Text>
-          <Icon name="arrow-right" size={18} color={look.accent} />
+          <Icon name="arrow-right" size={13} color={look.accent} />
         </Pressable>
-        {/* In the flow, so it can never cover the button. */}
+        {/* Bottom right corner, clear of the button on the left. */}
         {symptom && (
           <View style={s.dashPhotoNote} pointerEvents="none">
             <Text maxFontSizeMultiplier={keepSize(1.1)} style={s.dashPhotoNoteText}>
