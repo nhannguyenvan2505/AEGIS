@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { Icon, type IconName } from '../../components/Design';
 import { requestRegisterOtp } from '../../services/api';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { ShellNote } from './components/AuthPageShell';
 import { LoginField } from './components/LoginField';
 import { RegisterLayout, RegisterSubmitButton } from './components/RegisterLayout';
@@ -90,7 +91,7 @@ export function RegisterScreen() {
         {benefits.map(item => (
           <View key={item.label} style={s.regBenefit}>
             <Icon name={item.icon} size={20} color="#033d28" />
-            <Text maxFontSizeMultiplier={1.2} style={s.regBenefitText}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.regBenefitText}>
               {item.label}
             </Text>
           </View>
@@ -164,7 +165,7 @@ export function RegisterScreen() {
           onPress={() => router.dismissTo('/login')}
           style={({ pressed }) => [s.shellTextButton, pressed && s.shellPressed]}
         >
-          <Text maxFontSizeMultiplier={1.2} style={s.shellMutedText}>
+          <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.shellMutedText}>
             Đã có tài khoản? <Text style={s.shellLinkText}>Đăng nhập</Text>
           </Text>
         </Pressable>

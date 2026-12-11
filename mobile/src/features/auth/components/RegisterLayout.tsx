@@ -14,6 +14,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 
 const appLogo = require('../../../../assets/icons/app-logo.png');
 const photo = require('../../../../assets/images/login/ruong-bac-thang.jpg');
@@ -58,10 +59,10 @@ export function RegisterLayout({ title, subtitle, onBack, children }: RegisterLa
               <View style={s.regLogoCircle}>
                 <Image source={appLogo} resizeMode="contain" style={s.regLogo} accessible={false} />
               </View>
-              <Text maxFontSizeMultiplier={1.2} style={s.regBrandName}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.regBrandName}>
                 AEGIS
               </Text>
-              <Text maxFontSizeMultiplier={1.2} style={s.regSlogan}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.regSlogan}>
                 Chăm lúa chủ động, an tâm mùa vụ.
               </Text>
             </View>
@@ -79,10 +80,14 @@ export function RegisterLayout({ title, subtitle, onBack, children }: RegisterLa
             </Pressable>
           </View>
           <View style={s.regSheet}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={s.regTitle}>
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={keepSize(1.2)}
+              style={s.regTitle}
+            >
               {title}
             </Text>
-            <Text maxFontSizeMultiplier={1.3} style={s.regSubtitle}>
+            <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.regSubtitle}>
               {subtitle}
             </Text>
             {children}
@@ -119,7 +124,7 @@ export function RegisterSubmitButton({
       ]}
     >
       <Icon name={icon} size={20} color="#ffffff" />
-      <Text maxFontSizeMultiplier={1.2} style={s.shellButtonText}>
+      <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.shellButtonText}>
         {title}
       </Text>
     </Pressable>

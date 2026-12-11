@@ -34,6 +34,10 @@ export const DeliveryBadge = ({ value }: { value: string }) => <Badge tone={DELI
 export const ActiveBadge = ({ value }: { value: boolean | number }) => <Badge tone={value ? '' : 'neutral'}>{value ? 'Bật' : 'Tắt'}</Badge>;
 export const SourceTag = ({ source }: { source: string }) => <Badge tone={source === 'mock' || source === 'synthetic' ? 'warn' : 'info'}>{source === 'mock' || source === 'synthetic' ? `Mô phỏng (${source})` : source}</Badge>;
 
+/** Nhãn cho pH đất và lượng mưa: ESP32 của nhóm không đo hai thông số này. */
+export const isSimulatedMeasure = (measure: string) => measure === 'soil_ph' || measure === 'rainfall';
+export const SimulatedTag = () => <Badge tone="warn">Mô phỏng</Badge>;
+
 export const DISEASE_LABEL: Record<string, string> = { rice_blast: 'Đạo ôn', brown_spot: 'Đốm nâu', sheath_blight: 'Khô vằn' };
 export const DiseaseBadge = ({ value }: { value: string }) => <Badge tone="danger">{DISEASE_LABEL[value] ?? value}</Badge>;
 

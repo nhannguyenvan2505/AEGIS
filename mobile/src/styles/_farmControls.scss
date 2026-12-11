@@ -184,7 +184,8 @@
 .farmFabInner {
   width: 100%;
   max-width: 600px;
-  align-items: stretch;
+  // Bottom corner, within thumb reach and covering as little of the list as possible.
+  align-items: flex-end;
 }
 .farmFab {
   min-height: 56px;

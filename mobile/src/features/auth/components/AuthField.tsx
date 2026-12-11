@@ -2,6 +2,7 @@ import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { authThemes, type AuthVariant } from '../authTheme';
 
 type AuthFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
@@ -53,7 +54,7 @@ export function AuthField({
           placeholderTextColor={theme?.placeholder ?? '#9ca3af'}
           selectionColor={theme?.primary ?? '#0b7a54'}
           underlineColorAndroid="transparent"
-          maxFontSizeMultiplier={1.05}
+          maxFontSizeMultiplier={keepSize(1.05)}
           autoCapitalize={inputProps.autoCapitalize ?? 'none'}
           autoCorrect={inputProps.autoCorrect ?? false}
           autoComplete={password ? 'off' : undefined}

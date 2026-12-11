@@ -14,18 +14,25 @@ export function ScanPage({
   children,
   action,
   backTo = '/diagnosis',
+  eyebrow,
+  dim = false,
 }: {
   title: string;
   children: ReactNode;
   action?: ReactNode;
   backTo?: Href;
+  /** Solid green label above the title, as on the farm and forecast pages. */
+  eyebrow?: string;
+  /** Muted page colour under the photo. */
+  dim?: boolean;
 }) {
   return (
-    <SafeAreaView style={s.scanScreen}>
-      <PageBackdrop />
+    <SafeAreaView style={[s.scanScreen, dim && s.pageDim]}>
+      <PageBackdrop dim={dim} />
       <AppHeader
         title={title}
-        eyebrow={backTo === '/' ? 'AI CHẨN ĐOÁN' : undefined}
+        eyebrow={eyebrow ?? (backTo === '/' ? 'AI CHẨN ĐOÁN' : undefined)}
+        strongEyebrow={!!eyebrow}
         avatar={backTo === '/'}
         onBack={() => (router.canGoBack() ? router.back() : router.replace(backTo))}
         right={action}

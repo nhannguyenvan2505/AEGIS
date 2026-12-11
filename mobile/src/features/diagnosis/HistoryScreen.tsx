@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { HeaderIconButton } from '../../components/AppHeader';
@@ -7,7 +7,8 @@ import { useAuth } from '../../state/AuthContext';
 import { ApiError, history } from '../../services/api';
 import type { HistoryFilters, HistoryPage } from '../../types/domain';
 import { DateFilterSheet } from '../forecast-notifications/DateFilterSheet';
-import { dayLabel, dayRange } from '../forecast-notifications/dateFilter';
+import { dayLabel, dayRange, groupLabel } from '../forecast-notifications/dateFilter';
+import { useCompactLayout } from '../../components/useCompactLayout';
 import { ScanButton, ScanEmpty, ScanNotice, ScanPage } from './components/ScanUI';
 import { analysisImageSource, scanColors, scanDate } from './scanHelpers';
 import { useAuthenticatedImage } from './useAuthenticatedImage';
@@ -28,13 +29,18 @@ export function ScanThumbnail({
   token: string;
   large?: boolean;
 }) {
+  const compact = useCompactLayout();
   const rawSource = analysisImageSource(id, token);
   const { source, loading, failed } = useAuthenticatedImage(rawSource);
   const [failedUri, setFailedUri] = useState<string>();
   const resolvedUri = source?.uri;
   const renderFailed = !!resolvedUri && failedUri === resolvedUri;
   return (
-    <View style={large ? s.scanStoredImageBox : s.scanThumbnail}>
+    <View
+      style={
+        large ? s.scanStoredImageBox : [s.scanThumbnail, compact && s.scanThumbnailCompact]
+      }
+    >
       {!rawSource || failed || renderFailed ? (
         <View style={s.scanImageFallback}>
           <Icon name="image" size={large ? 32 : 23} color={scanColors.muted} />
@@ -73,6 +79,7 @@ export function historyFilters(kind: Kind, day: Date | null): HistoryFilters {
 }
 function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
   const { expireSession } = useAuth();
+  const compact = useCompactLayout();
   const [data, setData] = useState<HistoryPage>();
   const [query, setQuery] = useState({ page: 1, revision: 0 });
   const [kind, setKind] = useState<Kind>('all');
@@ -123,20 +130,28 @@ function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
   return (
     <ScanPage
       title="Lịch sử quét"
+      eyebrow="ẢNH VÀ GỢI Ý AI"
+      dim
       action={
         token ? (
-          <HeaderIconButton
-            icon="calendar"
-            label="Lọc lịch sử theo ngày"
-            badge={!!day}
-            onPress={() => setPickingDay(true)}
-          />
+          <>
+            <HeaderIconButton
+              icon="refresh-cw"
+              label="Tải lại lịch sử"
+              onPress={() => {
+                if (!loading) load(1);
+              }}
+            />
+            <HeaderIconButton
+              icon="calendar"
+              label="Lọc lịch sử theo ngày"
+              badge={!!day}
+              onPress={() => setPickingDay(true)}
+            />
+          </>
         ) : undefined
       }
     >
-      <Text style={s.scanHistoryIntro}>
-        Xem lại ảnh và những gợi ý AI trong các lần kiểm tra trước.
-      </Text>
       {!ready ? (
         <ActivityIndicator color={scanColors.green} />
       ) : !token ? (
@@ -150,13 +165,6 @@ function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
         </View>
       ) : (
         <>
-          <ScanButton
-            title={loading ? 'Đang tải lịch sử…' : 'Tải lại lịch sử'}
-            secondary
-            icon="refresh-cw"
-            disabled={loading}
-            onPress={() => load(1)}
-          />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -227,27 +235,60 @@ function HistorySession({ token, ready }: { token?: string; ready: boolean }) {
               </View>
             ) : (
               <>
-                {data.items.map(item => (
-                  <Pressable
-                    key={item.analysis_id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Xem lần quét ${scanDate(item.created_at)}`}
-                    onPress={() => router.push(`/history/${item.analysis_id}`)}
-                    style={({ pressed }) => [s.scanHistoryCard, pressed && s.scanPressed]}
-                  >
-                    <ScanThumbnail id={item.analysis_id} token={token} />
-                    <View style={s.scanHistoryCardBody}>
-                      <Text style={s.scanHistoryCardTitle}>
-                        {item.detection_count
-                          ? `Có ${item.detection_count} vùng dấu hiệu`
-                          : 'Chưa có kết luận bệnh'}
-                      </Text>
-                      <Text style={s.scanSmall}>{scanDate(item.created_at)}</Text>
-                      <Text style={s.scanHistoryLink}>Xem ảnh và kết quả</Text>
-                    </View>
-                    <Icon name="chevron-right" size={18} color={scanColors.muted} />
-                  </Pressable>
-                ))}
+                {data.items.map((item, index) => {
+                  const group = groupLabel(item.created_at);
+                  const startsGroup =
+                    index === 0 || groupLabel(data.items[index - 1].created_at) !== group;
+                  const found = item.detection_count > 0;
+                  return (
+                    <Fragment key={item.analysis_id}>
+                      {startsGroup && (
+                        <Text accessibilityRole="header" style={s.noticeNewest}>
+                          {group}
+                        </Text>
+                      )}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Xem lần quét ${scanDate(item.created_at)}`}
+                        onPress={() => router.push(`/history/${item.analysis_id}`)}
+                        style={({ pressed }) => [
+                          s.scanHistoryCard,
+                          compact && s.scanHistoryCardCompact,
+                          found && s.scanHistoryCardFound,
+                          pressed && s.scanPressed,
+                        ]}
+                      >
+                        <ScanThumbnail id={item.analysis_id} token={token} />
+                        <View style={s.scanHistoryCardBody}>
+                          <Text style={s.scanHistoryCardTitle}>
+                            {found
+                              ? `Có ${item.detection_count} vùng dấu hiệu`
+                              : 'Chưa có kết luận bệnh'}
+                          </Text>
+                          <View
+                            style={[s.scanHistoryBadge, found && s.scanHistoryBadgeFound]}
+                          >
+                            <Text
+                              style={[
+                                s.scanHistoryBadgeText,
+                                found && s.scanHistoryBadgeTextFound,
+                              ]}
+                            >
+                              {found ? 'Cần kiểm tra' : 'Không rõ dấu hiệu'}
+                            </Text>
+                          </View>
+                          <Text style={s.scanSmall}>
+                            {new Date(item.created_at).toLocaleTimeString('vi-VN', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </Text>
+                        </View>
+                        <Icon name="chevron-right" size={18} color={scanColors.muted} />
+                      </Pressable>
+                    </Fragment>
+                  );
+                })}
                 <View style={s.scanPagination}>
                   <View style={s.scanActionItem}>
                     <ScanButton

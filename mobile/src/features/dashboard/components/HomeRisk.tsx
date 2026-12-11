@@ -1,19 +1,23 @@
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { useCompactLayout } from '../../../components/useCompactLayout';
 import { ApiError } from '../../../services/api';
 import { useAuth } from '../../../state/AuthContext';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { diseaseName } from '../../diagnosis/scanHelpers';
 import { useFarmData } from '../../farms/useFarmData';
 import { fetchEsp32HourlyRisk, type Esp32HourlyRisk } from '../../prediction/iotClient';
 
 type Level = 'safe' | 'warning' | 'danger' | 'none';
-const looks: Record<Level, { label: string; icon: IconName; color: string; background: string }> = {
-  safe: { label: 'Ổn định', icon: 'check-circle', color: '#087a3e', background: '#d6f5df' },
-  warning: { label: 'Cần chú ý', icon: 'alert-triangle', color: '#8a5a00', background: '#ffe98a' },
-  danger: { label: 'Nguy cơ cao', icon: 'alert-octagon', color: '#ffffff', background: '#e5352b' },
-  none: { label: 'Chưa có số đo', icon: 'minus', color: '#5b6b62', background: '#e9eee9' },
+type RiskLook = { label: string; icon: IconName; color: string; background: string; border: string };
+// Same tints as the summary tiles on the forecast page.
+const looks: Record<Level, RiskLook> = {
+  safe: { label: 'Ổn định', icon: 'check-circle', color: '#05532f', background: '#d6f5df', border: '#8fd6a8' },
+  warning: { label: 'Cần chú ý', icon: 'alert-triangle', color: '#7a4a00', background: '#fff0b8', border: '#f0b800' },
+  danger: { label: 'Nguy cơ cao', icon: 'alert-octagon', color: '#9b1c1c', background: '#fde3e1', border: '#e5352b' },
+  none: { label: 'Chưa có số đo', icon: 'minus', color: '#52645a', background: '#eef1ee', border: '#d3ddd6' },
 };
 const DAYS = ['Hôm nay', 'Ngày mai', 'Ngày kia'];
 const RANK = { low: 0, medium: 1, high: 2, critical: 3 } as const;
@@ -32,20 +36,25 @@ function summarize(risk?: Esp32HourlyRisk): { level: Level; disease?: string } {
 
 function DayBoxes({ level }: { level: Level }) {
   const look = looks[level];
+  const compact = useCompactLayout();
   return (
-    <View style={s.dashRisks}>
+    <View style={[s.dashCard, s.dashRisks]}>
       {DAYS.map(day => (
         <View
           key={day}
           accessible
           accessibilityLabel={`${day}: ${look.label}`}
-          style={[s.dashRisk, { backgroundColor: look.background }]}
+          style={[
+            s.dashRisk,
+            compact && s.dashRiskCompact,
+            { backgroundColor: look.background, borderColor: look.border },
+          ]}
         >
-          <Text maxFontSizeMultiplier={1.15} style={[s.dashRiskName, { color: look.color }]}>
+          <Text maxFontSizeMultiplier={keepSize(1.15)} style={[s.dashRiskName, { color: look.color }]}>
             {day}
           </Text>
-          <Icon name={look.icon} size={22} color={look.color} />
-          <Text maxFontSizeMultiplier={1.15} style={[s.dashRiskLevel, { color: look.color }]}>
+          <Icon name={look.icon} size={compact ? 12 : 13} color={look.color} />
+          <Text maxFontSizeMultiplier={keepSize(1.15)} style={[s.dashRiskLevel, { color: look.color }]}>
             {look.label}
           </Text>
         </View>

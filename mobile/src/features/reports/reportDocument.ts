@@ -80,7 +80,7 @@ export function renderReportHtml(report: ReportData) {
         ['Chưa đủ độ tin cậy', diagnoses.uncertain],
         ['Chưa thấy dấu hiệu rõ', diagnoses.no_sign],
       ],
-    )}<h2>Phiên bản model</h2>${list(reportModelLines(report))}
+    )}<h2>Phiên bản AI</h2>${list(reportModelLines(report))}
     <h2>Dự báo nguy cơ</h2><p>${e(FORECAST_NOTE)}</p>
     <h2>Cảnh báo của ruộng</h2><p>${e(alertSummary(report))}</p>${
       items.length
@@ -150,7 +150,7 @@ export function buildReportWorkbook(report: ReportData): Uint8Array {
         ['Chưa đủ độ tin cậy', diagnoses.uncertain],
         ['Chưa thấy dấu hiệu rõ', diagnoses.no_sign],
         ['Phạm vi', DIAGNOSIS_SCOPE_NOTE],
-        ...reportModelLines(report).map(line => ['Phiên bản model', line]),
+        ...reportModelLines(report).map(line => ['Phiên bản AI', line]),
       ],
     },
     {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import {
   reportDate,
   reportMetrics,
@@ -55,7 +56,7 @@ export function EnvironmentChart({
           >
             <View style={s.reportYAxis}>
               {[maximum, (maximum + minimum) / 2, minimum].map((value, index) => (
-                <Text key={index} maxFontSizeMultiplier={1.3} style={s.reportAxisText}>
+                <Text key={index} maxFontSizeMultiplier={keepSize(1.3)} style={s.reportAxisText}>
                   {reportNumber(value)}
                 </Text>
               ))}
@@ -110,7 +111,11 @@ export function EnvironmentChart({
               </View>
               <View style={s.reportXAxis}>
                 {samples.map(point => (
-                  <Text key={point.day} maxFontSizeMultiplier={1.3} style={s.reportAxisText}>
+                  <Text
+                    key={point.day}
+                    maxFontSizeMultiplier={keepSize(1.3)}
+                    style={s.reportAxisText}
+                  >
                     {reportDate(point.day, true)}
                   </Text>
                 ))}
@@ -159,7 +164,7 @@ export function EnvironmentPanel({ days }: { days: ReportDay[] }) {
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}
-                maxFontSizeMultiplier={1.2}
+                maxFontSizeMultiplier={keepSize(1.2)}
                 style={[s.reportSegmentText, active && s.reportSegmentTextSelected]}
               >
                 {metricTabs[item.key]}

@@ -12,6 +12,7 @@ import {
   ProfilePage,
   profileColors,
 } from './components/ProfileUI';
+import { ProfileCover } from './components/ProfileHome';
 
 export function PersonalInfoScreen() {
   const { profile, loading, authenticated, error, reload } = useProfile();
@@ -33,12 +34,14 @@ export function PersonalInfoScreen() {
               <ProfileButton title="Thử tải lại" outline onPress={reload} />
             </>
           )}
-          <View style={s.pfIdentity}>
-            <View style={s.pfAvatarRing}>
-              <ProfileAvatar profile={profile} large />
-            </View>
-            <Text style={s.pfIdentityName}>{profileName(profile)}</Text>
-            <Text style={s.pfIdentityText}>Thành viên AEGIS</Text>
+          <View style={s.pfBanner}>
+            <ProfileCover>
+              <View style={s.pfAvatarRing}>
+                <ProfileAvatar profile={profile} large />
+              </View>
+              <Text style={s.pfName}>{profileName(profile)}</Text>
+              <Text style={s.pfEmail}>Thành viên AEGIS</Text>
+            </ProfileCover>
           </View>
           <ProfileFacts profile={profile} />
           <ProfileButton

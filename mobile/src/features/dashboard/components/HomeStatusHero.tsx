@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import type { Esp32Alert } from '../../prediction/iotClient';
 
 const photo = require('../../../../assets/images/login/ruong-bac-thang.jpg');
@@ -84,12 +86,16 @@ function AlertBadge({ label, icon, color }: { label: string; icon: IconName; col
       animation?.stop();
     };
   }, [pulse]);
+  const compact = useCompactLayout();
   return (
-    <View style={s.dashAlertBadge} accessibilityRole="alert">
+    <View style={[s.dashAlertBadge, compact && s.dashAlertBadgeCompact]} accessibilityRole="alert">
       <Animated.View style={{ transform: [{ scale: pulse }] }}>
-        <Icon name={icon} size={20} color={color} />
+        <Icon name={icon} size={compact ? 11 : 12} color={color} />
       </Animated.View>
-      <Text maxFontSizeMultiplier={1.2} style={[s.dashAlertBadgeText, { color }]}>
+      <Text
+        maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
+        style={[s.dashAlertBadgeText, { color }]}
+      >
         {label}
       </Text>
     </View>
@@ -126,6 +132,7 @@ export function HomeStatusHero({
   onOpenForecast,
   actionLabel,
 }: HomeStatusHeroProps) {
+  const compact = useCompactLayout();
   const alerting = status === 'warning' || status === 'danger';
   const symptom = alerting && disease ? diseases[disease] : undefined;
   const look = { ...looks[status], ...symptom };
@@ -138,7 +145,7 @@ export function HomeStatusHero({
         accessible={false}
       />
       <View style={[s.dashHeroFill, { backgroundColor: look.wash }]} />
-      <View style={s.dashHeroBody}>
+      <View style={[s.dashHeroBody, compact && s.dashHeroBodyCompact]}>
         {sample && (
           <View style={s.dashSample}>
             <Text style={s.dashSampleText}>Dữ liệu minh họa</Text>
@@ -147,24 +154,37 @@ export function HomeStatusHero({
         {onSelectPlot && (
           <Pressable
             testID="home-field-selector"
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={
               hasPlot ? `Đổi ruộng đang theo dõi, ${plotName}` : 'Chọn ruộng đang theo dõi'
             }
             accessibilityHint="Mở danh sách nông trại và ruộng"
             onPress={onSelectPlot}
-            style={({ pressed }) => [s.dashPlot, pressed && s.homePressed]}
+            style={({ pressed }) => [
+              s.dashPlot,
+              compact && s.dashPlotCompact,
+              pressed && s.homePressed,
+            ]}
           >
-            <Icon name="map-pin" size={18} color="#ffffff" />
+            <Icon name="map-pin" size={13} color="#ffffff" />
             <View style={s.homeGrow}>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.dashPlotName}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
+                style={s.dashPlotName}
+              >
                 {plotName}
               </Text>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.dashPlotMeta}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
+                style={s.dashPlotMeta}
+              >
                 {plotMeta}
               </Text>
             </View>
-            <Icon name="chevron-down" size={20} color="#ffffff" />
+            <Icon name="chevron-down" size={14} color="#ffffff" />
           </Pressable>
         )}
         {alerting ? (
@@ -175,37 +195,53 @@ export function HomeStatusHero({
           />
         ) : (
           <View style={s.dashStatusLabel}>
-            <Icon name={look.icon} size={18} color="#ffffff" />
-            <Text maxFontSizeMultiplier={1.2} style={s.dashStatusLabelText}>
+            <Icon name={look.icon} size={12} color="#ffffff" />
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.dashStatusLabelText}>
               TÌNH TRẠNG RUỘNG
             </Text>
           </View>
         )}
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={s.dashStatusTitle}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={compact ? keepSize(1.15) : keepSize(1.3)}
+          style={[s.dashStatusTitle, compact && s.dashStatusTitleCompact]}
+        >
           {title}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} style={s.dashStatusText}>
+        <Text
+          maxFontSizeMultiplier={compact ? keepSize(1.15) : keepSize(1.3)}
+          style={[s.dashStatusText, compact && s.dashStatusTextCompact]}
+        >
           {text}
         </Text>
         <Pressable
           testID="home-open-forecast"
+          hitSlop={8}
           accessibilityRole="button"
           onPress={onOpenForecast}
-          style={({ pressed }) => [s.dashHeroButton, pressed && s.homePressed]}
+          style={({ pressed }) => [
+            s.dashHeroButton,
+            compact && s.dashHeroButtonCompact,
+            pressed && s.homePressed,
+          ]}
         >
-          <Text maxFontSizeMultiplier={1.2} style={[s.dashHeroButtonText, { color: look.accent }]}>
+          <Text
+            maxFontSizeMultiplier={keepSize(1.2)}
+            style={[s.dashHeroButtonText, { color: look.accent }]}
+          >
             {actionLabel ?? (alerting ? 'Xem cách xử lý' : 'Xem dự báo')}
           </Text>
-          <Icon name="arrow-right" size={18} color={look.accent} />
+          <Icon name="arrow-right" size={13} color={look.accent} />
         </Pressable>
+        {/* Bottom right corner, clear of the button on the left. */}
+        {symptom && (
+          <View style={s.dashPhotoNote} pointerEvents="none">
+            <Text maxFontSizeMultiplier={keepSize(1.1)} style={s.dashPhotoNoteText}>
+              Ảnh minh họa triệu chứng
+            </Text>
+          </View>
+        )}
       </View>
-      {symptom && (
-        <View style={s.dashPhotoNote} pointerEvents="none">
-          <Text maxFontSizeMultiplier={1.1} style={s.dashPhotoNoteText}>
-            Ảnh minh họa triệu chứng
-          </Text>
-        </View>
-      )}
     </View>
   );
 }

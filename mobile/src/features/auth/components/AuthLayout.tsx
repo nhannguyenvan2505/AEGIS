@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { authThemes, type AuthVariant } from '../authTheme';
 
 const appLogo = require('../../../../assets/icons/app-logo.png');
@@ -103,13 +104,13 @@ export function AuthLayout({
               />
               <View style={s.authHeaderText}>
                 <Text
-                  maxFontSizeMultiplier={1.2}
+                  maxFontSizeMultiplier={keepSize(1.2)}
                   style={[s.authHeaderName, { color: theme.heading }]}
                 >
                   AEGIS
                 </Text>
                 <Text
-                  maxFontSizeMultiplier={1.1}
+                  maxFontSizeMultiplier={keepSize(1.1)}
                   style={[s.authHeaderSlogan, { color: theme.muted }]}
                 >
                   Chăm lúa chủ động, an tâm mùa vụ.

@@ -212,17 +212,6 @@ export function SeasonTab({
           ))}
         </>
       )}
-      {!inactive && seasons.length > 0 && !open.length && (
-        <Pressable
-          testID="season-add-fab"
-          accessibilityRole="button"
-          onPress={add}
-          style={({ pressed }) => [s.farmFab, s.pdButton, pressed && s.farmFabPressed]}
-        >
-          <Icon name="plus" size={20} color="#ffffff" />
-          <Text style={s.farmFabText}>Thêm mùa vụ</Text>
-        </Pressable>
-      )}
       <SeasonConfirmDialog
         visible={!!target}
         title={`${deleting ? 'Xóa' : 'Kết thúc'} ${target?.name}?`}
