@@ -7,6 +7,8 @@ on:
     paths:
       - 'deploy/**'
       - 'backend/Dockerfile*'
+      - 'web_admin/Dockerfile'
+      - 'web_admin/Caddyfile*'
       - 'backend/requirements*.txt'
       - 'backend/app/**'
       - 'backend/database/**'
@@ -35,3 +37,10 @@ jobs:
       # simulated.
       - name: Start the stack and run the acceptance checks
         run: python deploy/acceptance.py
+
+      - name: Verify the Railway image settings
+        run: |
+          docker build --build-arg AEGIS_IMAGE_STAGE=backend -f backend/Dockerfile -t aegis-railway-backend .
+          docker run --rm aegis-railway-backend python -c "import serve_pilot"
+          docker build --build-arg AEGIS_CADDYFILE=Caddyfile.railway -t aegis-railway-web web_admin
+          docker run --rm -e BACKEND_UPSTREAM=backend:5000 aegis-railway-web caddy validate --config /etc/caddy/Caddyfile

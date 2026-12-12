@@ -9,6 +9,7 @@ COPY . .
 RUN npm run build
 
 FROM caddy:2.10-alpine
-COPY Caddyfile /etc/caddy/Caddyfile
+ARG AEGIS_CADDYFILE=Caddyfile
+COPY ${AEGIS_CADDYFILE} /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv
 EXPOSE 8080

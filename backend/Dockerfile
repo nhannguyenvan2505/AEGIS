@@ -4,6 +4,8 @@
 #   --target tools    migrations and backups: the same code next to the MySQL and MongoDB tools
 # No image contains secrets or uploads. Image-detection weights are not included; the
 # small synthetic forecast models are part of the forecast image.
+# Railway selects the backend image. Standalone builds default to tools.
+ARG AEGIS_IMAGE_STAGE=tools
 FROM python:3.11-slim-bookworm AS backend
 
 WORKDIR /app/backend
@@ -74,3 +76,5 @@ ENV PYTHONUNBUFFERED=1 \
 USER 10001
 ENTRYPOINT []
 CMD ["python3.11", "database/migrate.py", "--status"]
+
+FROM ${AEGIS_IMAGE_STAGE} AS standalone
