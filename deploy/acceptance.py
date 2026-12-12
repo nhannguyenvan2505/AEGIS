@@ -2,9 +2,9 @@
 
     python deploy/acceptance.py
 
-Starts the stack as the separate compose project "aegis-acceptance" on ports 80, 443 and
-127.0.0.1:8883, checks it from outside, destroys its volumes, restores the backup onto
-empty ones, checks again, then removes that project and the files it wrote. The AI service
+Starts the stack as the separate compose project "aegis-acceptance" with HTTP and HTTPS
+published on Docker-assigned loopback ports, checks it from outside, destroys its volumes,
+restores the backup onto empty ones, checks again, then removes the project and the files it wrote. The AI service
 (own workflow, needs model weights) is replaced by acceptance_ai_stub.py. It refuses to
 run where deploy/.env or deploy/secrets exists, so it cannot touch a configured
 deployment. Devices are simulated with mosquitto_pub: this says nothing about a real
@@ -62,6 +62,11 @@ def compose(*arguments, **options):
                 '-f', str(HERE / 'acceptance.compose.yaml'), *arguments], **options)
 
 
+def caddy_port(container_port):
+    address = compose('port', 'caddy', str(container_port)).stdout.strip()
+    return int(address.rsplit(':', 1)[-1])
+
+
 def wait_for(name, probe, seconds=180):
     deadline, last = time.monotonic() + seconds, None
     while True:
@@ -78,8 +83,9 @@ def wait_for(name, probe, seconds=180):
 
 
 class Api:
-    def __init__(self, context):
+    def __init__(self, context, port):
         self.context = context
+        self.base_url = f'https://localhost:{port}'
 
     def call(self, method, path, body=None, token=None, headers=None):
         headers = dict(headers or {})
@@ -88,7 +94,7 @@ class Api:
             data, headers['Content-Type'] = json.dumps(body).encode(), 'application/json'
         if token:
             headers['Authorization'] = 'Bearer ' + token
-        request = urllib.request.Request('https://localhost' + path, data=data, headers=headers, method=method)
+        request = urllib.request.Request(self.base_url + path, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, context=self.context, timeout=30) as response:
                 return response.status, json.load(response), response.headers
@@ -99,7 +105,7 @@ class Api:
         boundary = uuid.uuid4().hex
         data = (f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="leaf.png"\r\n'
                 'Content-Type: image/png\r\n\r\n').encode() + image + f'\r\n--{boundary}--\r\n'.encode()
-        request = urllib.request.Request('https://localhost' + path, data=data, method='POST', headers={
+        request = urllib.request.Request(self.base_url + path, data=data, method='POST', headers={
             'Content-Type': f'multipart/form-data; boundary={boundary}', 'Idempotency-Key': key,
             'Authorization': 'Bearer ' + token})
         try:
@@ -109,7 +115,7 @@ class Api:
             return error.code, json.load(error)
 
     def download(self, path, token):
-        request = urllib.request.Request('https://localhost' + path, headers={'Authorization': 'Bearer ' + token})
+        request = urllib.request.Request(self.base_url + path, headers={'Authorization': 'Bearer ' + token})
         try:
             with urllib.request.urlopen(request, context=self.context, timeout=30) as response:
                 return response.status, response.read()
@@ -124,7 +130,7 @@ class Api:
 
 
 def write_settings():
-    values = dict(AEGIS_DOMAIN='localhost', AEGIS_MQTT_HOSTNAME=BROKER, AEGIS_MQTT_BIND='127.0.0.1',
+    values = dict(AEGIS_DOMAIN='localhost', AEGIS_MQTT_HOSTNAME=BROKER,
                   AEGIS_MYSQL_ROOT_PASSWORD=secrets.token_hex(24),
                   AEGIS_MYSQL_MIGRATION_PASSWORD=secrets.token_hex(24),
                   AEGIS_MYSQL_RUNTIME_PASSWORD=secrets.token_hex(24),
@@ -161,7 +167,8 @@ def https_api():
         found = compose('exec', '-T', 'caddy', 'cat', '/data/caddy/pki/authorities/local/root.crt', must=False)
         return found.stdout if found.returncode == 0 and 'BEGIN CERTIFICATE' in found.stdout else None
 
-    api = Api(ssl.create_default_context(cadata=wait_for('Caddy created its certificate authority', caddy_root)))
+    context = ssl.create_default_context(cadata=wait_for('Caddy created its certificate authority', caddy_root))
+    api = Api(context, caddy_port(443))
     wait_for('HTTPS reaches the backend with a verified certificate',
              lambda: api.call('GET', '/health')[0] == 200, 300)
     return api
@@ -181,7 +188,7 @@ def checks():
           page[0] == 200 and b'<div id="root">' in page[1], page[0])
     check('an app route without a file gets the app shell', route == page, route[0])
     check('the admin API answers on the same address', api.call('GET', '/api/admin/ping')[0] == 200)
-    plain = http.client.HTTPConnection('localhost', 80, timeout=10)
+    plain = http.client.HTTPConnection('localhost', caddy_port(80), timeout=10)
     plain.request('GET', '/health')
     answer = plain.getresponse()
     check('plain HTTP redirects to HTTPS', answer.status in (301, 308)
