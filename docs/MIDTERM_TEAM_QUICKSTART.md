@@ -27,7 +27,7 @@ powershell -ExecutionPolicy Bypass -File tools/setup_midterm.ps1 -IncludeImageAI
 & .ackend\.venv\Scripts\python.exe tools/provision_midterm_model.py --artifact gatekeeper
 ```
 
-**Detector ghép 5 model (khuyến nghị, chính xác hơn V4 nhưng chậm khoảng 5 lần):**
+**Detector ghép 5 model (khuyến nghị, chính xác hơn V4 nhưng chậm khoảng 8 lần ở bước detector):**
 
 ```powershell
 & .\backend\.venv\Scripts\python.exe tools/provision_midterm_model.py --artifact ensemble
