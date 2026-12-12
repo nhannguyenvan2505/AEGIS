@@ -132,6 +132,15 @@ S2 mặc định chạy **5 model YOLO ghép bằng weighted box fusion**: V4 (R
 | Precision / Recall tại ngưỡng đáng tin 0,15 | — | 71,3% / 69,3% |
 | Precision / Recall tại ngưỡng nghi ngờ 0,08 | — | 56,9% / 82,4% |
 
+**NFR02 ghi theo hai chỉ số (leader AI chốt 12/12/2026), mỗi chỉ số một ý nghĩa:**
+
+| Chỉ số (test 520 ảnh) | V4 | Ghép 5 model | Đo cái gì |
+|---|---:|---:|---|
+| mAP50 theo vùng bệnh (công cụ chuẩn) | 72,7% | 76,1% | khoanh đúng vị trí và đúng loại từng vết; chưa đạt 85% |
+| Tỉ lệ ảnh được gọi đúng bệnh chính | 91,9% (478/520) | 92,9% (483/520) | bệnh có điểm cao nhất của ảnh trùng bệnh có nhiều vùng nhãn nhất; vượt 85% |
+
+Chỉ số theo ảnh không phải mAP và không đo vị trí khoanh. Báo sai bệnh 25 ảnh (chủ yếu nhầm đạo ôn với đốm nâu), chỉ "nghi ngờ" 12 ảnh. Theo bệnh: đạo ôn 117/131, đốm nâu 203/217, khô vằn 163/172. Đổi cách xác định bệnh chính (diện tích lớn nhất) hoặc dùng nhãn đã bù vùng thiếu thì vẫn 91,0–92,5%. Cả hai chỉ số cùng giới hạn: ảnh test cùng nguồn với ảnh train, mọi ảnh test đều có vùng bệnh nên chưa đo ảnh lúa khỏe, chưa đo ảnh thực địa.
+
 Ngưỡng do leader AI chốt 12/12/2026: `disease_conf_min` 0,15, `uncertain_conf_min` 0,08. Điểm ghép có thang khác điểm của một model (bằng trung bình điểm nhân tỷ lệ model đồng ý), nên không so trực tiếp với ngưỡng 0,25/0,10 của V4; `/predict` cũ dùng ngưỡng 0,15 khi chạy bản ghép. Mục tiêu NFR02 (trên 85%) vẫn chưa đạt; chưa đo trên ảnh thực địa. Thời gian CPU khoảng 5 lần V4 (≈0,8 s/ảnh trên laptop).
 
 Cài: `python tools/provision_midterm_model.py --artifact ensemble`. `AEGIS_DETECTOR=auto` (mặc định) dùng bản ghép nếu đủ file, ngược lại V4; `single` buộc dùng V4; `ensemble` buộc dùng bản ghép (thiếu file thì báo lỗi). Nhãn test đã sửa (227 vùng thiếu) chỉ để tham khảo: V4 73,4%, ghép 78,1%.
