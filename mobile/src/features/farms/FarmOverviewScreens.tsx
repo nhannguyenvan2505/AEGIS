@@ -7,7 +7,6 @@ import { searchText } from './client';
 import { useFarmWorkspace } from './FarmWorkspace';
 import { useFarmIds } from './useFarmData';
 import { useFarmPlots } from './useFarmPlots';
-import { AddButton } from './components/AddButton';
 import { AddSheet } from './components/AddSheet';
 import { FarmExtras } from './components/FarmExtras';
 import { FarmFloatingAction } from './components/FarmFloatingAction';
@@ -29,11 +28,25 @@ export function FarmListScreen() {
   const plots = useFarmPlots(openFarm?.id);
   const hasFarms = workspace.loaded && workspace.farms.length > 0;
   const showExtras = hasFarms && !openFarm && !query;
+  // The opened farm moves to the top; the others keep their order.
+  const ordered = [...farms].sort(
+    (a, b) => Number(b.id === openFarm?.id) - Number(a.id === openFarm?.id),
+  );
   return (
     <>
       <FarmPage
         title="Nông trại của tôi"
         root
+        scrollTopKey={openId ?? undefined}
+        floatingAction={
+          hasFarms ? (
+            <FarmFloatingAction
+              label="Thêm mới"
+              onPress={() => setAdding(true)}
+              testID="farm-add-fab"
+            />
+          ) : undefined
+        }
         refreshing={workspace.loading}
         onRefresh={() => {
           void workspace.load();
@@ -86,7 +99,7 @@ export function FarmListScreen() {
         {workspace.loaded && workspace.farms.length > 0 && !farms.length && (
           <FarmEmpty icon="search" title="Không tìm thấy nông trại" description="Thử từ khóa khác." />
         )}
-        {farms.map(farm =>
+        {ordered.map(farm =>
           farm.id === openFarm?.id ? (
             <View key={farm.id}>
               <FarmBlock
@@ -108,8 +121,7 @@ export function FarmListScreen() {
             />
           ),
         )}
-        {showExtras && <FarmExtras farms={workspace.farms} onAdd={() => setAdding(true)} />}
-        {hasFarms && !showExtras && <AddButton onPress={() => setAdding(true)} />}
+        {showExtras && <FarmExtras farms={workspace.farms} />}
       </FarmPage>
       <AddSheet
         visible={adding}

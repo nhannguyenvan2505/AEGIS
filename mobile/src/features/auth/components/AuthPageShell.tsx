@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 
 type AuthPageShellProps = {
   eyebrow: string;
@@ -48,10 +49,14 @@ export function AuthPageShell({
             <Icon name="arrow-left" size={24} color="#132b23" />
           </Pressable>
           <View style={s.shellHeading}>
-            <Text maxFontSizeMultiplier={1.2} style={s.shellEyebrow}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.shellEyebrow}>
               {eyebrow}
             </Text>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={s.shellTitle}>
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={keepSize(1.2)}
+              style={s.shellTitle}
+            >
               {title}
             </Text>
           </View>
@@ -78,7 +83,7 @@ export function AuthPageShell({
             ]}
           >
             <Icon name={actionIcon} size={20} color="#ffffff" />
-            <Text maxFontSizeMultiplier={1.2} style={s.shellButtonText}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.shellButtonText}>
               {actionTitle}
             </Text>
           </Pressable>
@@ -92,7 +97,7 @@ export function ShellNote({ text }: { text: string }) {
   return (
     <View style={s.shellNote}>
       <Icon name="info" size={20} color="#09567a" />
-      <Text maxFontSizeMultiplier={1.3} style={s.shellNoteText}>
+      <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.shellNoteText}>
         {text}
       </Text>
     </View>

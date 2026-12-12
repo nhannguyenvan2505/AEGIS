@@ -4,7 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../../constants/theme';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { forecastNumber } from '../../prediction/forecastFields';
+import { SimulatedTag } from './SimulatedTag';
 
 export const homeColors = {
   ink: colors.textPrimary,
@@ -85,11 +87,11 @@ export function HomeMetric({
     <View
       style={[s.homeMetric, single && s.homeMetricFull]}
       accessible
-      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}`}`}
+      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}${simulated ? ', số mô phỏng' : ''}`}`}
     >
       <View style={s.homeMetricHeading}>
         <Icon name={icon} size={15} color={accent} />
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={s.homeMetricLabel}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={keepSize(1.15)} style={s.homeMetricLabel}>
           {label}
         </Text>
       </View>
@@ -116,6 +118,7 @@ export function HomeMetric({
           ]}
         />
       </View>
+      {simulated && value !== null && <SimulatedTag />}
     </View>
   );
 }

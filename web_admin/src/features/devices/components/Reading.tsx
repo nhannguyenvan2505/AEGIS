@@ -1,4 +1,5 @@
-import { formatValue, latestValue, MEASURE_META, sensorType } from '../sensorMeta';
+import { isSimulatedMeasure, SimulatedTag } from '../../../shared/status/Badges';
+import { formatValue,latestValue, MEASURE_META, sensorType } from '../sensorMeta';
 import type { Device } from '../types';
 
 /** Số đo mới nhất theo đúng loại cảm biến, kèm thanh vị trí trên thang cố định của thông số đó. */
@@ -15,6 +16,7 @@ export function Reading({ device }: { device: Device }) {
           <div key={m} className="reading-row" title={`${label}: ${formatValue(value, m)} (thang ${min}–${max})`}>
             <strong>{formatValue(value, m)}</strong>
             <span className="meter" aria-hidden="true"><span style={{ width: `${percent}%`, background: color }} /></span>
+            {isSimulatedMeasure(m) && <SimulatedTag />}
           </div>
         );
       })}

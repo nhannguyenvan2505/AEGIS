@@ -17,7 +17,7 @@ from PIL.Image import open as pillow_open
 from werkzeug.exceptions import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from diagnosis import DiagnosisPipeline, build_gatekeeper, check_pin, file_sha256, pinned_sha256  # noqa: E402
+from diagnosis import DiagnosisPipeline, build_gatekeeper, check_pin, file_sha256, pinned_sha256, read_manifest  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +57,21 @@ class Detector:
         return [{"class_id": int(class_id), "confidence": float(confidence), "xyxy": coordinates} for coordinates, confidence, class_id in zip(result.boxes.xyxy.cpu().tolist(), result.boxes.conf.cpu().tolist(), result.boxes.cls.cpu().tolist())]
 
 
+def build_detector():
+    """AEGIS_DETECTOR=ensemble|single, default auto: the five-model ensemble when all its files are installed, else V4."""
+    mode = os.environ.get("AEGIS_DETECTOR", "auto")
+    if mode not in ("auto", "ensemble", "single"):
+        raise ValueError("AEGIS_DETECTOR must be auto, ensemble or single")
+    if mode != "single":
+        from ensemble_detector import EnsembleDetector, member_path
+        files = [member_path(member) for member in read_manifest("ensemble.json")["members"]]
+        if mode == "ensemble" or all(path.is_file() for path in files):
+            return EnsembleDetector()
+        logging.getLogger(__name__).warning("Ensemble files are missing; using the single V4 detector. "
+                                            "Run tools/provision_midterm_model.py --artifact ensemble")
+    return Detector()
+
+
 def decode_image(payload):
     if not payload:
         raise ValueError("Ảnh tải lên rỗng.")
@@ -86,7 +101,8 @@ def create_app(detector=None, max_inflight=None, gatekeeper=None):
     capacity = int(os.environ.get('AEGIS_AI_MAX_INFLIGHT','2')) if max_inflight is None else max_inflight
     if type(capacity) is not int or capacity < 1:
         raise ValueError('AI max_inflight must be a positive integer')
-    service = detector if detector is not None else Detector()
+    service = detector if detector is not None else build_detector()
+    reliable_min = getattr(service, "thresholds", {}).get("disease_conf_min", 0.25)
     admission = threading.BoundedSemaphore(capacity)
     app.config['AI_MAX_INFLIGHT'] = capacity
 
@@ -141,7 +157,7 @@ def create_app(detector=None, max_inflight=None, gatekeeper=None):
     def health():
         # Readiness of the default path (/v2/diagnose): 503 while it can only answer gatekeeper_unavailable.
         ready = gate_ready()
-        return jsonify({"status": "ready" if ready else "degraded", "gatekeeper": pipeline.describe()["gatekeeper"], "model_pinned": getattr(service, "pinned", False), "model": "yolo11n", "model_version": getattr(service, "model_version", "aegis-yolo11n-v4-50epochs"), "model_sha256": service.model_sha256, "checkpoint": getattr(service, "checkpoint_label", "baseline_v4_50epochs/best.pt"), "device": service.device, "imgsz": 640, "confidence_threshold": 0.25, "nms_iou": 0.7, "max_det": 300, "classes": [{"id": class_id, "name": name} for class_id, name in CLASS_NAMES.items()]}), 200 if ready else 503
+        return jsonify({"status": "ready" if ready else "degraded", "gatekeeper": pipeline.describe()["gatekeeper"], "model_pinned": getattr(service, "pinned", False), "model": getattr(service, "model_name", "yolo11n"), "model_version": getattr(service, "model_version", "aegis-yolo11n-v4-50epochs"), "model_sha256": service.model_sha256, "checkpoint": getattr(service, "checkpoint_label", "baseline_v4_50epochs/best.pt"), "device": service.device, "imgsz": getattr(service, "imgsz", 640), "confidence_threshold": reliable_min, "nms_iou": 0.7, "max_det": 300, "classes": [{"id": class_id, "name": name} for class_id, name in CLASS_NAMES.items()]}), 200 if ready else 503
 
     @app.post("/predict")
     @admit_prediction
@@ -166,7 +182,7 @@ def create_app(detector=None, max_inflight=None, gatekeeper=None):
                 coordinates = np.asarray(prediction["xyxy"], dtype=float)
                 if class_id not in CLASS_NAMES or coordinates.shape != (4,) or not np.isfinite(coordinates).all() or not np.isfinite(confidence):
                     raise ValueError("Invalid model output")
-                if confidence < 0.25:
+                if confidence < reliable_min:
                     continue
                 left, top, right, bottom = coordinates
                 left, right = np.clip([left, right], 0, width)
@@ -179,7 +195,7 @@ def create_app(detector=None, max_inflight=None, gatekeeper=None):
             return error_response("inference_failed", "Không thể xử lý ảnh lúc này; vui lòng thử lại.", 503)
         status = "detection_found" if detections else "no_detection"
         message = "Phát hiện vùng nghi bệnh; cần xác minh thực địa." if detections else "Không phát hiện vùng bệnh ở ngưỡng hiện tại; kết quả không xác nhận lá khỏe."
-        return jsonify({"request_id": g.request_id, "model_sha256": service.model_sha256, "model_version": getattr(service, "model_version", "aegis-yolo11n-v4-50epochs"), "status": status, "message": message, "image": {"width": width, "height": height, "orientation": "exif_corrected"}, "settings": {"imgsz": 640, "confidence_threshold": 0.25, "nms_iou": 0.7}, "detections": detections, "processing_ms": round((time.perf_counter() - started) * 1000, 2), "decision_support_only": True})
+        return jsonify({"request_id": g.request_id, "model_sha256": service.model_sha256, "model_version": getattr(service, "model_version", "aegis-yolo11n-v4-50epochs"), "status": status, "message": message, "image": {"width": width, "height": height, "orientation": "exif_corrected"}, "settings": {"imgsz": getattr(service, "imgsz", 640), "confidence_threshold": reliable_min, "nms_iou": 0.7}, "detections": detections, "processing_ms": round((time.perf_counter() - started) * 1000, 2), "decision_support_only": True})
 
     pipeline = DiagnosisPipeline(service, gatekeeper if gatekeeper is not None else build_gatekeeper())
 

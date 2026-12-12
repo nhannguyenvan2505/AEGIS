@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { AccessibilityInfo, Animated, Easing, Image, Text, View } from 'react-native';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 
 const sprout = require('../../../../assets/icons/navigation/sprout.png');
 const scrim = require('../../../../assets/images/login/scrim.png');
@@ -106,15 +107,15 @@ export function LoginHero({
             resizeMode="contain"
             accessible={false}
           />
-          <Text maxFontSizeMultiplier={1.2} style={s.loginHeroBadgeText}>
+          <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginHeroBadgeText}>
             AEGIS / ĐỒNG RUỘNG
           </Text>
         </View>
         <View>
-          <Text maxFontSizeMultiplier={1.3} style={s.loginHeroTitle}>
+          <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.loginHeroTitle}>
             {title}
           </Text>
-          <Text maxFontSizeMultiplier={1.3} style={s.loginHeroText}>
+          <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.loginHeroText}>
             {text}
           </Text>
           <View

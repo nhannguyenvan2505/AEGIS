@@ -17,6 +17,7 @@ import { BottomNavigation } from '../../../components/BottomNavigation';
 import { colors } from '../../../constants/theme';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import { forecastNumber, type FieldStatus } from '../forecastFields';
 import type { IotReadings } from '../iotPreview';
 import { riskColors, riskLevel } from '../riskLevel';
@@ -49,7 +50,7 @@ export function ForecastDetailPage({
 }) {
   return (
     <SafeAreaView style={s.forecastDetailPage}>
-      <PageBackdrop lush />
+      <PageBackdrop />
       <AppHeader
         title={title}
         eyebrow={eyebrow}
@@ -184,13 +185,7 @@ export function DetailMeta({ label, value }: { label: string; value: string }) {
 }
 
 // Same tiles as the home screen, so a reading looks identical on both.
-export function DetailReadings({
-  readings,
-  plotId,
-}: {
-  readings: IotReadings;
-  plotId?: string;
-}) {
+export function DetailReadings({ readings, plotId }: { readings: IotReadings; plotId?: string }) {
   const { fontScale, width } = useWindowDimensions();
   const single = fontScale > 1.8 || width < 300;
   const simulated = useMemo(
@@ -224,6 +219,7 @@ export function DetailReadings({
       <HomeMetric
         label="pH đất"
         value={soilPh}
+        simulated
         unit="pH"
         icon="activity"
         single={single}
@@ -234,6 +230,7 @@ export function DetailReadings({
       <HomeMetric
         label="Lượng mưa"
         value={rainfall}
+        simulated
         unit="mm"
         icon="cloud-rain"
         single={single}
@@ -340,13 +337,19 @@ export function DetailHero({
           accessibilityLabel={`${status.label}${hasScore ? `, điểm mô hình ${forecastNumber(score, 2)}` : ''}`}
         >
           {hasScore ? (
-            <Text maxFontSizeMultiplier={1} style={[s.forecastHeroScore, { color: risk.text }]}>
+            <Text
+              maxFontSizeMultiplier={keepSize(1)}
+              style={[s.forecastHeroScore, { color: risk.text }]}
+            >
               {forecastNumber(score, 2)}
             </Text>
           ) : (
             <Icon name={levelIcons[level]} size={20} color={risk.text} />
           )}
-          <Text maxFontSizeMultiplier={1} style={[s.forecastHeroLevel, { color: risk.text }]}>
+          <Text
+            maxFontSizeMultiplier={keepSize(1)}
+            style={[s.forecastHeroLevel, { color: risk.text }]}
+          >
             {hasScore ? 'điểm' : levelWords[level]}
           </Text>
         </View>
@@ -411,7 +414,7 @@ export function DetailChecklist({ steps }: { steps: DetailStep[] }) {
       {steps.map((step, index) => (
         <View key={step.title} style={[s.forecastStep, index > 0 && s.forecastStepDivided]}>
           <View style={s.forecastStepNumber}>
-            <Text maxFontSizeMultiplier={1.2} style={s.forecastStepNumberText}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.forecastStepNumberText}>
               {index + 1}
             </Text>
           </View>

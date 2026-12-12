@@ -1,6 +1,6 @@
 # AEGIS AI pipeline v2 — Gatekeeper → Lesion Detector
 
-Trạng thái (24/11/2026): **gatekeeper `gate_v1b` đã huấn luyện và chạy được qua `run_ai_service.ps1`; chưa kiểm chứng trên ảnh thực địa (xem §5)**.
+Trạng thái (11/12/2026): **gatekeeper đang dùng là `gate_v4s`, chạy được qua `run_ai_service.ps1`; chưa kiểm chứng trên ảnh thực địa (xem §5)**.
 Số liệu trong §5 chỉ đo trên ảnh lá cận cảnh; không tuyên bố hiệu năng ngoài ruộng cho tới khi có ảnh thực địa.
 
 ## 1. Kiến trúc
@@ -14,7 +14,7 @@ Số liệu trong §5 chỉ đo trên ảnh lá cận cảnh; không tuyên bố
 |---|---|---|
 | S0 | Laplacian variance, luminance mean/std (numpy, không cần train) | xác định, rẻ, giải thích được |
 | S1 | YOLO11n-cls 224px, 2 lớp `rice`/`non_rice` (`train_gatekeeper.py`) | ~3 MB, CPU/edge ok; tách khỏi detector để thay độc lập |
-| S2 | YOLO11 detect hiện có (3 lớp bệnh); nâng cấp YOLO11-seg khi có polygon | giữ checkpoint V4; seg tùy chọn vì chi phí gán nhãn |
+| S2 | YOLO11 detect, ghép 5 model bằng WBF (3 lớp bệnh); nâng cấp YOLO11-seg khi có polygon | V4 vẫn là thành viên và là phương án dự phòng (`AEGIS_DETECTOR=single`); seg tùy chọn vì chi phí gán nhãn |
 
 **OOD**: chấp nhận khi `P(rice) ≥ 0.80` **và** entropy chuẩn hóa ≤ 0.60. Từ chối
 `rejected_non_rice` khi `P(non_rice) ≥ 0.70` và phân phối "chắc"; mọi trường hợp lưng chừng →
@@ -99,13 +99,58 @@ Huấn luyện YOLO11n-cls, 224 px, dừng sớm ở epoch 26/40. Tập test `ga
 - `run_ai_service.ps1` đặt `AEGIS_GATE_WEIGHTS` cho bản chạy thử/demo; không coi là sẵn sàng sản xuất khi chưa có ảnh thực địa. Khi viết báo cáo: "kiểm thử trên ảnh lá lúa cận cảnh có nền ngoài ruộng; chưa kiểm thử trên ảnh chụp xa hoặc ảnh tự chụp".
 - Cần làm lại khi có ảnh thực địa: đo recall, chốt `rice_accept_min`/entropy, xem lại nhãn đáng ngờ.
 
+### Gatekeeper `gate_v4s` thay `gate_v1b` (11/12/2026)
+YOLO11s-cls, 224 px, 15 epoch, lấy `last.pt`. Dữ liệu train `gate_v4`: `gate_v1`, thêm vùng cắt RiceSEG và ảnh không phải lúa chưa dùng, thêm 353 ảnh web (167 lúa, 186 không phải lúa, mỗi ảnh lặp 8 lần). Ngưỡng giữ nguyên: nhận khi P(rice) ≥ 0,80 và entropy ≤ 0,60.
+
+| Phép đo | `gate_v1b` | `gate_v4s` |
+|---|---:|---:|
+| test `gate_v1`: ảnh lúa bị từ chối (1.160) | 2 | 1 |
+| test `gate_v1`: ảnh không phải lúa bị nhận (804) | 0 | 0 |
+| ảnh web đợt 1: lúa được nhận (50) | 5 | 41 |
+| ảnh web đợt 1: không phải lúa bị nhận (50) | 2 | 2 |
+| ảnh web đợt 2: lúa được nhận (43) | 8 | 33 |
+| ảnh web đợt 2: không phải lúa bị nhận (59) | 5 | 8 |
+| CPU, trung vị một ảnh | 12 ms | 17 ms |
+
+**Đây là ngoại lệ so với tiêu chí đã chốt trước khi train**, do leader AI quyết ngày 11/12/2026 sau khi xem kết quả. `gate_v4s` trượt hai điều kiện: nhận thêm 2 ảnh cỏ mà `gate_v1b` từ chối (đợt 1), và nhận nhầm nhiều hơn 3 ảnh ở đợt 2. Chọn thay vì mức nhận đúng ảnh lúa tăng nhiều.
+
+Hạn chế đã biết:
+- Sả và cỏ lá dài có thể được nhận là lúa; khi đó app có thể trả lời "lúa khỏe".
+- Đợt 1 đã dùng để so sánh nhiều model nên không còn là tập kiểm tra độc lập; cả hai đợt đều nhỏ và lấy từ web.
+- Một phần ảnh lúa trên web vẫn bị từ chối. Chưa đo trên ảnh tự chụp ngoài ruộng.
+
 ### Kết quả detector (S2) trên test v4 — 24/11/2026
 `baseline_v4_50epochs/weights/best.pt`, 520 ảnh / 1.601 vùng, conf 0,001: mAP@0,5 = 0,727; mAP@0,5:0,95 = 0,337; P = 0,690; R = 0,670. Theo lớp (P / R / F1 / AP50): rice_blast 0,687 / 0,615 / 0,649 / 0,681; brown_spot 0,733 / 0,704 / 0,718 / 0,775; sheath_blight 0,650 / 0,692 / 0,670 / 0,725. Ảnh test cùng nguồn RiceLeafDiseaseBD, chưa phải ảnh ngoài ruộng. Lúa khỏe/Tungro/Leaf smut vẫn bị trả một trong ba bệnh vì detector chỉ có 3 lớp.
+
+### Detector ghép 5 model (12/12/2026)
+S2 mặc định chạy **5 model YOLO ghép bằng weighted box fusion**: V4 (Release `midterm-models-2026-11-09`) cùng 4 model của Release `detector-ensemble5-2026-12-12` (e150, 11s, 1024, aug1024). Danh sách, SHA-256 từng file, ngưỡng ghép nằm ở `ai_service/api/ensemble.json`; mã nạp ở `ai_service/api/ensemble_detector.py`. SHA-256 trả về của detector là mã băm gộp (mỗi dòng `tên:sha256`), thiếu hoặc sai một file thì dịch vụ không khởi động (trừ khi đặt `AEGIS_ALLOW_UNPINNED_MODELS=1`).
+
+| Phép đo (test 520 ảnh) | V4 một mình | Ghép 5 model |
+|---|---:|---:|
+| mAP50, công cụ val chuẩn | 72,7% | 76,1% |
+| mAP50, đường chạy của dịch vụ (từng ảnh, không multi-label) | 69,8% | 73,1% |
+| Precision / Recall tại ngưỡng đáng tin 0,15 | — | 71,3% / 69,3% |
+| Precision / Recall tại ngưỡng nghi ngờ 0,08 | — | 56,9% / 82,4% |
+
+**NFR02 ghi theo hai chỉ số (leader AI chốt 12/12/2026), mỗi chỉ số một ý nghĩa:**
+
+| Chỉ số (test 520 ảnh) | V4 | Ghép 5 model | Đo cái gì |
+|---|---:|---:|---|
+| mAP50 theo vùng bệnh (công cụ chuẩn) | 72,7% | 76,1% | khoanh đúng vị trí và đúng loại từng vết; chưa đạt 85% |
+| Tỉ lệ ảnh được gọi đúng bệnh chính | 91,9% (478/520) | 92,9% (483/520) | bệnh có điểm cao nhất của ảnh trùng bệnh có nhiều vùng nhãn nhất; vượt 85% |
+
+Chỉ số theo ảnh không phải mAP và không đo vị trí khoanh. Báo sai bệnh 25 ảnh (chủ yếu nhầm đạo ôn với đốm nâu), chỉ "nghi ngờ" 12 ảnh. Theo bệnh: đạo ôn 117/131, đốm nâu 203/217, khô vằn 163/172. Đổi cách xác định bệnh chính (diện tích lớn nhất) hoặc dùng nhãn đã bù vùng thiếu thì vẫn 91,0–92,5%. Cả hai chỉ số cùng giới hạn: ảnh test cùng nguồn với ảnh train, mọi ảnh test đều có vùng bệnh nên chưa đo ảnh lúa khỏe, chưa đo ảnh thực địa.
+
+Ngưỡng do leader AI chốt 12/12/2026: `disease_conf_min` 0,15, `uncertain_conf_min` 0,08. Điểm ghép có thang khác điểm của một model (bằng trung bình điểm nhân tỷ lệ model đồng ý), nên không so trực tiếp với ngưỡng 0,25/0,10 của V4; `/predict` cũ dùng ngưỡng 0,15 khi chạy bản ghép. Mục tiêu NFR02 (trên 85%) vẫn chưa đạt; chưa đo trên ảnh thực địa. Đo 12/12 trên CPU laptop: detector 778 ms/ảnh (V4 94 ms), khoảng 8 lần; một request `/v2/diagnose` trong container khoảng 0,9–1,0 s.
+
+**Thêm ảnh lật ngang (12/12, `fusion.flip_horizontal`):** mỗi model chạy thêm trên ảnh lật, khung được đổi về tọa độ ảnh gốc rồi ghép chung (10 nguồn). Test 520 ảnh, nhãn gốc: mAP50 công cụ đánh giá 76,1% → 77,1% (đạo ôn 72,0; đốm nâu 81,8; khô vằn 77,6); chạy từng ảnh qua mã dịch vụ 73,1% → 73,8%; ở ngưỡng 0,15 độ chính xác/độ phủ 71,3/69,3 → 70,9/71,2; tỉ lệ ảnh gọi đúng bệnh chính không đổi (92,9%). CPU laptop: detector 435 → 863 ms (trung vị, đo cùng một lượt). Các số "Ghép 5 model" ở trên đo khi chưa lật.
+
+Cài: `python tools/provision_midterm_model.py --artifact ensemble`. `AEGIS_DETECTOR=auto` (mặc định) dùng bản ghép nếu đủ file, ngược lại V4; `single` buộc dùng V4; `ensemble` buộc dùng bản ghép (thiếu file thì báo lỗi). Nhãn test đã sửa (227 vùng thiếu) chỉ để tham khảo: V4 73,4%, ghép 78,1%.
 
 ### Chạy chức năng nhận diện lúa / không phải lúa
 ```powershell
 cd D:\AEGIS\ai_service
-.\run_ai_service.ps1            # bật gatekeeper gate_v1b (trọng số: ai_service\experiments\gatekeeper\gate_v1b\best.pt, git-ignore)
+.\run_ai_service.ps1            # bật gatekeeper gate_v4s (trọng số: ai_service\experiments\gatekeeper\gate_v4s\best.pt, git-ignore)
 ```
 Backend gọi `POST /v2/diagnose` (mặc định `AEGIS_AI_API_VERSION=v2`; đặt `v1` để quay về `/predict`). `rejected_non_rice`, `rejected_poor_quality`, `rejected_uncertain_scope` trả HTTP 200 với `rejected: true`, không lưu ảnh hay analysis; mobile hiển thị thông báo tương ứng. `healthy`/`uncertain_lesion` lưu `status=no_detection`; kết luận được lưu riêng ở cột `diagnosis_status` (MySQL migration 008) và trả lại ở GET, lịch sử và replay, xem [API.md](../backend/docs/API.md).
 

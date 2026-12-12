@@ -1,32 +1,33 @@
 [
   {
-    "manifest": "ai_service/api/checkpoint.json",
+    "manifest": "ai_service/api/ensemble.json",
     "model_type": "yolo_detection",
-    "version_name": "aegis-yolo11n-v4-50epochs",
-    "algorithm": "YOLO11n detection",
+    "version_name": "aegis-detector-ensemble5-flip-2026-12-12",
+    "algorithm": "5 YOLO11 detectors on the photo and its mirror, weighted box fusion",
     "training_dataset": "rice disease detector v4",
     "metrics": {
       "split": "V4 test, 520 images",
-      "map50": 0.727,
-      "map50_95": 0.337,
-      "source": "docs/DECISIONS_20261120.md D-06",
-      "limits": "NFR02 target above 0.85 is not met; not measured on field photos"
+      "map50": 0.771,
+      "map50_95": 0.355,
+      "v4_alone_map50": 0.726,
+      "source": "docs/AI_PIPELINE_V2.md (12/12/2026)",
+      "limits": "NFR02 target above 0.85 is not met; not measured on field photos; mirroring doubles the CPU time of the five-model ensemble"
     }
   },
   {
     "manifest": "ai_service/api/gatekeeper.json",
     "model_type": "rice_gatekeeper",
-    "version_name": "gate_v1b",
-    "algorithm": "YOLO11n-cls rice / non_rice",
-    "training_dataset": "gate_v1",
+    "version_name": "gate_v4s",
+    "algorithm": "YOLO11s-cls rice / non_rice",
+    "training_dataset": "gate_v4",
     "metrics": {
       "split": "gate_v1 test",
       "rice_images": 1160,
-      "rice_accepted": 1158,
+      "rice_accepted": 1159,
       "non_rice_images": 804,
       "non_rice_accepted": 0,
-      "source": "ai_service/api/gatekeeper.json and AEGIS_PROJECT_STATUS.md (25/11/2026)",
-      "limits": "rice images come from one public set; synthetic composites were rejected 21-77%; not measured on field photos"
+      "source": "docs/AI_PIPELINE_V2.md (11/12/2026)",
+      "limits": "on new web photos 33/43 rice and 8/59 non-rice accepted (grass, lemongrass); not measured on field photos"
     }
   }
 ]

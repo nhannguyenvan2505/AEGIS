@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { Fragment, useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,13 +9,15 @@ import { Icon } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { AdminNoticeCard } from './AdminNoticeCard';
 import { useAdminMessages } from './useAdminMessages';
 import type { AdminMessage } from './adminClient';
 import { acknowledgeAlert, farmAlerts, type FarmAlert } from './client';
 import { NotificationCard } from './NotificationCard';
 import { DateFilterSheet } from './DateFilterSheet';
-import { dayLabel, dayRange } from './dateFilter';
+import { dayLabel, dayRange, groupLabel } from './dateFilter';
+import { useCompactLayout } from '../../components/useCompactLayout';
 
 function ConnectedNotifications({ token }: { token: string }) {
   const { expireSession } = useAuth();
@@ -29,6 +31,7 @@ function ConnectedNotifications({ token }: { token: string }) {
   const [pickingDay, setPickingDay] = useState(false);
   // Only the latest request may update the list, so a slow one cannot undo a new day.
   const latestRequest = useRef(0);
+  const compact = useCompactLayout();
   const admin = useAdminMessages(token);
   const reloadAdmin = admin.reload;
   const [openAdmin, setOpenAdmin] = useState<number>();
@@ -74,9 +77,20 @@ function ConnectedNotifications({ token }: { token: string }) {
     return !range || (at >= Date.parse(range.from) && at < Date.parse(range.to));
   });
   const adminUnread = adminItems.filter(m => !m.is_read);
-  const feed: ({ kind: 'alert'; at: string; alert: FarmAlert } | { kind: 'admin'; at: string; msg: AdminMessage })[] = [
-    ...(filter === 'unread' ? unread : items).map(alert => ({ kind: 'alert' as const, at: alert.generated_at, alert })),
-    ...(filter === 'unread' ? adminUnread : adminItems).map(msg => ({ kind: 'admin' as const, at: msg.created_at, msg })),
+  const feed: (
+    | { kind: 'alert'; at: string; alert: FarmAlert }
+    | { kind: 'admin'; at: string; msg: AdminMessage }
+  )[] = [
+    ...(filter === 'unread' ? unread : items).map(alert => ({
+      kind: 'alert' as const,
+      at: alert.generated_at,
+      alert,
+    })),
+    ...(filter === 'unread' ? adminUnread : adminItems).map(msg => ({
+      kind: 'admin' as const,
+      at: msg.created_at,
+      msg,
+    })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const totalUnread = (day ? unread.length : unreadCount) + adminUnread.length;
   const anyUnread = unread.length > 0 || adminUnread.length > 0;
@@ -126,8 +140,8 @@ function ConnectedNotifications({ token }: { token: string }) {
   }
 
   return (
-    <SafeAreaView style={s.noticePage}>
-      <PageBackdrop />
+    <SafeAreaView style={[s.noticePage, s.pageDim]}>
+      <PageBackdrop dim />
       <AppHeader
         title="Thông báo"
         onBack={() => router.back()}
@@ -141,8 +155,13 @@ function ConnectedNotifications({ token }: { token: string }) {
           />
         }
       />
-      {/* Hai tab cố định phía trên, ngoài ScrollView; nền mờ nhẹ để thấy ảnh nền phía sau. */}
-      <View style={[s.noticeColumn, { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 }]}>
+      {/* Hai tab cố định phía trên, ngoài ScrollView. */}
+      <View
+        style={[
+          s.noticeColumn,
+          { paddingHorizontal: compact ? 10 : 16, paddingTop: 4, paddingBottom: 6 },
+        ]}
+      >
         <View style={[s.noticeTabs, { marginTop: 0 }]}>
           {(['all', 'unread'] as const).map(tab => {
             const selected = filter === tab;
@@ -152,13 +171,13 @@ function ConnectedNotifications({ token }: { token: string }) {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setFilter(tab)}
-                style={[
-                  s.noticeTab,
-                  { backgroundColor: 'rgba(255,255,255,0.7)' },
-                  selected && { backgroundColor: 'rgba(18,51,43,0.9)' },
-                ]}
+                style={[s.noticeTab, selected && s.noticeTabSelected]}
               >
-                <Text style={[s.noticeTabText, selected && s.noticeTabTextSelected]}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={keepSize(1.2)}
+                  style={[s.noticeTabText, selected && s.noticeTabTextSelected]}
+                >
                   {tab === 'all'
                     ? `Tất cả (${items.length + adminItems.length})`
                     : `Chưa đọc (${totalUnread})`}
@@ -169,7 +188,7 @@ function ConnectedNotifications({ token }: { token: string }) {
         </View>
       </View>
       <ScrollView
-        contentContainerStyle={s.noticeScroll}
+        contentContainerStyle={[s.noticeScroll, compact && s.noticeScrollCompact]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -193,23 +212,6 @@ function ConnectedNotifications({ token }: { token: string }) {
               </Pressable>
             </View>
           )}
-          <View style={s.noticeSubheader}>
-            <Text style={s.noticeNewest}>Mới nhất</Text>
-            <Pressable
-              accessibilityRole="button"
-              disabled={!anyUnread || busy !== undefined}
-              onPress={() => void markAllRead()}
-            >
-              <Text
-                style={[
-                  s.noticeMarkAll,
-                  (!anyUnread || busy !== undefined) && s.noticeMarkAllDisabled,
-                ]}
-              >
-                Đọc tất cả
-              </Text>
-            </Pressable>
-          </View>
           {!!(error || admin.error) && (
             <View accessibilityRole="alert" style={s.noticeError}>
               <Text style={s.noticeErrorText}>{error || admin.error}</Text>
@@ -224,26 +226,56 @@ function ConnectedNotifications({ token }: { token: string }) {
               <Text style={s.noticeEmptyText}>Đang tải thông báo…</Text>
             </View>
           )}
-          {feed.map(entry =>
-            entry.kind === 'admin' ? (
-              <AdminNoticeCard
-                key={`admin-${entry.msg.id}`}
-                item={entry.msg}
-                expanded={openAdmin === entry.msg.id}
-                onPress={() => {
-                  setOpenAdmin(current => (current === entry.msg.id ? undefined : entry.msg.id));
-                  void admin.markRead(entry.msg);
-                }}
-              />
-            ) : (
-              <NotificationCard
-                key={entry.alert.id}
-                alert={entry.alert}
-                busy={busy === entry.alert.id}
-                onOpen={() => void openAlert(entry.alert)}
-              />
-            ),
-          )}
+          {feed.map((entry, index) => {
+            const label = groupLabel(entry.at);
+            const startsGroup = index === 0 || groupLabel(feed[index - 1].at) !== label;
+            return (
+              <Fragment key={entry.kind === 'admin' ? `admin-${entry.msg.id}` : entry.alert.id}>
+                {startsGroup && (
+                  <View style={s.noticeSubheader}>
+                    <Text accessibilityRole="header" style={s.noticeNewest}>
+                      {label}
+                    </Text>
+                    {index === 0 && (
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={!anyUnread || busy !== undefined}
+                        onPress={() => void markAllRead()}
+                        style={s.noticeReadAll}
+                      >
+                        <Text
+                          style={[
+                            s.noticeMarkAll,
+                            (!anyUnread || busy !== undefined) && s.noticeMarkAllDisabled,
+                          ]}
+                        >
+                          Đọc tất cả
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+                {entry.kind === 'admin' ? (
+                  <AdminNoticeCard
+                    item={entry.msg}
+                    expanded={openAdmin === entry.msg.id}
+                    onPress={() => {
+                      setOpenAdmin(current =>
+                        current === entry.msg.id ? undefined : entry.msg.id,
+                      );
+                      void admin.markRead(entry.msg);
+                    }}
+                  />
+                ) : (
+                  <NotificationCard
+                    alert={entry.alert}
+                    busy={busy === entry.alert.id}
+                    onOpen={() => void openAlert(entry.alert)}
+                  />
+                )}
+              </Fragment>
+            );
+          })}
           {alerts && !feed.length && (
             <View style={s.noticeEmpty}>
               <Icon name="bell" color="#0b7a54" size={23} />
@@ -277,8 +309,8 @@ export function ForecastNotificationsScreen() {
   if (session)
     return <ConnectedNotifications key={session.access_token} token={session.access_token} />;
   return (
-    <SafeAreaView style={s.noticePage}>
-      <PageBackdrop />
+    <SafeAreaView style={[s.noticePage, s.pageDim]}>
+      <PageBackdrop dim />
       <AppHeader title="Thông báo" onBack={() => router.back()} avatar />
       <View style={s.noticeColumn}>
         <View style={s.noticeEmpty}>

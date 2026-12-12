@@ -1,0 +1,70 @@
+{
+  "repository": "nhannguyenvan2505/AEGIS",
+  "version": "aegis-detector-ensemble5-flip-2026-12-12",
+  "sha256": "3dd2c94d44d96b7c93173c87ce2cd35ba4fcc15bb21f281f4fed36b70b3244ac",
+  "sha256_rule": "SHA-256 of the lines '<name>:<member sha256>' in member order, each followed by a newline, then 'flip_horizontal' and a newline when fusion.flip_horizontal is true",
+  "members": [
+    {
+      "name": "v4",
+      "imgsz": 640,
+      "release": "midterm-models-2026-11-09",
+      "asset": "best.pt",
+      "target": "ai_service/experiments/yolo/baseline_v4_50epochs/weights/best.pt",
+      "sha256": "1b755ca0263daa770dc6928f29d650ce1e441e0c48b0976389d09b26fb70940a",
+      "size_bytes": 5509466
+    },
+    {
+      "name": "e150",
+      "imgsz": 640,
+      "release": "detector-ensemble5-2026-12-12",
+      "asset": "detector_e150.pt",
+      "target": "ai_service/experiments/detector_ensemble5/detector_e150.pt",
+      "sha256": "3131be66c738893c04985a368e4cb7c1ec7b4129ca5eb6301301bbd212f65803",
+      "size_bytes": 5522330
+    },
+    {
+      "name": "v11s",
+      "imgsz": 640,
+      "release": "detector-ensemble5-2026-12-12",
+      "asset": "detector_11s.pt",
+      "target": "ai_service/experiments/detector_ensemble5/detector_11s.pt",
+      "sha256": "f1ee02249d62671f76c37554af26a84e9b4b3c6de4d713a12f00b4ca74a90111",
+      "size_bytes": 19189978
+    },
+    {
+      "name": "r1024",
+      "imgsz": 1024,
+      "release": "detector-ensemble5-2026-12-12",
+      "asset": "detector_1024.pt",
+      "target": "ai_service/experiments/detector_ensemble5/detector_1024.pt",
+      "sha256": "bc9021884918e80b64ec820bc307c030a54a1377a719572b4f476adc8fd7376c",
+      "size_bytes": 5603930
+    },
+    {
+      "name": "aug",
+      "imgsz": 1024,
+      "release": "detector-ensemble5-2026-12-12",
+      "asset": "detector_aug1024.pt",
+      "target": "ai_service/experiments/detector_ensemble5/detector_aug1024.pt",
+      "sha256": "d3ecbfdafb29e46491e5fc95e8c1e5581094902d48bb8fa47bea7d9d7a4286ca",
+      "size_bytes": 5629530
+    }
+  ],
+  "classes": {
+    "0": "rice_blast",
+    "1": "brown_spot",
+    "2": "sheath_blight"
+  },
+  "fusion": {
+    "iou": 0.55,
+    "flip_horizontal": true,
+    "pre_filter_conf": 0.001,
+    "predict_iou": 0.7,
+    "max_det": 300
+  },
+  "thresholds": {
+    "disease_conf_min": 0.15,
+    "uncertain_conf_min": 0.08
+  },
+  "purpose": "Five-model YOLO detector ensemble (weighted box fusion), each model also run on the mirrored photo. Test mAP50 (original labels): V4 0.726, five models 0.761, with mirroring 0.771. Distributed under AGPL-3.0; see the Release notes."
+}

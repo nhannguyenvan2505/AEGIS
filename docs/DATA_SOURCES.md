@@ -83,6 +83,17 @@ Số ảnh đã nhập vào `non_rice_raw` (trước khử trùng lặp; sau kh�
 
 Ảnh lúa: RiceLeafDiseaseBD V3 (CC BY 4.0). Chưa ghi nhận: checksum archive, ngày tải và ảnh chụp trang giấy phép cho từng nguồn; **cần bổ sung trước khi công bố hoặc thương mại hóa**. Kaggle "Rice Leafs Disease Dataset" chưa xác minh giấy phép nên không được dùng.
 
+## Bản ghi train `gate_v4` (model `gate_v4s`) — 11/12/2026
+Ngoài các nguồn của `gate_v1` (mục trên), `gate_v4` có thêm:
+
+| Nguồn | Số ảnh | Giấy phép | Ghi chú |
+|---|---:|---|---|
+| RiceSEG (PheniX-Lab/RiceSEG, arXiv 2504.02880) | 1.872 vùng cắt (train 1.570, val 126, test 176) | MIT | chỉ giữ vùng có lúa ≥ 25% và cỏ ≤ 10%; chia theo địa điểm |
+| Ảnh không phải lúa chưa dùng ở `gate_v1` (cây trồng khác, cỏ) | thêm vào train | theo nguồn ở mục trên | không chuyển nguồn giữa các split |
+| Ảnh tìm trên web (Google Hình ảnh) | 353 (167 lúa, 186 không phải lúa), chỉ train | **không xác định** | tác giả và giấy phép từng ảnh chưa được ghi nhận |
+
+**Rủi ro nguồn gốc:** 353 ảnh web không có giấy phép đã kiểm. Ảnh không được phát hành lại trong repo hay Release, chỉ phát hành trọng số. Cần thay bằng ảnh tự chụp hoặc ảnh có giấy phép trước khi dùng ngoài phạm vi đồ án hoặc thương mại hóa.
+
 ## Mẫu bản ghi (điền cho mỗi nguồn trước khi tải)
 ```
 Nguồn: <tên>   URL gốc: <...>   DOI: <...>

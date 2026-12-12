@@ -36,7 +36,13 @@ from pymysql.constants import CLIENT
 
 REPO = Path(__file__).resolve().parents[1]
 DETECTOR_WEIGHTS = Path("yolo/baseline_v4_50epochs/weights/best.pt")
-GATE_WEIGHTS = Path("gatekeeper/gate_v1b/best.pt")
+GATE_WEIGHTS = Path("gatekeeper/gate_v4s/best.pt")
+
+
+def ensemble_weights():
+    """The extra detector files of ai_service/api/ensemble.json, relative to ai_service/experiments."""
+    members = json.loads((REPO / "ai_service/api/ensemble.json").read_text(encoding="utf-8"))["members"]
+    return [Path(m["target"]).relative_to("ai_service/experiments") for m in members]
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -195,7 +201,7 @@ class Stack:
 
     # --- scenarios -----------------------------------------------------------------
     def run(self):
-        full = self.prepare_ai("ai-full", [DETECTOR_WEIGHTS, GATE_WEIGHTS])
+        full = self.prepare_ai("ai-full", [DETECTOR_WEIGHTS, GATE_WEIGHTS, *ensemble_weights()])
         without_gate = self.prepare_ai("ai-without-gatekeeper", [DETECTOR_WEIGHTS])
         self.start_mysql()
         ai, health = self.start_ai(full)
@@ -203,6 +209,10 @@ class Stack:
         self.check("AI ready with both released models",
                    health.status_code == 200 and body.get("model_pinned") and body["gatekeeper"].get("pinned"),
                    f"HTTP {health.status_code} {body.get('status')} {body['gatekeeper'].get('version')}")
+        detector = requests.get(f"http://127.0.0.1:{self.ai_port}/health", timeout=10).json()
+        self.check("the detector is the pinned five-model ensemble (not the V4 fallback)",
+                   detector.get("model_pinned") is True and detector.get("model", "").startswith("yolo11 ensemble"),
+                   f"{detector.get('model')} {detector.get('model_version')}")
         users_before = self.count("users")
         self.start_backend()
 
@@ -317,7 +327,8 @@ def main():
                     help="the outage scenarios upload the first image whose name starts with this")
     a = ap.parse_args()
     for label, path in [("--ai-python", a.ai_python), ("--images", a.images), ("--mysqld", a.mysqld),
-                        ("detector weights", a.models / DETECTOR_WEIGHTS), ("gatekeeper weights", a.models / GATE_WEIGHTS)]:
+                        ("detector weights", a.models / DETECTOR_WEIGHTS), ("gatekeeper weights", a.models / GATE_WEIGHTS),
+                        *[(f"ensemble weights {w.name}", a.models / w) for w in ensemble_weights()]]:
         if path is None or not Path(path).exists():
             ap.error(f"{label} not found: {path}")
     a.images, a.models = a.images.resolve(), a.models.resolve()

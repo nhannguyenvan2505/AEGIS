@@ -1,4 +1,4 @@
-"""Fetch the GitHub Release checkpoints (V4 detector + rice/non_rice gatekeeper) or copy a member-provided file; verify SHA-256."""
+"""Fetch the GitHub Release checkpoints (V4 detector, the five-model detector ensemble, rice/non_rice gatekeeper) or copy a member-provided file; verify SHA-256."""
 import argparse
 import hashlib
 import json
@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
-ARTIFACTS={'detector':'checkpoint.json','gatekeeper':'gatekeeper.json'}
+ARTIFACTS={'detector':'checkpoint.json','gatekeeper':'gatekeeper.json','ensemble':'ensemble.json'}
 
 
 def verify(path,metadata,label):
@@ -19,7 +19,16 @@ def verify(path,metadata,label):
 
 
 def provision(name,source,parser):
-    metadata=json.loads((ROOT/'ai_service/api'/ARTIFACTS[name]).read_text())
+    manifest=json.loads((ROOT/'ai_service/api'/ARTIFACTS[name]).read_text())
+    if 'members' in manifest:  # the ensemble is several files, each with its own release asset
+        if source: parser.error('--source cannot be used with --artifact ensemble')
+        for member in manifest['members']:
+            install(f"{name} {member['name']}",{'repository':manifest['repository'],**member},None,parser)
+        return
+    install(name,manifest,source,parser)
+
+
+def install(name,metadata,source,parser):
     target=ROOT/metadata['target']
     if target.exists():
         verify(target,metadata,name);print(f'{name} checkpoint already verified');return
@@ -44,7 +53,7 @@ def main():
     parser.add_argument('--artifact',choices=[*ARTIFACTS,'all'],default='all')
     parser.add_argument('--source',type=Path,help='Checkpoint downloaded through the Release page (needs --artifact detector|gatekeeper)')
     args=parser.parse_args()
-    if args.source and args.artifact=='all': parser.error('--source needs --artifact detector or gatekeeper')
+    if args.source and args.artifact in ('all','ensemble'): parser.error('--source needs --artifact detector or gatekeeper')
     for name in (ARTIFACTS if args.artifact=='all' else [args.artifact]):
         provision(name,args.source,parser)
 

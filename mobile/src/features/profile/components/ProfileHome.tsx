@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import { Icon } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
@@ -5,6 +6,23 @@ import { hectares } from '../../farms/components/FarmUI';
 import { useFarmWorkspace } from '../../farms/FarmWorkspace';
 import { profileName, type PersonalProfile } from '../profileModel';
 import { ProfileAvatar } from './ProfileUI';
+
+/** Cover photo behind the avatar and name. */
+export function ProfileCover({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {/* Photo credit: assets/images/farm/SOURCES.md */}
+      <Image
+        source={require('../../../../assets/images/farm/canh-dong.jpg')}
+        resizeMode="cover"
+        style={s.pfBannerFill}
+        accessible={false}
+      />
+      <View style={[s.pfBannerFill, s.pfBannerWash]} />
+      <View style={s.pfBannerBody}>{children}</View>
+    </>
+  );
+}
 
 /** Photo card with the signed-in user; opens the personal information page. */
 export function ProfileBanner({
@@ -26,15 +44,7 @@ export function ProfileBanner({
       onPress={onPress}
       style={({ pressed }) => [s.pfBanner, pressed && s.profilePressed]}
     >
-      {/* Photo credit: assets/images/farm/SOURCES.md */}
-      <Image
-        source={require('../../../../assets/images/farm/canh-dong.jpg')}
-        resizeMode="cover"
-        style={s.pfBannerFill}
-        accessible={false}
-      />
-      <View style={[s.pfBannerFill, s.pfBannerWash]} />
-      <View style={s.pfBannerBody}>
+      <ProfileCover>
         <View style={s.pfAvatarRing}>
           <ProfileAvatar profile={profile} large />
         </View>
@@ -54,7 +64,7 @@ export function ProfileBanner({
             </>
           )}
         </View>
-      </View>
+      </ProfileCover>
     </Pressable>
   );
 }

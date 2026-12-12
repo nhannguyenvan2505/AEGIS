@@ -6,12 +6,14 @@ import { BottomNavigation } from '../../components/BottomNavigation';
 import { colors as theme } from '../../constants/theme';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
 import { PageBackdrop } from '../../components/PageBackdrop';
+import { useCompactLayout } from '../../components/useCompactLayout';
 import { Icon, type IconName } from '../../components/Design';
 import { useAuth } from '../../state/AuthContext';
 import { ApiError } from '../../services/api';
 import { fieldStatus, type FieldLevel } from '../farms/fieldStatus';
 import { useFarmData } from '../farms/useFarmData';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { loadForecastFarms } from './forecastFields';
 import { useFieldReadings, type FieldReading } from './useFieldReadings';
 import { ForecastFieldCard } from './components/ForecastFieldCard';
@@ -30,7 +32,7 @@ export function ForecastPage({
 }) {
   return (
     <SafeAreaView style={s.forecastPage}>
-      <PageBackdrop lush />
+      <PageBackdrop />
       <AppHeader
         title="Dự báo mùa vụ"
         eyebrow="THEO DÕI NGUY CƠ BỆNH"
@@ -99,6 +101,7 @@ function ForecastMessage({
 
 /** How many plots need attention, are stable, or have no reading yet. */
 function Overview({ levels }: { levels: FieldLevel[] }) {
+  const compact = useCompactLayout();
   const alerting = levels.filter(level => level === 'warning' || level === 'danger').length;
   const safe = levels.filter(level => level === 'safe').length;
   const none = levels.length - alerting - safe;
@@ -126,19 +129,27 @@ function Overview({ levels }: { levels: FieldLevel[] }) {
     },
   ];
   return (
-    <View style={s.fcTiles}>
+    <View style={[s.fcTiles, compact && s.fcTilesCompact]}>
       {tiles.map(tile => (
         <View
           key={tile.label}
-          style={[s.fcTile, tile.style]}
+          style={[s.fcTile, compact && s.fcTileCompact, tile.style]}
           accessible
           accessibilityLabel={`${tile.label}: ${tile.count} ruộng`}
         >
-          <View style={s.fcTileTop}>
-            <Icon name={tile.icon} size={20} color={tile.color} />
-            <Text style={[s.fcTileCount, { color: tile.color }]}>{tile.count}</Text>
+          <View style={[s.fcTileTop, compact && s.fcTileTopCompact]}>
+            <Icon name={tile.icon} size={compact ? 16 : 20} color={tile.color} />
+            <Text
+              maxFontSizeMultiplier={compact ? keepSize(1.1) : undefined}
+              style={[s.fcTileCount, compact && s.fcTileCountCompact, { color: tile.color }]}
+            >
+              {tile.count}
+            </Text>
           </View>
-          <Text maxFontSizeMultiplier={1.15} style={[s.fcTileLabel, { color: tile.color }]}>
+          <Text
+            maxFontSizeMultiplier={keepSize(compact ? 1 : 1.15)}
+            style={[s.fcTileLabel, compact && s.fcTileLabelCompact, { color: tile.color }]}
+          >
             {tile.label}
           </Text>
         </View>
@@ -149,6 +160,7 @@ function Overview({ levels }: { levels: FieldLevel[] }) {
 
 function ConnectedForecastList({ token }: { token: string }) {
   const { expireSession } = useAuth();
+  const compact = useCompactLayout();
   const loader = useCallback(async () => {
     try {
       // The list shows sensor state, so the model forecast is not read here.
@@ -199,12 +211,19 @@ function ConnectedForecastList({ token }: { token: string }) {
       )}
       {groups?.map(group => (
         <View key={group.farm.id} testID={`forecast-farm-${group.farm.id}`}>
-          <View style={s.fcFarm}>
-            <Icon name="map-pin" size={17} color="#0a7544" />
-            <Text accessibilityRole="header" numberOfLines={2} style={s.fcFarmName}>
+          <View style={[s.fcFarm, compact && s.fcFarmCompact]}>
+            <Icon name="map-pin" size={compact ? 15 : 17} color="#0a7544" />
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              style={[s.fcFarmName, compact && s.fcFarmNameCompact]}
+            >
               {group.farm.name}
               {!!group.farm.address && (
-                <Text style={s.fcFarmAddress}> · {group.farm.address}</Text>
+                <Text style={[s.fcFarmAddress, compact && s.fcFarmAddressCompact]}>
+                  {' '}
+                  · {group.farm.address}
+                </Text>
               )}
             </Text>
           </View>

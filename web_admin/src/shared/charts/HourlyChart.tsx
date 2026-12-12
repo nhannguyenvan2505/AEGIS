@@ -1,6 +1,8 @@
 import { Area, Bar, CartesianGrid, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-export interface HourlyPoint { hour: string; avg: number | null; min: number | null; max: number | null; n: number }
+import { isSimulatedMeasure, SimulatedTag } from '../status/Badges';
+
+export interface HourlyPoint{ hour: string; avg: number | null; min: number | null; max: number | null; n: number }
 export interface HourlySeries {
   key: string; name: string; unit: string; color: string;
   /** Trục Y: thang nhỏ (°C, pH, mm) ở trái, độ ẩm (%) ở phải để các đường không đè nhau. */
@@ -40,8 +42,11 @@ export function HourlyChart({ series, hours }: { series: HourlySeries[]; hours: 
   const leftMax = series.some((s) => s.key === 'temperature') ? 50 : series.some((s) => s.key === 'soil_ph') ? 14 : 100;
   // Lượng mưa đứng riêng: vẽ cột, trục co theo giá trị lớn nhất.
   const rain = series.every((s) => s.key === 'rainfall');
+  const simulated = series.some((s) => isSimulatedMeasure(s.key));
   return (
-    <div role="img" aria-label={`Biểu đồ ${series.map((s) => s.name).join(', ')} theo giờ`} style={{ height: 340 }}>
+    <div>
+      {simulated && <SimulatedTag />}
+      <div role="img" aria-label={`Biểu đồ ${series.map((s) => s.name).join(', ')} theo giờ${simulated ? ' (số mô phỏng)' : ''}`} style={{ height: 340 }}>
       <ResponsiveContainer>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
@@ -89,6 +94,7 @@ export function HourlyChart({ series, hours }: { series: HourlySeries[]; hours: 
           )))}
         </ComposedChart>
       </ResponsiveContainer>
+      </div>
     </div>
   );
 }

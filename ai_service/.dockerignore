@@ -2,7 +2,9 @@
 *
 !api/app.py
 !api/diagnosis.py
+!api/ensemble_detector.py
 !api/checkpoint.json
 !api/gatekeeper.json
+!api/ensemble.json
 !api/requirements.txt
 !api/requirements-serve.txt

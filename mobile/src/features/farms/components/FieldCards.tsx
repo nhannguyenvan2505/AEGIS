@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 import type { Farm } from '../client';
 import type { useFarmPlots } from '../useFarmPlots';
 import { FarmEmpty, FarmError, FarmLoading, hectares } from './FarmUI';
 import { PlotCard } from './PlotCard';
 
-const farmArea = (farm: Farm) =>
-  farm.plots_without_area ? 'Chưa đủ' : hectares(farm.area_ha);
+const farmArea = (farm: Farm) => (farm.plots_without_area ? 'Chưa đủ' : hectares(farm.area_ha));
 
 function HeroButton({
   label,
@@ -19,15 +20,21 @@ function HeroButton({
   icon: IconName;
   onPress: () => void;
 }) {
+  const compact = useCompactLayout();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={4}
+      // A wider touch area keeps the smaller button easy to hit.
+      hitSlop={compact ? 8 : 4}
       onPress={onPress}
-      style={({ pressed }) => [s.flHeroButton, pressed && s.farmPressed]}
+      style={({ pressed }) => [
+        s.flHeroButton,
+        compact && s.flHeroButtonCompact,
+        pressed && s.farmPressed,
+      ]}
     >
-      <Icon name={icon} size={19} color="#05532f" />
+      <Icon name={icon} size={compact ? 16 : 19} color="#05532f" />
     </Pressable>
   );
 }
@@ -44,6 +51,7 @@ export function FarmBlock({
   plots: ReturnType<typeof useFarmPlots>;
   onCollapse?: () => void;
 }) {
+  const compact = useCompactLayout();
   // Unknown until every season list has loaded; never show a partial count.
   const growing =
     plots.items && !plots.items.some(item => item.seasonsFailed)
@@ -55,7 +63,7 @@ export function FarmBlock({
     { label: 'Đang trồng', value: growing },
   ];
   return (
-    <View testID={`farm-card-${farm.id}`} style={s.flHero}>
+    <View testID={`farm-card-${farm.id}`} style={[s.flHero, compact && s.flHeroCompact]}>
       <View style={s.flHeroPhoto}>
         <Image
           source={require('../../../../assets/images/farm/canh-dong.jpg')}
@@ -64,10 +72,10 @@ export function FarmBlock({
           accessible={false}
         />
         <View style={[s.flHeroFill, s.flHeroWash]} />
-        <View style={s.flHeroBody}>
-          <View style={s.flHeroTop}>
+        <View style={[s.flHeroBody, compact && s.flHeroBodyCompact]}>
+          <View style={[s.flHeroTop, compact && s.flHeroTopCompact]}>
             <View style={s.flHeroTag}>
-              <Text maxFontSizeMultiplier={1.2} style={s.flHeroTagText}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.flHeroTagText}>
                 {position ? `NÔNG TRẠI ${String(position).padStart(2, '0')}` : 'NÔNG TRẠI'}
               </Text>
             </View>
@@ -77,30 +85,34 @@ export function FarmBlock({
                 icon="edit-2"
                 onPress={() => router.push(`/farms/${farm.id}/edit`)}
               />
-              {onCollapse && (
-                <HeroButton label="Thu gọn" icon="chevron-up" onPress={onCollapse} />
-              )}
+              {onCollapse && <HeroButton label="Thu gọn" icon="chevron-up" onPress={onCollapse} />}
             </View>
           </View>
-          <Text accessibilityRole="header" style={s.flHeroName}>
+          <Text accessibilityRole="header" style={[s.flHeroName, compact && s.flHeroNameCompact]}>
             {farm.name}
           </Text>
           <View style={s.flHeroLine}>
             <Icon name="map-pin" size={15} color="#ffffff" />
-            <Text style={s.flHeroText}>{farm.address || 'Chưa cập nhật địa chỉ'}</Text>
+            <Text style={[s.flHeroText, compact && s.flHeroTextCompact]}>
+              {farm.address || 'Chưa cập nhật địa chỉ'}
+            </Text>
           </View>
           {!!farm.manager && (
             <View style={s.flHeroLine}>
               <Icon name="user" size={15} color="#ffffff" />
-              <Text style={s.flHeroText}>{farm.manager}</Text>
+              <Text style={[s.flHeroText, compact && s.flHeroTextCompact]}>{farm.manager}</Text>
             </View>
           )}
         </View>
       </View>
-      <View style={s.flHeroStats}>
+      <View style={[s.flHeroStats, compact && s.flHeroStatsCompact]}>
         {stats.map((item, index) => (
           <View key={item.label} style={[s.flHeroStat, index > 0 && s.flHeroStatDivider]}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={s.flHeroStatValue}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[s.flHeroStatValue, compact && s.flHeroStatValueCompact]}
+            >
               {item.value}
             </Text>
             <Text style={s.flHeroStatLabel}>{item.label}</Text>

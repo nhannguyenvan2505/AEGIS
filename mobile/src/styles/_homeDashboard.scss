@@ -2,22 +2,27 @@
 // today's suggestion and shortcuts. Fresh, bright palette with strong warning colours.
 @use 'tokens' as *;
 
-$dashBg: #f1faf3;
 $dashInk: #132b23;
-$dashMuted: #5b6b62;
-$dashGreen: #056b3a;
-$dashTonal: #d9f5e1;
+$dashMuted: #52645a;
+$dashTint: #dcf3e3;
 
 .dashPage {
   flex: 1;
-  background-color: $dashBg;
+  background-color: $bg;
+}
+// White rounded card with a soft shadow, as on the farm and forecast pages.
+.dashCard {
+  border-radius: 18px;
+  background-color: $card;
+  padding: 8px;
+  box-shadow: $shadowSoft;
 }
 .dashScroll {
-  padding: 12px 16px $tabBarInset 16px;
+  padding: 6px 14px $tabBarInset 14px;
 }
 .dashColumn {
   width: 100%;
-  max-width: 480px;
+  max-width: 400px;
   align-self: center;
 }
 
@@ -25,64 +30,64 @@ $dashTonal: #d9f5e1;
 .dashHeader {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 .dashDate {
   color: $dashMuted;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 10px;
+  line-height: 13px;
   font-weight: 600;
 }
 .dashGreeting {
   color: $dashInk;
-  font-size: 22px;
-  line-height: 30px;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 700;
 }
 .dashBell {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   align-items: center;
   justify-content: center;
-  border-radius: 24px;
+  border-radius: 18px;
   background-color: $card;
 }
 .dashBellDot {
   position: absolute;
-  top: 12px;
-  right: 13px;
-  width: 9px;
-  height: 9px;
-  border-radius: 5px;
+  top: 8px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
   background-color: $danger;
 }
 
 // Status hero: field photo under a colour wash that follows the plot status.
 .dashHero {
   overflow: hidden;
-  border-radius: 24px;
-  border-width: 2px;
-  margin-bottom: 12px;
+  border-radius: 18px;
+  border-width: 1px;
+  margin-bottom: 6px;
 }
 // A thicker frame while the plot is in a warning state.
 .dashHeroAlert {
-  border-width: 4px;
+  border-width: 2px;
 }
 .dashAlertBadge {
   flex-direction: row;
   align-items: center;
   align-self: flex-start;
-  gap: 8px;
+  gap: 4px;
   border-radius: 999px;
   background-color: #ffffff;
-  padding: 8px 16px;
-  margin-bottom: 10px;
+  padding: 2px 8px;
+  margin-bottom: 4px;
 }
 .dashAlertBadgeText {
-  font-size: 14px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.4px;
 }
 .dashHeroFill {
   position: absolute;
@@ -92,92 +97,91 @@ $dashTonal: #d9f5e1;
   height: 100%;
 }
 .dashHeroBody {
-  padding: 14px 16px 18px 16px;
+  padding: 8px 10px 8px 10px;
 }
 .dashPlot {
   flex-direction: row;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  border-radius: 18px;
+  gap: 6px;
+  min-height: 34px;
+  border-radius: 10px;
   background-color: rgba(255, 255, 255, 0.14);
-  padding: 8px 12px;
-  margin-bottom: 18px;
+  padding: 3px 8px;
+  margin-bottom: 6px;
 }
 .dashPlotName {
   color: #ffffff;
-  font-size: 16px;
-  line-height: 21px;
+  font-size: 12px;
+  line-height: 15px;
   font-weight: 700;
 }
 .dashPlotMeta {
   color: rgba(255, 255, 255, 0.82);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 10px;
+  line-height: 13px;
 }
 .dashStatusLabel {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 4px;
+  margin-bottom: 2px;
 }
 .dashStatusLabelText {
   color: rgba(255, 255, 255, 0.85);
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.6px;
 }
 .dashStatusTitle {
   color: #ffffff;
-  font-size: 26px;
-  line-height: 33px;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 700;
 }
 .dashStatusText {
   color: rgba(255, 255, 255, 0.9);
-  font-size: 15px;
-  line-height: 21px;
-  margin-top: 4px;
+  font-size: 11px;
+  line-height: 15px;
 }
 .dashHeroButton {
   flex-direction: row;
   align-items: center;
   align-self: flex-start;
-  gap: 8px;
-  min-height: 48px;
+  gap: 5px;
+  min-height: 32px;
   border-radius: 999px;
   background-color: #ffffff;
-  padding: 0px 20px;
-  margin-top: 16px;
+  padding: 0px 12px;
+  margin-top: 6px;
 }
 .dashHeroButtonText {
   color: $dashInk;
-  font-size: 15px;
+  font-size: 11px;
   font-weight: 700;
 }
 .dashPhotoNote {
   position: absolute;
-  right: 12px;
-  bottom: 10px;
+  right: 8px;
+  bottom: 6px;
   border-radius: 999px;
   background-color: rgba(0, 0, 0, 0.38);
-  padding: 3px 9px;
+  padding: 1px 6px;
 }
 .dashPhotoNoteText {
   color: #ffffff;
-  font-size: 11px;
+  font-size: 8px;
   font-weight: 600;
 }
 .dashSample {
   align-self: flex-start;
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.92);
-  padding: 4px 10px;
-  margin-bottom: 10px;
+  padding: 2px 6px;
+  margin-bottom: 4px;
 }
 .dashSampleText {
   color: $dashInk;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -185,49 +189,48 @@ $dashTonal: #d9f5e1;
 .dashSensors {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 6px;
 }
 .dashSensor {
   flex-grow: 1;
   flex-basis: 40%;
-  border-radius: 24px;
-  padding: 14px 16px;
+  border-radius: 12px;
+  padding: 6px 8px;
+  background-color: #eceeed;
 }
 .dashSensorHead {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 }
 .dashSensorIcon {
-  width: 28px;
-  height: 28px;
+  width: 18px;
+  height: 18px;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
+  border-radius: 9px;
 }
 .dashSensorLabel {
   color: $dashInk;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
 }
 .dashSensorValue {
   color: $dashInk;
-  font-size: 34px;
-  line-height: 42px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
-  margin-top: 4px;
 }
 .dashSensorUnit {
   color: $dashMuted;
-  font-size: 16px;
+  font-size: 10px;
   font-weight: 600;
 }
 .dashSpark {
-  height: 40px;
+  height: 18px;
   justify-content: center;
   overflow: hidden;
-  margin-top: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 .dashSparkFill {
   position: absolute;
@@ -236,22 +239,36 @@ $dashTonal: #d9f5e1;
 }
 .dashSparkLine {
   position: absolute;
-  height: 2.5px;
-  border-radius: 2px;
+  height: 1.5px;
+  border-radius: 1px;
 }
 .dashSparkEmpty {
-  height: 2px;
+  height: 1.5px;
   background-color: $divider;
 }
 .dashState {
   flex-direction: row;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+}
+// "Mô phỏng" label next to values that do not come from a real sensor.
+.simTag {
+  align-self: flex-start;
+  border-radius: 4px;
+  border-width: 1px;
+  border-color: #e0b45c;
+  background-color: #fff6e0;
+  color: #7a5200;
+  padding-left: 3px;
+  padding-right: 3px;
+  font-size: 8px;
+  line-height: 11px;
+  font-weight: 600;
 }
 .dashStateDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
   background-color: $primary;
 }
 .dashStateDotIdle {
@@ -260,8 +277,8 @@ $dashTonal: #d9f5e1;
 .dashStateText {
   flex: 1;
   color: $dashMuted;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 9px;
+  line-height: 12px;
   font-weight: 600;
 }
 
@@ -270,112 +287,186 @@ $dashTonal: #d9f5e1;
   flex-direction: row;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 22px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-top: 10px;
+  margin-bottom: 4px;
 }
 .dashSectionTitle {
   color: $dashInk;
-  font-size: 18px;
-  line-height: 24px;
+  font-size: 13px;
+  line-height: 17px;
   font-weight: 700;
 }
 .dashSectionNote {
   color: $dashMuted;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 9px;
+  line-height: 13px;
 }
 .dashRisks {
   flex-direction: row;
-  gap: 10px;
+  gap: 6px;
 }
 .dashRisk {
   flex: 1;
   align-items: center;
-  gap: 6px;
-  border-radius: 18px;
-  padding: 12px 6px;
+  gap: 1px;
+  border-radius: 10px;
+  padding: 4px 3px;
+  border-width: 1px;
 }
 .dashRiskName {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 10px;
+  line-height: 13px;
   font-weight: 600;
 }
 .dashRiskLevel {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 10px;
+  line-height: 13px;
   font-weight: 800;
   text-align: center;
 }
 .dashRiskNote {
   color: $dashInk;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 10px;
+  line-height: 14px;
   font-weight: 700;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .dashRiskError {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 4px;
 }
 .dashMessageText {
   flex: 1;
   color: $dashMuted;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 11px;
+  line-height: 15px;
 }
 .dashRow {
   flex-direction: row;
   align-items: center;
-  gap: 14px;
-  min-height: 76px;
-  border-radius: 24px;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 18px;
   background-color: $card;
-  padding: 12px 16px;
+  padding: 8px 10px;
+  box-shadow: $shadowSoft;
+}
+// The left edge repeats the state colour, like the plot cards.
+.dashRowWarning {
+  border-left-width: 5px;
+  border-color: #f0b800;
 }
 .dashRowIcon {
-  width: 48px;
-  height: 48px;
+  width: 28px;
+  height: 28px;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  background-color: $dashTonal;
+  border-radius: 9px;
+  background-color: $dashTint;
 }
 .dashRowTitle {
   color: $dashInk;
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 700;
 }
 .dashRowText {
   color: $dashMuted;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 10px;
+  line-height: 13px;
 }
 .dashShortcuts {
   flex-direction: row;
-  gap: 10px;
-  margin-top: 22px;
+  gap: 6px;
+  margin-top: 10px;
 }
 .dashShortcut {
   flex: 1;
   align-items: center;
-  gap: 6px;
-  min-height: 76px;
+  gap: 2px;
+  min-height: 44px;
   justify-content: center;
-  border-radius: 18px;
+  border-radius: 16px;
+  background-color: $card;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  box-shadow: $shadowSoft;
+}
+.dashShortcutIcon {
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background-color: $dashTint;
 }
 .dashShortcutText {
-  font-size: 13px;
+  color: $dashInk;
+  font-size: 10px;
   font-weight: 800;
+}
+// Narrow screens or large system fonts: same blocks, less height.
+.dashHeroBodyCompact {
+  padding: 6px 8px 6px 8px;
+}
+.dashPlotCompact {
+  min-height: 32px;
+  padding: 2px 6px;
+  margin-bottom: 4px;
+}
+.dashAlertBadgeCompact {
+  gap: 3px;
+  padding: 1px 6px;
+  margin-bottom: 3px;
+}
+.dashStatusTitleCompact {
+  font-size: 14px;
+  line-height: 18px;
+}
+.dashStatusTextCompact {
+  font-size: 10px;
+  line-height: 14px;
+}
+.dashHeroButtonCompact {
+  min-height: 30px;
+  padding: 0px 10px;
+  margin-top: 4px;
+}
+.dashSensorsCompact {
+  gap: 5px;
+}
+.dashSensorCompact {
+  border-radius: 10px;
+  padding: 5px 6px;
+}
+.dashSensorValueCompact {
+  font-size: 15px;
+  line-height: 20px;
+}
+.dashRiskCompact {
+  border-radius: 8px;
+  padding: 3px 2px;
+}
+.dashRowCompact {
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 8px;
+}
+.dashRowIconCompact {
+  width: 26px;
+  height: 26px;
+}
+.dashShortcutCompact {
+  min-height: 44px;
 }
 .dashSignIn {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  margin-top: 12px;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
 }

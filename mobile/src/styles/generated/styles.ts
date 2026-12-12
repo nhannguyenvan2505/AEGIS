@@ -21,10 +21,12 @@ import { forecastDetail2 } from './forecastDetail2';
 import { forecastHero } from './forecastHero';
 import { forecastBoard } from './forecastBoard';
 import { notifications } from './notifications';
+import { notifications2 } from './notifications2';
 import { alertDetail } from './alertDetail';
 import { home } from './home';
 import { homeSheet } from './homeSheet';
 import { homeDashboard } from './homeDashboard';
+import { homeDashboard2 } from './homeDashboard2';
 import { profile } from './profile';
 import { profile2 } from './profile2';
 import { profileHome } from './profileHome';
@@ -53,10 +55,12 @@ export const s = {
   ...forecastHero,
   ...forecastBoard,
   ...notifications,
+  ...notifications2,
   ...alertDetail,
   ...home,
   ...homeSheet,
   ...homeDashboard,
+  ...homeDashboard2,
   ...profile,
   ...profile2,
   ...profileHome,

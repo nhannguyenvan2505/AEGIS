@@ -1145,7 +1145,7 @@ class MySQLCoreTests(unittest.TestCase):
         admin = self.admin_session()
         response = self.client.get('/api/admin/models?type=rice_gatekeeper',headers=admin)
         self.assertEqual(response.status_code,200,response.json)
-        self.assertIn('gate_v1b',[item['version_name'] for item in response.json['items']])
+        self.assertIn('gate_v4s',[item['version_name'] for item in response.json['items']])
 
     def test_retention_removes_only_old_delivered_outbox_events(self):
         sys.path.insert(0,str(DATABASE))
@@ -1303,7 +1303,7 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual(response.data,b'\x89PNG\r\n\x1a\ntest'); response.close()
 
     def test_saved_diagnosis_is_returned_by_replay_detail_and_history(self):
-        message = 'Có dấu hiệu bất thường nhưng độ tin cậy chưa đạt ngưỡng kết luận bệnh. Cần kiểm tra thực địa hoặc chụp lại cận cảnh.'
+        message = 'Có dấu hiệu bất thường nhưng độ tin cậy chưa đạt ngưỡng kết luận bệnh. Cần kiểm tra thực địa hoặc chụp lại cận cảnh. Hệ thống chỉ nhận diện 3 bệnh: đạo ôn, đốm nâu, khô vằn; các bệnh khác có thể bị nhận nhầm.'
         def uncertain(*args):
             return dict(self.result(), status='no_detection', detections=[], ai_status='uncertain_lesion',
                         is_rice=True, ai_message=message, diagnosis_record=dict(

@@ -159,13 +159,22 @@ export const reportSourceLines = (report: ReportData) =>
         item => `${SOURCE_LABELS[item.source] ?? item.source}: ${item.readings} số đo`,
       )
     : ['Chưa có số đo môi trường của ruộng trong kỳ.'];
-export const reportModelLines = (report: ReportData) =>
-  report.diagnoses.models.length
-    ? report.diagnoses.models.map(
-        item =>
-          `${item.model_version}${item.model_sha256 ? ` (SHA-256 ${item.model_sha256.slice(0, 12)})` : ''}: ${item.analyses} ảnh`,
-      )
-    : ['Chưa có ảnh được chẩn đoán trong kỳ nên không có phiên bản model.'];
+/** Readers see only the product name for AEGIS models; other models keep their identifiers. */
+function modelName({ model_version, model_sha256 }: ReportModelVersion) {
+  if (/^aegis-yolo/i.test(model_version)) return 'AEGIS';
+  return model_sha256 ? `${model_version} (mã ${model_sha256.slice(0, 12)})` : model_version;
+}
+export function reportModelLines(report: ReportData) {
+  // Releases that share a name become one line.
+  const photos = new Map<string, number>();
+  for (const item of report.diagnoses.models) {
+    const name = modelName(item);
+    photos.set(name, (photos.get(name) ?? 0) + item.analyses);
+  }
+  return photos.size
+    ? [...photos].map(([name, count]) => `${name}: ${count} ảnh`)
+    : ['Chưa có ảnh được chẩn đoán trong kỳ nên không có phiên bản AI.'];
+}
 export const alertStatusLabel = (status: ReportAlert['status']) =>
   status === 'open' ? 'Chưa đọc' : status === 'resolved' ? 'Đã xử lý' : 'Đã đọc';
 export const alertSummary = (report: ReportData) =>

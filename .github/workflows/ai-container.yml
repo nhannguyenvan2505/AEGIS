@@ -47,9 +47,10 @@ jobs:
           docker compose -f ai_service/compose.yaml up -d
           python ai_service/smoke_check.py --expect degraded --wait 180
           docker compose -f ai_service/compose.yaml down
-      - name: Ready with both released models
+      - name: Ready with the released models (five-model detector ensemble)
         run: |
           python tools/provision_midterm_model.py --artifact gatekeeper
+          python tools/provision_midterm_model.py --artifact ensemble
           docker compose -f ai_service/compose.yaml up -d --wait --wait-timeout 240
           python ai_service/smoke_check.py --expect ready
       - name: Not root, and published on loopback only

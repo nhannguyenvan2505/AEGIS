@@ -29,3 +29,14 @@ const twoDigits = (value: number) => String(value).padStart(2, '0');
 export function dayLabel(day: Date) {
   return `${twoDigits(day.getDate())}/${twoDigits(day.getMonth() + 1)}/${day.getFullYear()}`;
 }
+
+/** Section heading for a list entry, by day in the phone's time zone. */
+export function groupLabel(value: string) {
+  const date = new Date(value);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Hôm nay';
+  if (date.toDateString() === yesterday.toDateString()) return 'Hôm qua';
+  const label = dayLabel(date);
+  return date.getFullYear() === today.getFullYear() ? label.slice(0, 5) : label;
+}

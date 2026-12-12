@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Icon } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
+import { keepSize } from '../../styles/scale';
 import { useAuth } from '../../state/AuthContext';
 import { useFarmWorkspace } from '../farms/FarmWorkspace';
 import type { FarmPlot } from '../farms/client';
@@ -176,14 +177,22 @@ function ReportSession() {
           style={({ pressed }) => [s.reportFilter, pressed && s.profilePressed]}
         >
           <View style={s.profileGrow}>
-            <Text maxFontSizeMultiplier={1.2} style={s.reportFilterLabel}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.reportFilterLabel}>
               Ruộng
             </Text>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.reportFilterValue}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={keepSize(1.2)}
+              style={s.reportFilterValue}
+            >
               {plot?.name ??
                 (workspace.loading || plotsResource.loading ? 'Đang tải…' : 'Chọn ruộng')}
             </Text>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.reportFilterLabel}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={keepSize(1.2)}
+              style={s.reportFilterLabel}
+            >
               {plot
                 ? [plot.area_ha === null ? null : `${reportNumber(plot.area_ha)} ha`, farm?.name]
                     .filter(Boolean)
@@ -202,19 +211,19 @@ function ReportSession() {
           style={({ pressed }) => [s.reportFilter, pressed && s.profilePressed]}
         >
           <View style={s.profileGrow}>
-            <Text maxFontSizeMultiplier={1.2} style={s.reportFilterLabel}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.reportFilterLabel}>
               Kỳ báo cáo
             </Text>
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              maxFontSizeMultiplier={1.2}
+              maxFontSizeMultiplier={keepSize(1.2)}
               style={s.reportFilterValue}
             >
               {reportShortRange(range)}
             </Text>
-            <Text maxFontSizeMultiplier={1.2} style={s.reportFilterLabel}>
+            <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.reportFilterLabel}>
               {reportRangeDays(range)} ngày
             </Text>
           </View>

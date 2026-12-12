@@ -56,7 +56,7 @@ function DetailSession({ id, token, ready }: { id: string; token?: string; ready
     }, [token, query, expireSession]),
   );
   return (
-    <ScanPage title="Kết quả đã quét" backTo="/history">
+    <ScanPage title="Kết quả đã quét" backTo="/history" dim>
       {!ready ? (
         <ActivityIndicator color={scanColors.green} />
       ) : !token ? (

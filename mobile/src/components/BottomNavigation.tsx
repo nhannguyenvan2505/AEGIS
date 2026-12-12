@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, tabBar } from '../constants/theme';
 import { s } from '../styles/generated/styles';
+import { keepSize } from '../styles/scale';
 
 type NavigationTab = {
   id: string;
@@ -162,7 +163,7 @@ function NavigationItem({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
-        maxFontSizeMultiplier={1}
+        maxFontSizeMultiplier={keepSize(1)}
         style={[s.bottomNavLabel, selected && s.bottomNavLabelSelected]}
       >
         {tab.label}

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 
 export function LensHeader({
   eyebrow,
@@ -24,10 +25,10 @@ export function LensHeader({
         <Icon name="arrow-left" size={22} color="#132b23" />
       </Pressable>
       <View style={s.lensHeading}>
-        <Text maxFontSizeMultiplier={1.2} style={s.lensEyebrow}>
+        <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensEyebrow}>
           {eyebrow}
         </Text>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={s.lensTitle}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={keepSize(1.2)} style={s.lensTitle}>
           {title}
         </Text>
       </View>
@@ -85,7 +86,7 @@ export function LensRound({
       <View style={[s.lensRoundCircle, primary && s.lensShutter]}>
         <Icon name={icon} size={primary ? 30 : 22} color={primary ? '#ffffff' : '#0a7544'} />
       </View>
-      <Text maxFontSizeMultiplier={1.1} style={s.lensRoundText}>
+      <Text maxFontSizeMultiplier={keepSize(1.1)} style={s.lensRoundText}>
         {label}
       </Text>
     </Pressable>
@@ -178,14 +179,14 @@ export function LensGuide() {
             <View style={s.lensTipIcon}>
               <Icon name={icon} size={18} color="#0a7544" />
             </View>
-            <Text maxFontSizeMultiplier={1.1} style={s.lensTipText}>
+            <Text maxFontSizeMultiplier={keepSize(1.1)} style={s.lensTipText}>
               {label}
             </Text>
           </View>
         ))}
       </View>
       <View>
-        <Text maxFontSizeMultiplier={1.2} style={s.lensSectionTitle}>
+        <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensSectionTitle}>
           AI nhận diện được 3 bệnh
         </Text>
         <View style={s.lensDiseases}>
@@ -198,10 +199,10 @@ export function LensGuide() {
                 accessible={false}
               />
               <View style={s.lensDiseaseBody}>
-                <Text maxFontSizeMultiplier={1.2} style={s.lensDiseaseName}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseName}>
                   {item.name}
                 </Text>
-                <Text maxFontSizeMultiplier={1.2} style={s.lensDiseaseText}>
+                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseText}>
                   {item.sign}
                 </Text>
               </View>

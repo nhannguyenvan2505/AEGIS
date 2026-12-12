@@ -2,6 +2,7 @@ import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
+import { keepSize } from '../../../styles/scale';
 
 type LoginFieldProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   label: string;
@@ -29,7 +30,7 @@ export function LoginField({
 
   return (
     <View style={s.loginField}>
-      <Text maxFontSizeMultiplier={1.2} style={s.loginFieldLabel}>
+      <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginFieldLabel}>
         {label}
       </Text>
       <View
@@ -42,7 +43,7 @@ export function LoginField({
           placeholderTextColor="#6b7a72"
           selectionColor="#0b7a54"
           underlineColorAndroid="transparent"
-          maxFontSizeMultiplier={1.2}
+          maxFontSizeMultiplier={keepSize(1.2)}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete={password ? 'off' : inputProps.autoComplete}

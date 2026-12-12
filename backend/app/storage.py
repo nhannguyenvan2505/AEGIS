@@ -131,9 +131,9 @@ def with_confidence_level(detection, likely_from):
 # The message is not stored: for the three saved statuses the AI service sends a fixed sentence.
 # This copy must match MESSAGES in ai_service/api/diagnosis.py (a test compares them).
 DIAGNOSIS_MESSAGES = {
-    'healthy': 'Không phát hiện vùng bệnh trên cây lúa ở ngưỡng hiện tại. Đây chưa phải xác nhận cây khỏe; hãy tiếp tục theo dõi.',
-    'uncertain_lesion': 'Có dấu hiệu bất thường nhưng độ tin cậy chưa đạt ngưỡng kết luận bệnh. Cần kiểm tra thực địa hoặc chụp lại cận cảnh.',
-    'disease_detected': 'Phát hiện vùng nghi bệnh trên cây lúa; cần xác minh thực địa.',
+    'healthy': 'Không phát hiện vùng bệnh trên cây lúa ở ngưỡng hiện tại. Đây chưa phải xác nhận cây khỏe; hãy tiếp tục theo dõi. Hệ thống chỉ nhận diện 3 bệnh: đạo ôn, đốm nâu, khô vằn; các bệnh khác có thể bị nhận nhầm.',
+    'uncertain_lesion': 'Có dấu hiệu bất thường nhưng độ tin cậy chưa đạt ngưỡng kết luận bệnh. Cần kiểm tra thực địa hoặc chụp lại cận cảnh. Hệ thống chỉ nhận diện 3 bệnh: đạo ôn, đốm nâu, khô vằn; các bệnh khác có thể bị nhận nhầm.',
+    'disease_detected': 'Phát hiện vùng nghi bệnh trên cây lúa; cần xác minh thực địa. Hệ thống chỉ nhận diện 3 bệnh: đạo ôn, đốm nâu, khô vằn; các bệnh khác có thể bị nhận nhầm.',
 }
 
 

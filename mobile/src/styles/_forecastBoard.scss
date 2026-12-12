@@ -66,3 +66,39 @@
   margin-top: 10px;
   margin-bottom: 0px;
 }
+
+// Narrow screens or large system fonts: the summary tiles and field cards get shorter.
+.fcTilesCompact {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.fcTileCompact {
+  border-radius: 14px;
+  padding: 6px 8px;
+}
+.fcTileTopCompact {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.fcTileCountCompact {
+  font-size: 20px;
+  line-height: 25px;
+}
+.fcTileLabelCompact {
+  font-size: 11px;
+  line-height: 15px;
+}
+.fcFarmCompact {
+  margin-bottom: 6px;
+}
+.fcFarmNameCompact {
+  font-size: 14px;
+  line-height: 19px;
+}
+.fcFarmAddressCompact {
+  font-size: 11px;
+}
+.fcSmallCompact {
+  font-size: 11px;
+  line-height: 16px;
+}
