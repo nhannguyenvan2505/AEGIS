@@ -202,7 +202,6 @@ export function DetailReadings({ readings, plotId }: { readings: IotReadings; pl
         unit="°C"
         icon="thermometer"
         single={single}
-        accent={colors.warning}
         min={15}
         max={40}
       />
@@ -212,29 +211,24 @@ export function DetailReadings({ readings, plotId }: { readings: IotReadings; pl
         unit="%"
         icon="droplet"
         single={single}
-        accent={colors.info}
         min={0}
         max={100}
       />
       <HomeMetric
         label="pH đất"
         value={soilPh}
-        simulated
         unit="pH"
         icon="activity"
         single={single}
-        accent="#7c3aed"
         min={4}
         max={9}
       />
       <HomeMetric
         label="Lượng mưa"
         value={rainfall}
-        simulated
         unit="mm"
         icon="cloud-rain"
         single={single}
-        accent="#0d9488"
         min={0}
         max={50}
       />

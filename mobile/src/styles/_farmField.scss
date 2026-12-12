@@ -175,17 +175,18 @@ $flTint: #dcf3e3;
   align-items: center;
   gap: 10px;
   border-radius: 14px;
-  background-color: $bg;
+  // Same grey and soft black as the sensor tiles on the home screen.
+  background-color: #eceeed;
   padding: 10px 12px;
 }
 .flReadingValue {
-  color: $flInk;
+  color: #3d4a44;
   font-size: 18px;
   line-height: 24px;
   font-weight: 800;
 }
 .flReadingLabel {
-  color: $flMuted;
+  color: #3d4a44;
   font-size: 12px;
   line-height: 16px;
 }
@@ -291,17 +292,4 @@ $flTint: #dcf3e3;
 .flOpenCompact {
   min-height: 40px;
   margin-top: 8px;
-}
-// Reading tiles carry the colour of their sensor, as on the home screen.
-.flReadingTemperature {
-  background-color: #fff0e3;
-}
-.flReadingHumidity {
-  background-color: #e3f2ff;
-}
-.flReadingSoil {
-  background-color: #e4f7e6;
-}
-.flReadingRain {
-  background-color: #eee9ff;
 }

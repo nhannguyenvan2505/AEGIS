@@ -4,7 +4,7 @@ import { Icon, type IconName } from '../../../components/Design';
 import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
-import { SimulatedTag } from '../../dashboard/components/SimulatedTag';
+import { SENSOR_COLOR } from '../../dashboard/sensorLook';
 import { simulatedSensors } from '../../dashboard/simulatedSensors';
 import { fieldLooks, fieldStatus } from '../fieldStatus';
 import type { FieldItem } from '../useFarmPlots';
@@ -15,31 +15,21 @@ const number = (value: number) =>
 
 export function Reading({
   icon,
-  color,
   label,
   value,
-  simulated,
 }: {
   icon: IconName;
-  color: string;
   label: string;
   value: string;
-  simulated?: boolean;
 }) {
   const compact = useCompactLayout();
-  const tone = {
-    thermometer: s.flReadingTemperature,
-    droplet: s.flReadingHumidity,
-    activity: s.flReadingSoil,
-    'cloud-rain': s.flReadingRain,
-  }[icon as string];
   return (
     <View
-      style={[s.flReading, compact && s.flReadingCompact, tone]}
+      style={[s.flReading, compact && s.flReadingCompact]}
       accessible
-      accessibilityLabel={`${label} ${value}${simulated ? ', số mô phỏng' : ''}`}
+      accessibilityLabel={`${label} ${value}`}
     >
-      <Icon name={icon} size={compact ? 16 : 20} color={color} />
+      <Icon name={icon} size={compact ? 16 : 20} color={SENSOR_COLOR} />
       <View style={s.farmGrow}>
         <Text
           maxFontSizeMultiplier={compact ? keepSize(1) : keepSize(1.2)}
@@ -53,7 +43,6 @@ export function Reading({
         >
           {label}
         </Text>
-        {simulated && <SimulatedTag />}
       </View>
     </View>
   );
@@ -142,13 +131,11 @@ export function PlotCard({
           <View style={[s.flReadings, compact && s.flReadingsCompact]}>
             <Reading
               icon="thermometer"
-              color="#d2570c"
               label="Nhiệt độ"
               value={`${number(reading.temperature)}°C`}
             />
             <Reading
               icon="droplet"
-              color="#0b6a99"
               label="Độ ẩm"
               value={`${number(reading.humidity)}%`}
             />
@@ -156,16 +143,12 @@ export function PlotCard({
           <View style={[s.flReadings, compact && s.flReadingsCompact]}>
             <Reading
               icon="activity"
-              color="#1f9d47"
               label="pH đất"
-              simulated
               value={simulated.soilPh.toFixed(1).replace('.', ',')}
             />
             <Reading
               icon="cloud-rain"
-              color="#6c4ce0"
               label="Lượng mưa"
-              simulated
               value={`${number(simulated.rainfall)} mm`}
             />
           </View>

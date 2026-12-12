@@ -25,25 +25,25 @@ export const forecastBoard = StyleSheet.create({
     "paddingLeft": fitSpace(12)
   },
   fcTileAlert: {
-    "backgroundColor": "#fff0b8",
-    "borderTopColor": "#f0b800",
-    "borderRightColor": "#f0b800",
-    "borderBottomColor": "#f0b800",
-    "borderLeftColor": "#f0b800"
+    "backgroundColor": "#f5efdd",
+    "borderTopColor": "#ddcb97",
+    "borderRightColor": "#ddcb97",
+    "borderBottomColor": "#ddcb97",
+    "borderLeftColor": "#ddcb97"
   },
   fcTileSafe: {
-    "backgroundColor": "#d6f5df",
-    "borderTopColor": "#8fd6a8",
-    "borderRightColor": "#8fd6a8",
-    "borderBottomColor": "#8fd6a8",
-    "borderLeftColor": "#8fd6a8"
+    "backgroundColor": "#e4efe7",
+    "borderTopColor": "#c3dacb",
+    "borderRightColor": "#c3dacb",
+    "borderBottomColor": "#c3dacb",
+    "borderLeftColor": "#c3dacb"
   },
   fcTileNone: {
-    "backgroundColor": "#eef1ee",
-    "borderTopColor": "#d3ddd6",
-    "borderRightColor": "#d3ddd6",
-    "borderBottomColor": "#d3ddd6",
-    "borderLeftColor": "#d3ddd6"
+    "backgroundColor": "#eceeed",
+    "borderTopColor": "#dcdfdd",
+    "borderRightColor": "#dcdfdd",
+    "borderBottomColor": "#dcdfdd",
+    "borderLeftColor": "#dcdfdd"
   },
   fcTileTop: {
     "flexDirection": "row",

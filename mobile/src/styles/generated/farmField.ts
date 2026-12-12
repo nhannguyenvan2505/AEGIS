@@ -234,20 +234,20 @@ export const farmField = StyleSheet.create({
     "borderTopRightRadius": 14,
     "borderBottomRightRadius": 14,
     "borderBottomLeftRadius": 14,
-    "backgroundColor": "#f6f7f5",
+    "backgroundColor": "#eceeed",
     "paddingTop": fitSpace(10),
     "paddingRight": fitSpace(12),
     "paddingBottom": fitSpace(10),
     "paddingLeft": fitSpace(12)
   },
   flReadingValue: {
-    "color": "#132b23",
+    "color": "#3d4a44",
     "fontSize": fitText(18),
     "lineHeight": fitText(24),
     "fontWeight": "800"
   },
   flReadingLabel: {
-    "color": "#52645a",
+    "color": "#3d4a44",
     "fontSize": fitText(12),
     "lineHeight": fitText(16)
   },
@@ -384,17 +384,5 @@ export const farmField = StyleSheet.create({
   flOpenCompact: {
     "minHeight": fitHeight(40),
     "marginTop": fitSpace(8)
-  },
-  flReadingTemperature: {
-    "backgroundColor": "#fff0e3"
-  },
-  flReadingHumidity: {
-    "backgroundColor": "#e3f2ff"
-  },
-  flReadingSoil: {
-    "backgroundColor": "#e4f7e6"
-  },
-  flReadingRain: {
-    "backgroundColor": "#eee9ff"
   },
 });

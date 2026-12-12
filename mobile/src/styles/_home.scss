@@ -37,9 +37,8 @@
   padding: 12px;
   gap: 8px;
   border-radius: $radiusCardSmall;
-  background-color: $card;
-  border-width: 1px;
-  border-color: $divider;
+  // Same grey and soft black as the sensor tiles on the home screen.
+  background-color: #eceeed;
 }
 .homeMetricFull {
   flex-basis: 100%;
@@ -51,19 +50,19 @@
 }
 .homeMetricLabel {
   flex: 1;
-  color: $muted;
+  color: #3d4a44;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .homeMetricValue {
-  color: $ink;
+  color: #3d4a44;
   font-size: 22px;
   line-height: 28px;
   font-weight: 700;
 }
 .homeMetricUnit {
-  color: $muted;
+  color: #52645a;
   font-size: 12px;
   font-weight: 500;
 }
@@ -115,7 +114,7 @@
 .homeMetricBar {
   height: 4px;
   border-radius: 2px;
-  background-color: $divider;
+  background-color: #d5dad7;
   overflow: hidden;
 }
 .homeMetricBarFill {

@@ -12,12 +12,12 @@ import { fetchEsp32HourlyRisk, type Esp32HourlyRisk } from '../../prediction/iot
 
 type Level = 'safe' | 'warning' | 'danger' | 'none';
 type RiskLook = { label: string; icon: IconName; color: string; background: string; border: string };
-// Same tints as the summary tiles on the forecast page.
+// Muted tints that sit with the grey sensor tiles; green, amber and red still tell the level apart.
 const looks: Record<Level, RiskLook> = {
-  safe: { label: 'Ổn định', icon: 'check-circle', color: '#05532f', background: '#d6f5df', border: '#8fd6a8' },
-  warning: { label: 'Cần chú ý', icon: 'alert-triangle', color: '#7a4a00', background: '#fff0b8', border: '#f0b800' },
-  danger: { label: 'Nguy cơ cao', icon: 'alert-octagon', color: '#9b1c1c', background: '#fde3e1', border: '#e5352b' },
-  none: { label: 'Chưa có số đo', icon: 'minus', color: '#52645a', background: '#eef1ee', border: '#d3ddd6' },
+  safe: { label: 'Ổn định', icon: 'check-circle', color: '#05532f', background: '#e4efe7', border: '#c3dacb' },
+  warning: { label: 'Cần chú ý', icon: 'alert-triangle', color: '#7d5c14', background: '#f5efdd', border: '#ddcb97' },
+  danger: { label: 'Nguy cơ cao', icon: 'alert-octagon', color: '#93342c', background: '#f5e5e3', border: '#dcb4ae' },
+  none: { label: 'Chưa có số đo', icon: 'minus', color: '#52645a', background: '#eceeed', border: '#dcdfdd' },
 };
 const DAYS = ['Hôm nay', 'Ngày mai', 'Ngày kia'];
 const RANK = { low: 0, medium: 1, high: 2, critical: 3 } as const;
