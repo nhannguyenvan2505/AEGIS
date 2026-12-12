@@ -27,6 +27,14 @@ powershell -ExecutionPolicy Bypass -File tools/setup_midterm.ps1 -IncludeImageAI
 & .ackend\.venv\Scripts\python.exe tools/provision_midterm_model.py --artifact gatekeeper
 ```
 
+**Detector ghép 5 model (khuyến nghị, chính xác hơn V4 nhưng chậm khoảng 5 lần):**
+
+```powershell
+& .\backend\.venv\Scripts\python.exe tools/provision_midterm_model.py --artifact ensemble
+```
+
+Không có các file này thì dịch vụ AI vẫn chạy bằng V4 (kèm cảnh báo trong log).
+
 Đã tải file bằng trình duyệt: thêm `--source 'C:\Downloads\gate_v4s_last.pt'`. Kiểm tra: `GET http://127.0.0.1:8000/v2/health` phải có `"production_ready": true`.
 
 Muốn thử forecast/IoT trước, bỏ `-IncludeImageAI`. Cấu hình và volumes được giữ khi chạy setup lần sau; không thay password sau khi database đã khởi tạo nếu chưa đồng bộ tài khoản trong database.

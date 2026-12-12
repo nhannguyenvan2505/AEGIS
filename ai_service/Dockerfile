@@ -12,7 +12,7 @@ COPY api/requirements.txt api/requirements-serve.txt ./
 # CPU PyTorch first; otherwise ultralytics pulls the much larger CUDA build.
 RUN pip install --no-cache-dir torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu \
     && pip install --no-cache-dir -r requirements.txt -r requirements-serve.txt
-COPY api/app.py api/diagnosis.py api/checkpoint.json api/gatekeeper.json ./
+COPY api/app.py api/diagnosis.py api/ensemble_detector.py api/checkpoint.json api/gatekeeper.json api/ensemble.json ./
 
 RUN useradd --system --uid 10001 --no-create-home aegis
 
