@@ -77,13 +77,11 @@ export function ForecastFieldCard({
           <View style={[s.flReadings, compact && s.flReadingsCompact]}>
             <Reading
               icon="thermometer"
-              color="#d2570c"
               label="Nhiệt độ"
               value={`${forecastNumber(reading.temperature)}°C`}
             />
             <Reading
               icon="droplet"
-              color="#0b6a99"
               label="Độ ẩm"
               value={`${forecastNumber(reading.humidity)}%`}
             />
@@ -91,16 +89,12 @@ export function ForecastFieldCard({
           <View style={[s.flReadings, compact && s.flReadingsCompact]}>
             <Reading
               icon="activity"
-              color="#1f9d47"
               label="pH đất"
-              simulated
               value={simulated.soilPh.toFixed(1).replace('.', ',')}
             />
             <Reading
               icon="cloud-rain"
-              color="#6c4ce0"
               label="Lượng mưa"
-              simulated
               value={`${forecastNumber(simulated.rainfall)} mm`}
             />
           </View>

@@ -6,7 +6,7 @@ import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { forecastNumber } from '../../prediction/forecastFields';
-import { SimulatedTag } from './SimulatedTag';
+import { SENSOR_COLOR } from '../sensorLook';
 
 export const homeColors = {
   ink: colors.textPrimary,
@@ -66,20 +66,16 @@ export function HomeMetric({
   unit,
   icon,
   single,
-  accent,
   min,
   max,
-  simulated,
 }: {
   label: string;
   value: number | null;
   unit: string;
   icon: IconName;
   single: boolean;
-  accent: string;
   min: number;
   max: number;
-  simulated?: boolean;
 }) {
   const ratio = value === null ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min)));
   const missing = value === null ? 'Chưa có số đo' : '';
@@ -87,10 +83,10 @@ export function HomeMetric({
     <View
       style={[s.homeMetric, single && s.homeMetricFull]}
       accessible
-      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}${simulated ? ', số mô phỏng' : ''}`}`}
+      accessibilityLabel={`${label}: ${value === null ? missing : `${forecastNumber(value)} ${unit}`}`}
     >
       <View style={s.homeMetricHeading}>
-        <Icon name={icon} size={15} color={accent} />
+        <Icon name={icon} size={15} color={SENSOR_COLOR} />
         <Text numberOfLines={1} maxFontSizeMultiplier={keepSize(1.15)} style={s.homeMetricLabel}>
           {label}
         </Text>
@@ -114,11 +110,10 @@ export function HomeMetric({
         <View
           style={[
             s.homeMetricBarFill,
-            { width: `${Math.round(ratio * 100)}%`, backgroundColor: accent },
+            { width: `${Math.round(ratio * 100)}%`, backgroundColor: SENSOR_COLOR },
           ]}
         />
       </View>
-      {simulated && value !== null && <SimulatedTag />}
     </View>
   );
 }

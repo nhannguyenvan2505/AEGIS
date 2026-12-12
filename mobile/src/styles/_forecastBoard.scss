@@ -12,17 +12,18 @@
   border-width: 1px;
   padding: 12px;
 }
+// Muted tints, the same as the 72-hour risk tiles on the home screen: the colour only hints at the level.
 .fcTileAlert {
-  background-color: #fff0b8;
-  border-color: #f0b800;
+  background-color: #f5efdd;
+  border-color: #ddcb97;
 }
 .fcTileSafe {
-  background-color: #d6f5df;
-  border-color: #8fd6a8;
+  background-color: #e4efe7;
+  border-color: #c3dacb;
 }
 .fcTileNone {
-  background-color: #eef1ee;
-  border-color: #d3ddd6;
+  background-color: #eceeed;
+  border-color: #dcdfdd;
 }
 .fcTileTop {
   flex-direction: row;

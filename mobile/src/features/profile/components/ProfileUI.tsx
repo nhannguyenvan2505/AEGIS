@@ -20,6 +20,7 @@ import { colors } from '../../../constants/theme';
 import { AppHeader, HeaderIconButton } from '../../../components/AppHeader';
 import { PageBackdrop } from '../../../components/PageBackdrop';
 import { Icon, type IconName } from '../../../components/Design';
+import { SENSOR_COLOR } from '../../dashboard/sensorLook';
 import { s } from '../../../styles/generated/styles';
 import { profileInitial, profilePhone, type PersonalProfile } from '../profileModel';
 
@@ -145,7 +146,7 @@ export function ProfileSetting({
   subtitle,
   icon,
   onPress,
-  color = '#0a7544',
+  color = SENSOR_COLOR,
   tint = '#dcf3e3',
   testID,
 }: {

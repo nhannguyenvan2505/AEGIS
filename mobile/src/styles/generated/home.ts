@@ -46,15 +46,7 @@ export const home = StyleSheet.create({
     "borderTopRightRadius": 14,
     "borderBottomRightRadius": 14,
     "borderBottomLeftRadius": 14,
-    "backgroundColor": "#ffffff",
-    "borderTopWidth": 1,
-    "borderRightWidth": 1,
-    "borderBottomWidth": 1,
-    "borderLeftWidth": 1,
-    "borderTopColor": "#e5e9e6",
-    "borderRightColor": "#e5e9e6",
-    "borderBottomColor": "#e5e9e6",
-    "borderLeftColor": "#e5e9e6"
+    "backgroundColor": "#eceeed"
   },
   homeMetricFull: {
     "flexBasis": "100%"
@@ -68,19 +60,19 @@ export const home = StyleSheet.create({
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "color": "#4b5563",
+    "color": "#3d4a44",
     "fontSize": fitText(12),
     "lineHeight": fitText(16),
-    "fontWeight": "500"
+    "fontWeight": "600"
   },
   homeMetricValue: {
-    "color": "#111827",
+    "color": "#3d4a44",
     "fontSize": fitText(22),
     "lineHeight": fitText(28),
     "fontWeight": "700"
   },
   homeMetricUnit: {
-    "color": "#4b5563",
+    "color": "#52645a",
     "fontSize": fitText(12),
     "fontWeight": "500"
   },
@@ -139,7 +131,7 @@ export const home = StyleSheet.create({
     "borderTopRightRadius": 2,
     "borderBottomRightRadius": 2,
     "borderBottomLeftRadius": 2,
-    "backgroundColor": "#e5e9e6",
+    "backgroundColor": "#d5dad7",
     "overflow": "hidden"
   },
   homeMetricBarFill: {

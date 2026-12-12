@@ -111,21 +111,21 @@ function Overview({ levels }: { levels: FieldLevel[] }) {
       count: alerting,
       icon: 'alert-triangle' as const,
       style: s.fcTileAlert,
-      color: '#8a4b00',
+      color: '#7d5c14',
     },
     {
       label: 'Ổn định',
       count: safe,
       icon: 'check-circle' as const,
       style: s.fcTileSafe,
-      color: '#087a3e',
+      color: '#05532f',
     },
     {
       label: 'Chưa có số đo',
       count: none,
       icon: 'wifi-off' as const,
       style: s.fcTileNone,
-      color: '#52645a',
+      color: '#3d4a44',
     },
   ];
   return (

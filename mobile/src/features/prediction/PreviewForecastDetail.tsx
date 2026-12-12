@@ -135,13 +135,11 @@ export function PreviewForecastDetail({
             <View style={s.flReadings}>
               <Reading
                 icon="thermometer"
-                color="#d2570c"
                 label="Nhiệt độ"
                 value={`${forecastNumber(reading.temperature)}°C`}
               />
               <Reading
                 icon="droplet"
-                color="#0b6a99"
                 label="Độ ẩm"
                 value={`${forecastNumber(reading.humidity)}%`}
               />

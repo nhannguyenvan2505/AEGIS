@@ -65,8 +65,6 @@ export function ProfileScreen() {
           title="Báo cáo thống kê"
           subtitle="Tổng quan ruộng và mùa vụ"
           icon="stats-chart"
-          color="#8a5a00"
-          tint="#fff0c2"
           testID="profile-reports"
           onPress={() => router.push('/reports')}
         />
@@ -74,24 +72,18 @@ export function ProfileScreen() {
           title="Lịch sử quét lá"
           subtitle="Xem lại các lần kiểm tra bệnh"
           icon="time"
-          color="#0b6a99"
-          tint="#dcf0fa"
           onPress={() => router.push('/history')}
         />
         <ProfileSetting
           title="Đổi mật khẩu"
           subtitle="Cập nhật mật khẩu đăng nhập"
           icon="lock-closed"
-          color="#5b3fc4"
-          tint="#ede8fd"
           onPress={() => router.push('/change-password')}
         />
         <ProfileSetting
           title="Cài đặt thông báo"
           subtitle="Quản lý cảnh báo và nhắc nhở"
           icon="notifications"
-          color="#a8560a"
-          tint="#ffebd2"
           onPress={() => setSheet('notifications')}
         />
         <ProfileSetting

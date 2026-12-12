@@ -273,12 +273,12 @@ export const homeDashboard = StyleSheet.create({
     "borderBottomLeftRadius": 9
   },
   dashSensorLabel: {
-    "color": "#132b23",
+    "color": "#3d4a44",
     "fontSize": fitText(11),
     "fontWeight": "600"
   },
   dashSensorValue: {
-    "color": "#132b23",
+    "color": "#3d4a44",
     "fontSize": fitText(17),
     "lineHeight": fitText(22),
     "fontWeight": "700"
