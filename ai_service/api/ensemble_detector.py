@@ -23,9 +23,12 @@ def member_path(member):
     return ROOT / Path(member["target"]).relative_to("ai_service")
 
 
-def composite_sha256(members):
-    """The ensemble's pin: SHA-256 of '<name>:<sha256>' lines in manifest order."""
-    text = "".join(f"{m['name']}:{m['sha256']}\n" for m in members)
+def composite_sha256(members, mirrored=False):
+    """The ensemble's pin: SHA-256 of '<name>:<sha256>' lines in manifest order.
+
+    Mirrored inference changes what the service answers with the same files, so it adds a line of its own.
+    """
+    text = "".join(f"{m['name']}:{m['sha256']}\n" for m in members) + ("flip_horizontal\n" if mirrored else "")
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -77,6 +80,7 @@ class EnsembleDetector:
         spec = read_manifest(manifest)
         self.members = spec["members"]
         self.fusion = spec["fusion"]
+        self.mirrored = bool(self.fusion.get("flip_horizontal"))  # each member also sees the mirrored photo
         self.pre_filter_conf = float(self.fusion["pre_filter_conf"])  # the thresholds were calibrated at this value
         self.thresholds = dict(spec["thresholds"])
         self.class_names = dict(CLASS_NAMES)
@@ -87,7 +91,8 @@ class EnsembleDetector:
                 raise FileNotFoundError(f"Ensemble member missing: {path}. Run tools/provision_midterm_model.py --artifact ensemble")
             digests[member["name"]] = file_sha256(path)
         wrong = [m["name"] for m in self.members if digests[m["name"]] != m["sha256"]]
-        self.model_sha256 = composite_sha256([{"name": m["name"], "sha256": digests[m["name"]]} for m in self.members])
+        self.model_sha256 = composite_sha256([{"name": m["name"], "sha256": digests[m["name"]]} for m in self.members],
+                                             self.mirrored)
         self.pinned = not wrong and self.model_sha256 == spec["sha256"]
         if not self.pinned:
             if os.environ.get("AEGIS_ALLOW_UNPINNED_MODELS") != "1":
@@ -104,7 +109,7 @@ class EnsembleDetector:
                 raise ValueError(f"Member {member['name']} class mapping differs from the API contract")
             self.models.append((model, int(member["imgsz"])))
         self.model_version = spec["version"] if self.pinned else "aegis-detector-ensemble-candidate"
-        self.model_name = f"yolo11 ensemble ({len(self.members)} models)"
+        self.model_name = f"yolo11 ensemble ({len(self.members)} models{', mirrored' if self.mirrored else ''})"
         self.imgsz = "/".join(sorted({str(m['imgsz']) for m in self.members}))
         self.checkpoint_label = manifest
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -112,13 +117,20 @@ class EnsembleDetector:
 
     def predict(self, pixels, conf=0.15):
         source = np.ascontiguousarray(pixels[:, :, ::-1])
-        per_model = []
+        views = [(source, False)]
+        if self.mirrored:
+            views.append((np.ascontiguousarray(source[:, ::-1]), True))
+        per_model = []  # one entry per model and view; agreement is counted over all of them
         with self.lock:
             for model, size in self.models:
-                r = model.predict(source=source, imgsz=size, conf=self.pre_filter_conf, iou=self.fusion["predict_iou"],
-                                  max_det=self.fusion["max_det"], device=0 if self.device == "cuda:0" else "cpu",
-                                  quantize=None, verbose=False)[0].boxes
-                per_model.append((r.xyxy.cpu().numpy(), r.conf.cpu().numpy(), r.cls.cpu().numpy().astype(int)))
+                for view, flipped in views:
+                    r = model.predict(source=view, imgsz=size, conf=self.pre_filter_conf, iou=self.fusion["predict_iou"],
+                                      max_det=self.fusion["max_det"], device=0 if self.device == "cuda:0" else "cpu",
+                                      quantize=None, verbose=False)[0].boxes
+                    xyxy = r.xyxy.cpu().numpy()
+                    if flipped:
+                        xyxy = xyxy[:, [2, 1, 0, 3]] * [-1, 1, -1, 1] + [source.shape[1], 0, source.shape[1], 0]
+                    per_model.append((xyxy, r.conf.cpu().numpy(), r.cls.cpu().numpy().astype(int)))
         boxes, scores, classes = fuse(per_model, self.fusion["iou"])
         return [{"class_id": int(c), "confidence": float(s), "xyxy": b.tolist()}
                 for b, s, c in zip(boxes, scores, classes) if s >= conf]

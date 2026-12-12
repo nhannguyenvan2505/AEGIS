@@ -143,6 +143,8 @@ Chỉ số theo ảnh không phải mAP và không đo vị trí khoanh. Báo sa
 
 Ngưỡng do leader AI chốt 12/12/2026: `disease_conf_min` 0,15, `uncertain_conf_min` 0,08. Điểm ghép có thang khác điểm của một model (bằng trung bình điểm nhân tỷ lệ model đồng ý), nên không so trực tiếp với ngưỡng 0,25/0,10 của V4; `/predict` cũ dùng ngưỡng 0,15 khi chạy bản ghép. Mục tiêu NFR02 (trên 85%) vẫn chưa đạt; chưa đo trên ảnh thực địa. Đo 12/12 trên CPU laptop: detector 778 ms/ảnh (V4 94 ms), khoảng 8 lần; một request `/v2/diagnose` trong container khoảng 0,9–1,0 s.
 
+**Thêm ảnh lật ngang (12/12, `fusion.flip_horizontal`):** mỗi model chạy thêm trên ảnh lật, khung được đổi về tọa độ ảnh gốc rồi ghép chung (10 nguồn). Test 520 ảnh, nhãn gốc: mAP50 công cụ đánh giá 76,1% → 77,1% (đạo ôn 72,0; đốm nâu 81,8; khô vằn 77,6); chạy từng ảnh qua mã dịch vụ 73,1% → 73,8%; ở ngưỡng 0,15 độ chính xác/độ phủ 71,3/69,3 → 70,9/71,2; tỉ lệ ảnh gọi đúng bệnh chính không đổi (92,9%). CPU laptop: detector 435 → 863 ms (trung vị, đo cùng một lượt). Các số "Ghép 5 model" ở trên đo khi chưa lật.
+
 Cài: `python tools/provision_midterm_model.py --artifact ensemble`. `AEGIS_DETECTOR=auto` (mặc định) dùng bản ghép nếu đủ file, ngược lại V4; `single` buộc dùng V4; `ensemble` buộc dùng bản ghép (thiếu file thì báo lỗi). Nhãn test đã sửa (227 vùng thiếu) chỉ để tham khảo: V4 73,4%, ghép 78,1%.
 
 ### Chạy chức năng nhận diện lúa / không phải lúa
