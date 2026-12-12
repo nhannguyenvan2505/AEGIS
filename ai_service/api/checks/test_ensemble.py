@@ -55,9 +55,13 @@ class CompositeTests(unittest.TestCase):
         self.assertNotEqual(ens.composite_sha256([a, b]), ens.composite_sha256([b, a]))
         self.assertNotEqual(ens.composite_sha256([a, b]), ens.composite_sha256([a, dict(b, sha256='3' * 64)]))
 
+    def test_mirroring_is_part_of_the_pin(self):
+        members = [{'name': 'a', 'sha256': '1' * 64}]
+        self.assertNotEqual(ens.composite_sha256(members), ens.composite_sha256(members, True))
+
     def test_shipped_manifest_is_consistent(self):
         spec_ = ens.read_manifest('ensemble.json')
-        self.assertEqual(ens.composite_sha256(spec_['members']), spec_['sha256'])
+        self.assertEqual(ens.composite_sha256(spec_['members'], spec_['fusion']['flip_horizontal']), spec_['sha256'])
         self.assertEqual(len({m['target'] for m in spec_['members']}), len(spec_['members']))
         self.assertEqual(spec_['thresholds'], {'disease_conf_min': 0.15, 'uncertain_conf_min': 0.08})
         for member in spec_['members']:
@@ -130,6 +134,27 @@ class LoadingTests(unittest.TestCase):
         out = detector.predict(pixels, conf=0.15)
         self.assertEqual([(d['class_id'], round(d['confidence'], 3)) for d in out], [(1, 0.3)])
         self.assertEqual(detector.predict(pixels, conf=0.35), [])
+
+    def test_mirrored_boxes_come_back_in_the_photos_coordinates(self):
+        self.spec['fusion']['flip_horizontal'] = True
+        self.spec['sha256'] = ens.composite_sha256(self.members, True)
+        seen = []
+
+        class Mirror(FakeYOLO):
+            def predict(self, **kwargs):
+                left = kwargs['source'][0, 0, 0] == 255  # the marked corner is on the left only in the original
+                seen.append(bool(left))
+                box = [10, 10, 30, 30] if left else [70, 10, 90, 30]  # the same lesion, mirrored in a 100 px photo
+                return [types.SimpleNamespace(boxes=types.SimpleNamespace(
+                    xyxy=torch.tensor([box], dtype=torch.float64), conf=torch.tensor([0.4]), cls=torch.tensor([1])))]
+
+        sys.modules['ultralytics'].YOLO = Mirror
+        pixels = np.zeros((50, 100, 3), dtype=np.uint8)
+        pixels[0, 0] = 255
+        detector = ens.EnsembleDetector()
+        out = detector.predict(pixels, conf=0.15)
+        self.assertEqual((seen, detector.pinned), ([True, False, True, False], True))
+        self.assertEqual([(d['xyxy'], round(d['confidence'], 3)) for d in out], [([10, 10, 30, 30], 0.4)])
 
     def test_pipeline_uses_the_detectors_own_thresholds(self):
         FakeYOLO.answers = {'m1.pt': one([10, 10, 50, 50], 0.34, 1), 'm2.pt': one([10, 10, 50, 50], 0.34, 1)}
