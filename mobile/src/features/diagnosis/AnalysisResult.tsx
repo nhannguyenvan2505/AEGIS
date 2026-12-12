@@ -12,6 +12,10 @@ const rejectionTitles: Record<string, string> = {
   rejected_uncertain_scope: 'Chưa chắc đây là cây lúa',
 };
 
+// Early leaf blast looks like brown spot, and the labelling rule calls such lesions brown spot.
+const BROWN_SPOT_FOLLOW_UP =
+  'Đốm nâu và đạo ôn giai đoạn đầu rất giống nhau. Hãy xem lại lá sau vài ngày; nếu vết kéo dài và có tâm xám hoặc trắng thì có thể là đạo ôn, nên báo cán bộ kỹ thuật.';
+
 type Size = { width: number; height: number };
 type Detection = Analysis['detections'][number];
 
@@ -239,6 +243,9 @@ export function AnalysisResult({
           icon="alert-triangle"
           text={`${current.confidence_label ? `${current.confidence_label}. ` : ''}Độ tin cậy thấp, cần ra ruộng kiểm tra trước khi xử lý.`}
         />
+      )}
+      {detections.some(detection => detection.disease === 'brown_spot') && (
+        <Note tone="info" icon="clock" text={BROWN_SPOT_FOLLOW_UP} />
       )}
       <Note
         tone="info"
