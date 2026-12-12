@@ -16,7 +16,7 @@ nhập; không có thì tải từ trang Release rồi dùng `--artifact ... --s
 python tools/provision_midterm_model.py
 ```
 
-Lệnh trên cũng tải 4 model của detector ghép 5 model (Release `detector-ensemble5-2026-12-12`, thêm khoảng 36 MB, chạy CPU chậm khoảng 8 lần V4 ở bước detector). Thiếu các file này dịch vụ dùng V4; đặt `AEGIS_DETECTOR=single` để buộc dùng V4.
+Lệnh trên cũng tải 4 model của detector ghép 5 model (Release `detector-ensemble5-2026-12-12`, thêm khoảng 36 MB, chạy CPU chậm khoảng 8 lần V4 ở bước detector, và gấp đôi nữa vì chạy thêm ảnh lật). Thiếu các file này dịch vụ dùng V4; đặt `AEGIS_DETECTOR=single` để buộc dùng V4.
 
 File nằm trong `ai_service/experiments/` (không vào Git). Muốn để chỗ khác thì giữ
 nguyên cấu trúc con và đặt `AEGIS_MODELS_DIR`. Thư mục được gắn **chỉ đọc**; user trong
