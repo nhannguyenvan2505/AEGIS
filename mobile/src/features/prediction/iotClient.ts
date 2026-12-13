@@ -54,6 +54,26 @@ export type Esp32HourlyRisk = {
   diseases: Partial<Record<'rice_blast' | 'sheath_blight' | 'brown_spot', Esp32DiseaseRisk>>;
 };
 
+export type Esp32InfectionDisease = {
+  risk_level: Esp32DiseaseRisk['risk_level'];
+  /** Local dates (YYYY-MM-DD) when symptoms may show; null without a strong enough episode. */
+  symptom_window: { from: string; to: string } | null;
+  reasons: string[];
+};
+
+export type Esp32InfectionRisk = {
+  status: 'forecast_ready' | 'insufficient_data';
+  message: string;
+  /** Whether the 72 hours ahead could be estimated and are part of the levels. */
+  projection_status?: 'forecast_ready' | 'insufficient_data';
+  diseases: Partial<Record<'rice_blast' | 'sheath_blight' | 'brown_spot', Esp32InfectionDisease>>;
+};
+
+export function fetchEsp32InfectionRisk(token: string, plotId: string) {
+  const params = new URLSearchParams({ plot_id: plotId });
+  return request<Esp32InfectionRisk>(`/iot/infection-risk?${params.toString()}`, {}, token, 8000);
+}
+
 export function fetchEsp32HourlyRisk(token: string, plotId: string) {
   const params = new URLSearchParams({ plot_id: plotId });
   return request<Esp32HourlyRisk>(`/iot/hourly-forecast?${params.toString()}`, {}, token, 8000);
