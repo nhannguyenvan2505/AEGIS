@@ -23,6 +23,10 @@ from .esp32_projection import (
     DEFAULT_HISTORY_HOURS,
     MIN_HISTORY_HOURS,
     assess_projected_disease_risk,
+    evaluate_projection_record,
+    hourly_means_from_readings,
+    projection_record,
+    summarize_evaluations,
 )
 from .farm import FarmError, LimitResponse, body, limit_response, owned
 from .iot_alerts import CLOCK_SKEW_SECONDS, raise_reading_alerts, raise_reconnect_alerts
@@ -60,6 +64,18 @@ _SQLITE_DDL = (
         plot_id TEXT,
         device_name TEXT,
         updated_at TEXT NOT NULL
+    )''',
+    '''CREATE TABLE IF NOT EXISTS esp32_projection_records (
+        projection_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        plot_id TEXT NOT NULL,
+        issued_at TEXT NOT NULL,
+        horizon_hours INTEGER NOT NULL,
+        method TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        evaluation TEXT,
+        evaluated_at TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE(plot_id, issued_at)
     )''',
     '''CREATE TABLE IF NOT EXISTS esp32_device_configs (
         device_uid TEXT PRIMARY KEY,
@@ -615,10 +631,68 @@ def query_esp32_hourly_forecast(config, *, plot_ids, plot_id=None, hours=DEFAULT
 
 
 def query_esp32_projection(config, *, plot_ids, plot_id=None, history_hours=DEFAULT_HISTORY_HOURS):
-    """Project the next HORIZON_HOURS hours from the plot's own recent history and score that projection."""
+    """Project the next HORIZON_HOURS hours from the plot's own recent history and score that projection.
+
+    For a single plot the projection is also kept (once per plot and issue hour) so it can be checked
+    against the readings that follow.
+    """
     safe_hours = max(MIN_HISTORY_HOURS, min(int(history_hours), MAX_WINDOW_HOURS))
-    return assess_projected_disease_risk(
+    result = assess_projected_disease_risk(
         _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=safe_hours))
+    record = projection_record(result) if plot_id else None
+    if record is not None:
+        save_projection_record(config, plot_id, record)
+    return result
+
+
+def save_projection_record(config, plot_id, record):
+    """Keep one projection per plot and issue hour; a repeat call in the same hour changes nothing."""
+    with _db_cursor(config) as (cur, is_mysql):
+        on_duplicate = ('ON DUPLICATE KEY UPDATE projection_id=projection_id' if is_mysql
+                        else 'ON CONFLICT(plot_id, issued_at) DO NOTHING')
+        cur.execute(_param(
+            f'''INSERT INTO esp32_projection_records
+               (plot_id, issued_at, horizon_hours, method, payload, created_at)
+               VALUES (%s,%s,%s,%s,%s,%s) {on_duplicate}''', is_mysql),
+            (plot_id, record['issued_at'], record['horizon_hours'], record['method'],
+             json.dumps(record, ensure_ascii=False), _utc_now()))
+        return cur.rowcount > 0
+
+
+def query_projection_history(config, *, plot_id, limit=30):
+    """Kept projections of one plot, newest first, each checked against the readings measured since."""
+    safe_limit = max(1, min(int(limit), 200))
+    with _db_cursor(config) as (cur, is_mysql):
+        cur.execute(_param('SELECT projection_id, issued_at, payload, evaluation FROM esp32_projection_records '
+                           'WHERE plot_id=%s ORDER BY issued_at DESC LIMIT %s', is_mysql), (plot_id, safe_limit))
+        rows = [dict(row) for row in cur.fetchall()]
+        pending = [row for row in rows if not row['evaluation']]
+        means = {}
+        if pending:
+            oldest = min(row['issued_at'] for row in pending)
+            cur.execute(_param('SELECT temperature, humidity, observed_at FROM esp32_telemetry_readings '
+                               'WHERE plot_id=%s AND observed_at >= %s ORDER BY observed_at ASC', is_mysql),
+                        (plot_id, oldest))
+            means = hourly_means_from_readings([dict(row) for row in cur.fetchall()])
+        now = datetime.now(timezone.utc)
+        items, evaluations = [], []
+        for row in rows:
+            if row['evaluation']:
+                evaluation = json.loads(row['evaluation'])
+            else:
+                record = json.loads(row['payload'])
+                evaluation = evaluate_projection_record(record, means, now=now)
+                if evaluation['status'] == 'complete':
+                    cur.execute(_param('UPDATE esp32_projection_records SET evaluation=%s, evaluated_at=%s '
+                                       'WHERE projection_id=%s AND evaluation IS NULL', is_mysql),
+                                (json.dumps(evaluation, ensure_ascii=False), _utc_now(), row['projection_id']))
+            evaluations.append(evaluation)
+            items.append({'issued_at': row['issued_at'], 'status': evaluation['status'],
+                          'hours_passed': evaluation['hours_passed'], 'hours_observed': evaluation['hours_observed'],
+                          'risk_check': evaluation['risk_check']})
+    return {'plot_id': plot_id, 'summary': summarize_evaluations(evaluations), 'items': items,
+            'field_validated': False,
+            'note': 'Đối chiếu dự báo với số đo thật sau đó; không dùng nhãn bệnh nên không nói được bệnh có xảy ra hay không.'}
 
 
 def _esp32_hourly_window(config, *, plot_ids, plot_id, safe_hours):
@@ -1129,6 +1203,24 @@ def enable_iot_mqtt(app):
             history_hours=history_hours,
         )
         return jsonify(success=True, plot_id=plot_id, **projection)
+
+    @bp.get('/projection-history')
+    @require_auth
+    def projection_history():
+        plot_id = request.args.get('plot_id')
+        try:
+            plot_id = str(uuid.UUID(plot_id or ''))
+        except ValueError:
+            raise FarmError('invalid_plot_id', 'plot_id phải là UUID hợp lệ.')
+        with connect(current_app.config) as db:
+            owned(db, 'plots', plot_id)
+        try:
+            limit = int(request.args.get('limit', 30))
+        except ValueError:
+            raise FarmError('invalid_limit', 'limit phải là số nguyên từ 1 đến 200.')
+        if not 1 <= limit <= 200:
+            raise FarmError('invalid_limit', 'limit phải từ 1 đến 200.')
+        return jsonify(success=True, **query_projection_history(current_app.config, plot_id=plot_id, limit=limit))
 
     @bp.post('/ingest')
     @require_auth
