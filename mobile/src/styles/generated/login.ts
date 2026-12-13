@@ -263,4 +263,14 @@ export const login = StyleSheet.create({
   loginDisabled: {
     "opacity": 0.55
   },
+  authBoot: {
+    "position": "absolute",
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0,
+    "alignItems": "center",
+    "justifyContent": "center",
+    "backgroundColor": "#0b7a54"
+  },
 });
