@@ -76,11 +76,12 @@ function LiveRisk({ token, plotId }: { token: string; plotId: string }) {
     return <RiskLine level="none" text="Chưa tải được · Chạm để thử lại" onPress={reload} />;
   if (!risk) return <RiskLine level="none" text="Đang đánh giá nguy cơ…" />;
   // Without the projection the level rests on measured hours only, so no 72 hours are promised.
-  const span = risk.projection_status === 'forecast_ready' ? 'trong 72 giờ tới' : 'theo số đo đã có';
+  // The heading already says 72 hours, so say when the level rests on measured hours only.
+  const basis = risk.projection_status === 'forecast_ready' ? '' : ' theo số đo đã có';
   const text = disease
     ? `${looks[level].label}: ${disease}`
     : level === 'safe'
-      ? `${looks.safe.label} ${span}`
+      ? `${looks.safe.label}${basis}`
       : looks.none.label;
   return <RiskLine level={level} text={text} />;
 }
@@ -88,6 +89,11 @@ function LiveRisk({ token, plotId }: { token: string; plotId: string }) {
 export function HomeRisk({ token, plotId }: { token?: string; plotId?: string }) {
   return (
     <View testID="home-risk">
+      <View style={s.dashSection}>
+        <Text accessibilityRole="header" style={s.dashSectionTitle}>
+          Nguy cơ 72 giờ tới
+        </Text>
+      </View>
       {token && plotId ? (
         <LiveRisk token={token} plotId={plotId} />
       ) : (
