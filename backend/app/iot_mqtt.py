@@ -19,6 +19,11 @@ from .esp32_hourly_forecast import (
     aggregate_esp32_hourly,
     assess_hourly_disease_risk,
 )
+from .esp32_projection import (
+    DEFAULT_HISTORY_HOURS,
+    MIN_HISTORY_HOURS,
+    assess_projected_disease_risk,
+)
 from .farm import FarmError, LimitResponse, body, limit_response, owned
 from .iot_alerts import CLOCK_SKEW_SECONDS, raise_reading_alerts, raise_reconnect_alerts
 from .iot_sensor_readings import is_sensor_payload, save_sensor_reading
@@ -603,16 +608,27 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
 
 
 def query_esp32_hourly_forecast(config, *, plot_ids, plot_id=None, hours=DEFAULT_WINDOW_HOURS):
-    """Aggregate real ESP32 readings into hourly buckets and score 24h-72h disease risk."""
+    """Aggregate real ESP32 readings into hourly buckets and score the disease risk of the hours just past."""
     safe_hours = max(1, min(int(hours), MAX_WINDOW_HOURS))
+    return assess_hourly_disease_risk(
+        _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=safe_hours))
+
+
+def query_esp32_projection(config, *, plot_ids, plot_id=None, history_hours=DEFAULT_HISTORY_HOURS):
+    """Project the next HORIZON_HOURS hours from the plot's own recent history and score that projection."""
+    safe_hours = max(MIN_HISTORY_HOURS, min(int(history_hours), MAX_WINDOW_HOURS))
+    return assess_projected_disease_risk(
+        _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=safe_hours))
+
+
+def _esp32_hourly_window(config, *, plot_ids, plot_id, safe_hours):
+    """Hourly aggregate of the last `safe_hours` hours of readings the caller may see."""
     now_utc = datetime.now(timezone.utc)
     cutoff = (now_utc - timedelta(hours=safe_hours + 1)).isoformat()
     if plot_ids is not None:
         plot_ids = list(plot_ids)
         if not plot_ids or (plot_id and plot_id not in plot_ids):
-            return assess_hourly_disease_risk(
-                aggregate_esp32_hourly([], end_at=now_utc, window_hours=safe_hours)
-            )
+            return aggregate_esp32_hourly([], end_at=now_utc, window_hours=safe_hours)
     if plot_id:
         where, values = 'r.plot_id=%s AND r.observed_at >= %s', (plot_id, cutoff)
     elif plot_ids is None:
@@ -626,8 +642,7 @@ def query_esp32_hourly_forecast(config, *, plot_ids, plot_id=None, hours=DEFAULT
     with _db_cursor(config) as (cur, is_mysql):
         cur.execute(_param(sql, is_mysql), values)
         rows = [dict(r) for r in cur.fetchall()]
-    hourly = aggregate_esp32_hourly(rows, end_at=now_utc, window_hours=safe_hours)
-    return assess_hourly_disease_risk(hourly)
+    return aggregate_esp32_hourly(rows, end_at=now_utc, window_hours=safe_hours)
 
 
 def config_topics(topic_filter, device_uid=None):
@@ -1084,6 +1099,36 @@ def enable_iot_mqtt(app):
             hours=hours,
         )
         return jsonify(success=True, plot_id=plot_id, **forecast)
+
+    @bp.get('/hourly-projection')
+    @require_auth
+    def hourly_projection():
+        plot_id = request.args.get('plot_id') or None
+        if plot_id is not None:
+            try:
+                plot_id = str(uuid.UUID(plot_id))
+            except ValueError:
+                raise FarmError('invalid_plot_id', 'plot_id phải là UUID hợp lệ.')
+            with connect(current_app.config) as db:
+                owned(db, 'plots', plot_id)
+        raw_hours = request.args.get('history_hours')
+        history_hours = DEFAULT_HISTORY_HOURS
+        if raw_hours is not None:
+            try:
+                history_hours = int(raw_hours)
+            except ValueError:
+                raise FarmError('invalid_history_hours',
+                                f'history_hours phải là số nguyên từ {MIN_HISTORY_HOURS} đến {MAX_WINDOW_HOURS}.')
+            if not MIN_HISTORY_HOURS <= history_hours <= MAX_WINDOW_HOURS:
+                raise FarmError('invalid_history_hours',
+                                f'history_hours phải từ {MIN_HISTORY_HOURS} đến {MAX_WINDOW_HOURS}.')
+        projection = query_esp32_projection(
+            current_app.config,
+            plot_ids=_user_plot_ids(current_app.config),
+            plot_id=plot_id,
+            history_hours=history_hours,
+        )
+        return jsonify(success=True, plot_id=plot_id, **projection)
 
     @bp.post('/ingest')
     @require_auth
