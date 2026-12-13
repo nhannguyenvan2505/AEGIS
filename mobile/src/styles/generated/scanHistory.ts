@@ -191,4 +191,70 @@ export const scanHistory = StyleSheet.create({
     "alignItems": "center",
     "justifyContent": "center"
   },
+  scanNoImage: {
+    "width": "100%",
+    "height": "100%",
+    "alignItems": "center",
+    "justifyContent": "center",
+    "gap": fitSpace(6),
+    "paddingTop": fitSpace(4),
+    "paddingRight": fitSpace(4),
+    "paddingBottom": fitSpace(4),
+    "paddingLeft": fitSpace(4),
+    "backgroundColor": "#e8f2ec"
+  },
+  scanNoImageBadge: {
+    "width": 88,
+    "height": 88,
+    "marginBottom": fitSpace(8),
+    "borderTopLeftRadius": 44,
+    "borderTopRightRadius": 44,
+    "borderBottomRightRadius": 44,
+    "borderBottomLeftRadius": 44,
+    "alignItems": "center",
+    "justifyContent": "center",
+    "backgroundColor": "#ffffff"
+  },
+  scanNoImageBadgeSmall: {
+    "width": 36,
+    "height": 36,
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
+    "alignItems": "center",
+    "justifyContent": "center",
+    "backgroundColor": "#ffffff"
+  },
+  scanNoImageIcon: {
+    "width": 48,
+    "height": 48
+  },
+  scanNoImageIconSmall: {
+    "width": 22,
+    "height": 22
+  },
+  scanNoImageTitle: {
+    "color": "#132b23",
+    "fontSize": fitText(16),
+    "lineHeight": fitText(22),
+    "fontWeight": "800",
+    "textAlign": "center"
+  },
+  scanNoImageNote: {
+    "color": "#52645a",
+    "fontSize": fitText(13),
+    "lineHeight": fitText(19),
+    "textAlign": "center",
+    "paddingTop": 0,
+    "paddingRight": fitSpace(16),
+    "paddingBottom": 0,
+    "paddingLeft": fitSpace(16)
+  },
+  scanNoImageCaption: {
+    "color": "#52645a",
+    "fontSize": fitText(10),
+    "lineHeight": fitText(14),
+    "textAlign": "center"
+  },
 });

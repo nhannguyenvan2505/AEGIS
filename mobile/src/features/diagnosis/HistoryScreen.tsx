@@ -9,6 +9,7 @@ import type { HistoryFilters, HistoryPage } from '../../types/domain';
 import { DateFilterSheet } from '../forecast-notifications/DateFilterSheet';
 import { dayLabel, dayRange, groupLabel } from '../forecast-notifications/dateFilter';
 import { useCompactLayout } from '../../components/useCompactLayout';
+import { ScanImagePlaceholder } from './components/ScanImagePlaceholder';
 import { ScanButton, ScanEmpty, ScanNotice, ScanPage } from './components/ScanUI';
 import { analysisImageSource, scanColors, scanDate } from './scanHelpers';
 import { useAuthenticatedImage } from './useAuthenticatedImage';
@@ -42,10 +43,7 @@ export function ScanThumbnail({
       }
     >
       {!rawSource || failed || renderFailed ? (
-        <View style={s.scanImageFallback}>
-          <Icon name="image" size={large ? 32 : 23} color={scanColors.muted} />
-          {large && <Text style={s.scanSmall}>Chưa tải được ảnh gốc</Text>}
-        </View>
+        <ScanImagePlaceholder small={!large} />
       ) : loading || !source ? (
         <View style={s.scanImageFallback}>
           <ActivityIndicator size="small" color={scanColors.green} />
