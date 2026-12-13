@@ -60,6 +60,7 @@ thiếu. Volume Docker mới tự chạy toàn bộ SQL cấp một trong `mysql
 | 014 | Index "số đo mới nhất mỗi thiết bị" (xem [NFR01](../../docs/NFR01_BENCHMARK.md)) |
 | 022 | Index "số đo mới nhất mỗi thiết bị" cho chủ ruộng, theo (thiết bị, thửa) |
 | 023 | Bảng `esp32_projection_records`: lưu mỗi ước lượng 72 giờ tới của thửa để đối chiếu với số đo thật sau đó |
+| 024 | Bảng `esp32_infection_forecasts` (đánh giá đợt xâm nhiễm theo giờ) và `plot_disease_observations` (bệnh ghi nhận trên thửa) |
 
 Nếu một migration dừng ở trạng thái `running`, bộ chạy từ chối chạy tiếp: khôi phục từ backup hoặc kiểm schema
 bằng tay. Quay về code cũ sau 009 cần khôi phục backup (code cũ đọc cột thời gian dạng chuỗi).
