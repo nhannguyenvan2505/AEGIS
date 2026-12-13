@@ -11,10 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import create_app  # noqa: E402
 from app.esp32_projection import (  # noqa: E402
-    ANOMALY_DECAY_HOURS, MIN_HISTORY_HOURS, backtest_projection, hourly_means_from_readings,
-    project_esp32_readings,
+    ANOMALY_DECAY_HOURS, MIN_HISTORY_HOURS, backtest_projection, evaluate_projection_record,
+    hourly_means_from_readings, project_esp32_readings, projection_record, summarize_evaluations,
 )
-from app.iot_mqtt import save_esp32_reading  # noqa: E402
+from app.iot_mqtt import query_projection_history, save_esp32_reading  # noqa: E402
 
 ORIGIN = datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc)
 
@@ -183,6 +183,68 @@ class BacktestTests(unittest.TestCase):
         self.assertIn('không phải với bệnh', result['notes'])
 
 
+class KeptProjectionTests(unittest.TestCase):
+    def setUp(self):
+        self.record = projection_record(project_esp32_readings(readings(ORIGIN - timedelta(hours=96), 96), end_at=ORIGIN))
+
+    def later(self, hours, *, shift=lambda moment: (0.0, 0.0), skip=lambda moment: False):
+        return hourly_means_from_readings(readings(ORIGIN, hours, shift=shift, skip=skip))
+
+    def test_only_a_ready_projection_is_kept(self):
+        self.assertIsNone(projection_record(project_esp32_readings([], end_at=ORIGIN)))
+        self.assertEqual(self.record['issued_at'], ORIGIN.isoformat())
+        self.assertEqual(len(self.record['series']), 72)
+        self.assertEqual(set(self.record['risk']), {'rice_blast', 'sheath_blight', 'brown_spot'})
+
+    def test_nothing_is_checked_before_an_hour_has_passed(self):
+        result = evaluate_projection_record(self.record, self.later(72), now=ORIGIN + timedelta(minutes=30))
+        self.assertEqual((result['status'], result['hours_passed'], result['hours_observed'], result['weather_error']),
+                         ('pending', 0, 0, {}))
+
+    def test_partial_check_counts_only_hours_that_have_passed(self):
+        result = evaluate_projection_record(self.record, self.later(72), now=ORIGIN + timedelta(hours=10, minutes=30))
+        self.assertEqual((result['status'], result['hours_passed'], result['hours_observed']), ('partial', 10, 10))
+        self.assertEqual(sum(item['pairs'] for item in result['weather_error'].values()), 10)
+        self.assertIsNone(result['risk_check'])
+
+    def test_complete_check_with_matching_weather_has_no_error_and_matching_risk(self):
+        result = evaluate_projection_record(self.record, self.later(72), now=ORIGIN + timedelta(hours=73))
+        self.assertEqual((result['status'], result['hours_passed'], result['hours_observed']), ('complete', 72, 72))
+        for item in result['weather_error'].values():
+            self.assertLess(item['temperature_mae_c']['projection'], 0.02)
+            self.assertGreater(item['temperature_mae_c']['last_value_stays'],
+                               item['temperature_mae_c']['projection'] + 0.5)
+        self.assertTrue(all(item['exact'] for item in result['risk_check'].values()))
+
+    def test_missing_hours_are_not_filled_in(self):
+        gaps = lambda moment: moment.hour < 12  # noqa: E731
+        result = evaluate_projection_record(self.record, self.later(72, skip=gaps), now=ORIGIN + timedelta(hours=80))
+        self.assertEqual(result['hours_observed'], 36)
+        self.assertEqual(sum(item['pairs'] for item in result['weather_error'].values()), 36)
+
+    def test_too_few_readings_give_no_risk_check(self):
+        sparse = lambda moment: moment.hour % 2 == 0  # noqa: E731
+        result = evaluate_projection_record(self.record, self.later(72, skip=sparse), now=ORIGIN + timedelta(hours=80))
+        self.assertEqual(result['status'], 'complete')
+        self.assertIsNone(result['risk_check'])
+        self.assertIn('Quá ít', result['risk_check_note'])
+
+    def test_a_different_real_weather_shows_as_error(self):
+        drier = lambda moment: (-3.0, -25.0)  # noqa: E731
+        result = evaluate_projection_record(self.record, self.later(72, shift=drier), now=ORIGIN + timedelta(hours=80))
+        self.assertGreater(result['weather_error']['1-6h']['humidity_mae_pct']['projection'], 10.0)
+
+    def test_summary_pools_checks_by_pairs(self):
+        first = evaluate_projection_record(self.record, self.later(72), now=ORIGIN + timedelta(hours=80))
+        second = evaluate_projection_record(self.record, self.later(72), now=ORIGIN + timedelta(hours=10))
+        summary = summarize_evaluations([first, second])
+        self.assertEqual(summary['records'], 2)
+        self.assertEqual(summary['by_status'], {'pending': 0, 'partial': 1, 'complete': 1})
+        self.assertEqual(summary['weather_error']['1-6h']['pairs'], 12)
+        self.assertEqual(summary['risk_agreement']['rice_blast'], {'projections_checked': 1, 'exact': 1})
+        self.assertEqual(summarize_evaluations([])['records'], 0)
+
+
 class ProjectionApiTests(unittest.TestCase):
     def setUp(self):
         self._prev_mqtt = os.environ.get('AEGIS_MQTT_ENABLED')
@@ -239,6 +301,72 @@ class ProjectionApiTests(unittest.TestCase):
         # The past-hours assessment keeps working beside it.
         past = self.client.get(f"/api/iot/hourly-forecast?plot_id={plot['id']}", headers=owner).get_json()
         self.assertEqual(past['source'], 'esp32_hourly')
+
+    def test_projection_is_kept_once_per_plot_and_hour_and_checked_later(self):
+        owner = self._headers('owner@example.test')
+        plot = self._plot(owner)
+        end = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        for row in readings(end - timedelta(hours=96), 96, per_hour=1):
+            save_esp32_reading(self.app.config, dict(row, plot_id=plot['id'], device_uid='ESP32-KEEP'),
+                               trust_plot_id=True)
+        url = f"/api/iot/hourly-projection?plot_id={plot['id']}"
+        self.assertEqual(self.client.get(url, headers=owner).status_code, 200)
+        self.assertEqual(self.client.get(url, headers=owner).status_code, 200)
+        history = self.client.get(f"/api/iot/projection-history?plot_id={plot['id']}", headers=owner).get_json()
+        self.assertEqual(history['summary']['records'], 1)
+        self.assertEqual(history['items'][0]['status'], 'pending')
+        self.assertFalse(history['field_validated'])
+        # Not asking for one plot keeps nothing.
+        self.client.get('/api/iot/hourly-projection', headers=owner)
+        again = self.client.get(f"/api/iot/projection-history?plot_id={plot['id']}", headers=owner).get_json()
+        self.assertEqual(again['summary']['records'], 1)
+
+    def test_history_checks_a_kept_projection_against_later_readings_and_stores_the_result(self):
+        owner = self._headers('owner@example.test')
+        plot = self._plot(owner)
+        issued = (datetime.now(timezone.utc) - timedelta(hours=80)).replace(minute=0, second=0, microsecond=0)
+        for row in readings(issued - timedelta(hours=96), 96 + 80, per_hour=1):
+            save_esp32_reading(self.app.config, dict(row, plot_id=plot['id'], device_uid='ESP32-LATER'),
+                               trust_plot_id=True)
+        record = projection_record(project_esp32_readings(
+            [row for row in readings(issued - timedelta(hours=96), 96, per_hour=1)], end_at=issued))
+        from app.iot_mqtt import save_projection_record
+        self.assertTrue(save_projection_record(self.app.config, plot['id'], record))
+        self.assertFalse(save_projection_record(self.app.config, plot['id'], record))
+        history = self.client.get(f"/api/iot/projection-history?plot_id={plot['id']}", headers=owner).get_json()
+        self.assertEqual(history['items'][0]['status'], 'complete')
+        self.assertEqual(history['summary']['by_status']['complete'], 1)
+        self.assertLess(history['summary']['weather_error']['1-6h']['temperature_mae_c']['projection'], 0.05)
+        stored = query_projection_history(self.app.config, plot_id=plot['id'])
+        self.assertEqual(stored['summary'], history['summary'])
+
+    def test_hourly_tool_keeps_each_recent_plot_once(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+        from issue_esp32_projections import run
+        owner = self._headers('owner@example.test')
+        full, thin = self._plot(owner), self._plot(owner)
+        end = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        for plot, hours in ((full, 96), (thin, 10)):
+            for row in readings(end - timedelta(hours=hours), hours, per_hour=1):
+                save_esp32_reading(self.app.config, dict(row, plot_id=plot['id'], device_uid='ESP32-' + plot['id'][:6]),
+                                   trust_plot_id=True)
+        first, second = run(self.app.config), run(self.app.config)
+        self.assertEqual((first['plots_seen'], first['kept'], second['kept']), (2, [full['id']], [full['id']]))
+        self.assertEqual(first['skipped'], [{'plot_id': thin['id'], 'reason': 'history_too_short'}])
+        history = self.client.get(f"/api/iot/projection-history?plot_id={full['id']}", headers=owner).get_json()
+        self.assertEqual(history['summary']['records'], 1)
+        empty = self.client.get(f"/api/iot/projection-history?plot_id={thin['id']}", headers=owner).get_json()
+        self.assertEqual(empty['summary']['records'], 0)
+
+    def test_history_route_needs_login_owner_and_valid_arguments(self):
+        owner, other = self._headers('owner@example.test'), self._headers('other@example.test')
+        plot = self._plot(owner)
+        self.assertEqual(self.client.get(f"/api/iot/projection-history?plot_id={plot['id']}").status_code, 401)
+        self.assertEqual(self.client.get(f"/api/iot/projection-history?plot_id={plot['id']}", headers=other).status_code, 404)
+        self.assertEqual(self.client.get('/api/iot/projection-history', headers=owner).status_code, 400)
+        for bad in ('x', '0', '201'):
+            response = self.client.get(f"/api/iot/projection-history?plot_id={plot['id']}&limit={bad}", headers=owner)
+            self.assertEqual(response.status_code, 400, bad)
 
 
 if __name__ == '__main__':

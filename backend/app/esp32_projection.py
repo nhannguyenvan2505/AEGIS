@@ -138,7 +138,7 @@ def assess_projected_disease_risk(hourly_result, *, horizon_hours=HORIZON_HOURS)
                      'coverage_ratio': hourly_result['coverage_ratio']}
     if projection['status'] != 'ready':
         return dict(base, status='insufficient_data', reason=projection['reason'], message=projection['message'],
-                    basis=history_basis, diseases={}, projected_series=[])
+                    basis=history_basis, diseases={}, projected_series=[], last_observation=None)
     risk = _score(projection['series'], origin, horizon_hours)
     return dict(base, status='forecast_ready',
                 message=f'Ước lượng điều kiện vi khí hậu {horizon_hours} giờ tới từ nhịp ngày–đêm của chính thửa ruộng '
@@ -149,8 +149,14 @@ def assess_projected_disease_risk(hourly_result, *, horizon_hours=HORIZON_HOURS)
                            anomaly_humidity_pct=projection['anomaly_humidity_pct']),
                 diurnal_swing_c=risk['diurnal_swing_c'], humidity_swing_pct=risk['humidity_swing_pct'],
                 diseases=risk['diseases'],
+                last_observation={'temperature_c': round(projection['last_observed'][0], 2),
+                                  'humidity_pct': round(projection['last_observed'][1], 2)},
                 projected_series=[{'start_at': start.isoformat(), 'temperature_c': round(temp, 2),
-                                   'humidity_pct': round(rh, 2)} for start, temp, rh in projection['series']])
+                                   'humidity_pct': round(rh, 2),
+                                   'profile_temperature_c': round(base[1], 2),
+                                   'profile_humidity_pct': round(base[2], 2)}
+                                  for (start, temp, rh), base in zip(projection['series'],
+                                                                     projection['profile_series'])])
 
 
 def project_esp32_readings(readings, *, end_at=None, history_hours=DEFAULT_HISTORY_HOURS,
@@ -288,3 +294,103 @@ def backtest_projection(readings, *, history_hours=DEFAULT_HISTORY_HOURS, horizo
             'notes': ('past_repeat = đánh giá 72 giờ đã qua đọc như "điều kiện lặp lại". '
                       'tp/fp/fn/tn tính cho mức từ "high" trở lên; so với điều kiện thật sự xảy ra sau đó, '
                       'không phải với bệnh.')}
+
+
+# --- keeping each projection and checking it when its hours have passed ---------------------------
+
+MIN_REALIZED_HOURS = 60   # hours with readings needed to score the realized risk of a full window
+
+
+def projection_record(result):
+    """The part of a `forecast_ready` projection worth keeping, to be checked later. None if not ready."""
+    if result.get('status') != 'forecast_ready':
+        return None
+    return {'issued_at': result['forecast_window']['start'], 'horizon_hours': result['forecast_window']['hours'],
+            'method': result['method'], 'series': result['projected_series'],
+            'last_observation': result['last_observation'],
+            'risk': {name: item['risk_level'] for name, item in result['diseases'].items()},
+            'basis': result['basis']}
+
+
+def _weighted(parts):
+    pairs = sum(count for count, _ in parts)
+    return round(sum(count * value for count, value in parts) / pairs, 3) if pairs else None
+
+
+def evaluate_projection_record(record, means, *, now=None):
+    """Compare one kept projection with the hourly means measured after it was issued.
+
+    status: pending (no hour has passed), partial (some hours), complete (the whole window has passed).
+    Only hours that have fully passed and have readings are counted; nothing is filled in.
+    """
+    now = _parse_utc(now) if now is not None else datetime.now(timezone.utc)
+    origin, horizon = _parse_utc(record['issued_at']), int(record['horizon_hours'])
+    elapsed = max(0, min(horizon, int((now - origin) / timedelta(hours=1))))
+    status = 'pending' if elapsed == 0 else 'complete' if elapsed == horizon else 'partial'
+    last = record.get('last_observation') or {}
+    errors = {}
+    realized_slots, observed = [], 0
+    for lead in range(1, elapsed + 1):
+        start = origin + timedelta(hours=lead - 1)
+        actual = means.get(start)
+        realized_slots.append(_slot(start, *actual) if actual else _missing_slot(start))
+        bucket = _bucket(lead)
+        if actual is None or bucket is None:
+            continue
+        observed += 1
+        item = record['series'][lead - 1]
+        cell = errors.setdefault(bucket, {key: [] for key in (
+            'model_t', 'profile_t', 'persist_t', 'model_rh', 'profile_rh', 'persist_rh')})
+        cell['model_t'].append(abs(item['temperature_c'] - actual[0]))
+        cell['profile_t'].append(abs(item['profile_temperature_c'] - actual[0]))
+        cell['model_rh'].append(abs(item['humidity_pct'] - actual[1]))
+        cell['profile_rh'].append(abs(item['profile_humidity_pct'] - actual[1]))
+        if last:
+            cell['persist_t'].append(abs(last['temperature_c'] - actual[0]))
+            cell['persist_rh'].append(abs(last['humidity_pct'] - actual[1]))
+    weather = {bucket: {'pairs': len(cell['model_t']),
+                        'temperature_mae_c': {'projection': _mean(cell['model_t']),
+                                              'daily_profile_only': _mean(cell['profile_t']),
+                                              'last_value_stays': _mean(cell['persist_t'])},
+                        'humidity_mae_pct': {'projection': _mean(cell['model_rh']),
+                                             'daily_profile_only': _mean(cell['profile_rh']),
+                                             'last_value_stays': _mean(cell['persist_rh'])}}
+               for bucket, cell in sorted(errors.items(), key=lambda item: int(item[0].split('-')[0]))}
+    risk = None
+    if status == 'complete':
+        if observed >= min(MIN_REALIZED_HOURS, horizon):
+            realized = assess_hourly_disease_risk(_hourly_result(realized_slots, origin, horizon))
+            if realized['status'] == 'forecast_ready':
+                risk = {name: {'projected': record['risk'].get(name),
+                               'realized': realized['diseases'][name]['risk_level'],
+                               'exact': record['risk'].get(name) == realized['diseases'][name]['risk_level']}
+                        for name in realized['diseases']}
+    return {'status': status, 'issued_at': record['issued_at'], 'hours_passed': elapsed,
+            'hours_observed': observed, 'weather_error': weather, 'risk_check': risk,
+            'risk_check_note': None if risk or status != 'complete' else 'Quá ít số đo trong 72 giờ vừa qua để chấm lại mức nguy cơ.'}
+
+
+def summarize_evaluations(evaluations):
+    """Pool the per-record evaluations of one plot: error by lead time and how often the risk level matched."""
+    buckets = {}
+    for evaluation in evaluations:
+        for bucket, item in evaluation['weather_error'].items():
+            slot = buckets.setdefault(bucket, {'pairs': 0, 'temp': {}, 'rh': {}})
+            slot['pairs'] += item['pairs']
+            for kind, field in (('temp', 'temperature_mae_c'), ('rh', 'humidity_mae_pct')):
+                for name, value in item[field].items():
+                    if value is not None:
+                        slot[kind].setdefault(name, []).append((item['pairs'], value))
+    weather = {bucket: {'pairs': slot['pairs'],
+                        'temperature_mae_c': {name: _weighted(parts) for name, parts in slot['temp'].items()},
+                        'humidity_mae_pct': {name: _weighted(parts) for name, parts in slot['rh'].items()}}
+               for bucket, slot in sorted(buckets.items(), key=lambda item: int(item[0].split('-')[0]))}
+    risk = {}
+    for evaluation in evaluations:
+        for name, item in (evaluation.get('risk_check') or {}).items():
+            cell = risk.setdefault(name, {'projections_checked': 0, 'exact': 0})
+            cell['projections_checked'] += 1
+            cell['exact'] += bool(item['exact'])
+    counts = {state: sum(1 for item in evaluations if item['status'] == state)
+              for state in ('pending', 'partial', 'complete')}
+    return {'records': len(evaluations), 'by_status': counts, 'weather_error': weather, 'risk_agreement': risk}
