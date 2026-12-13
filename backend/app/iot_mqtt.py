@@ -19,8 +19,10 @@ from .esp32_hourly_forecast import (
     aggregate_esp32_hourly,
     assess_hourly_disease_risk,
 )
+from .esp32_infection_risk import DISEASES as INFECTION_DISEASES, assess_infection_risk, compare_with_observations
 from .esp32_projection import (
     DEFAULT_HISTORY_HOURS,
+    last_hours,
     MIN_HISTORY_HOURS,
     assess_projected_disease_risk,
     evaluate_projection_record,
@@ -76,6 +78,26 @@ _SQLITE_DDL = (
         evaluated_at TEXT,
         created_at TEXT NOT NULL,
         UNIQUE(plot_id, issued_at)
+    )''',
+    '''CREATE TABLE IF NOT EXISTS esp32_infection_forecasts (
+        forecast_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        plot_id TEXT NOT NULL,
+        issued_at TEXT NOT NULL,
+        season TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(plot_id, issued_at)
+    )''',
+    '''CREATE TABLE IF NOT EXISTS plot_disease_observations (
+        observation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        plot_id TEXT NOT NULL,
+        disease TEXT NOT NULL,
+        observed_on TEXT NOT NULL,
+        source TEXT NOT NULL,
+        analysis_id TEXT,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE(plot_id, disease, observed_on, source)
     )''',
     '''CREATE TABLE IF NOT EXISTS esp32_device_configs (
         device_uid TEXT PRIMARY KEY,
@@ -643,6 +665,89 @@ def query_esp32_projection(config, *, plot_ids, plot_id=None, history_hours=DEFA
     if record is not None:
         save_projection_record(config, plot_id, record)
     return result
+
+
+INFECTION_HISTORY_HOURS = 168
+
+
+def query_esp32_infection_risk(config, *, plot_ids, plot_id=None):
+    """Infection episodes, symptom windows and levels from seven days of readings plus the 72-hour projection.
+
+    For a single plot the projection and the assessment are both kept (once per plot and issue hour).
+    """
+    hourly = _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=INFECTION_HISTORY_HOURS)
+    projection = assess_projected_disease_risk(last_hours(hourly, DEFAULT_HISTORY_HOURS))
+    result = assess_infection_risk(hourly, projection)
+    result['projection_status'] = projection['status']
+    if plot_id:
+        record = projection_record(projection)
+        if record is not None:
+            save_projection_record(config, plot_id, record)
+        if result['status'] == 'forecast_ready':
+            save_infection_forecast(config, plot_id, result)
+    return result
+
+
+def save_infection_forecast(config, plot_id, result):
+    """Keep one assessment per plot and issue hour; a repeat call in the same hour changes nothing."""
+    with _db_cursor(config) as (cur, is_mysql):
+        on_duplicate = ('ON DUPLICATE KEY UPDATE forecast_id=forecast_id' if is_mysql
+                        else 'ON CONFLICT(plot_id, issued_at) DO NOTHING')
+        cur.execute(_param(
+            f'''INSERT INTO esp32_infection_forecasts (plot_id, issued_at, season, payload, created_at)
+               VALUES (%s,%s,%s,%s,%s) {on_duplicate}''', is_mysql),
+            (plot_id, result['issued_at'], result['season'], json.dumps(result, ensure_ascii=False), _utc_now()))
+        return cur.rowcount > 0
+
+
+def record_disease_observation(config, plot_id, *, disease, observed_on, source='manual', analysis_id=None, note=None):
+    """Record that a disease was seen on a plot on a day. Returns False when the same record already exists."""
+    if disease not in INFECTION_DISEASES:
+        raise ValueError('disease phải là rice_blast, sheath_blight hoặc brown_spot.')
+    try:
+        day = datetime.strptime(str(observed_on), '%Y-%m-%d').date()
+    except ValueError:
+        raise ValueError('observed_on phải có dạng YYYY-MM-DD.')
+    if day > (datetime.now(timezone.utc) + timedelta(hours=7)).date():
+        raise ValueError('observed_on không được ở tương lai.')
+    if source not in ('manual', 'scan'):
+        raise ValueError('source phải là manual hoặc scan.')
+    if analysis_id is not None:
+        try:
+            analysis_id = str(uuid.UUID(str(analysis_id)))
+        except ValueError:
+            raise ValueError('analysis_id phải là UUID hợp lệ.')
+    if note is not None and (not isinstance(note, str) or len(note) > 200):
+        raise ValueError('note tối đa 200 ký tự.')
+    with _db_cursor(config) as (cur, is_mysql):
+        on_duplicate = ('ON DUPLICATE KEY UPDATE observation_id=observation_id' if is_mysql
+                        else 'ON CONFLICT(plot_id, disease, observed_on, source) DO NOTHING')
+        cur.execute(_param(
+            f'''INSERT INTO plot_disease_observations
+               (plot_id, disease, observed_on, source, analysis_id, note, created_at)
+               VALUES (%s,%s,%s,%s,%s,%s,%s) {on_duplicate}''', is_mysql),
+            (plot_id, disease, day.isoformat(), source, analysis_id, note, _utc_now()))
+        return cur.rowcount > 0
+
+
+def query_infection_history(config, *, plot_id, limit=48):
+    """Kept assessments of one plot (newest first) lined up with the diseases recorded on that plot."""
+    safe_limit = max(1, min(int(limit), 500))
+    with _db_cursor(config) as (cur, is_mysql):
+        cur.execute(_param('SELECT payload FROM esp32_infection_forecasts WHERE plot_id=%s '
+                           'ORDER BY issued_at DESC LIMIT %s', is_mysql), (plot_id, safe_limit))
+        forecasts = [json.loads(row['payload']) for row in cur.fetchall()]
+        cur.execute(_param('SELECT disease, observed_on, source, note FROM plot_disease_observations '
+                           'WHERE plot_id=%s ORDER BY observed_on DESC LIMIT 500', is_mysql), (plot_id,))
+        observations = [dict(row) for row in cur.fetchall()]
+    today = (datetime.now(timezone.utc) + timedelta(hours=7)).date()
+    comparison = compare_with_observations(forecasts, observations, today=today)
+    items = [{'issued_at': item['issued_at'], 'season': item['season'],
+              'diseases': {name: {'risk_level': info['risk_level'], 'score': info['score'],
+                                  'symptom_window': info['symptom_window']}
+                           for name, info in item['diseases'].items()}} for item in forecasts]
+    return {'plot_id': plot_id, 'items': items, 'observations': observations, 'comparison': comparison,
+            'field_validated': False}
 
 
 def save_projection_record(config, plot_id, record):
@@ -1221,6 +1326,54 @@ def enable_iot_mqtt(app):
         if not 1 <= limit <= 200:
             raise FarmError('invalid_limit', 'limit phải từ 1 đến 200.')
         return jsonify(success=True, **query_projection_history(current_app.config, plot_id=plot_id, limit=limit))
+
+    def _owned_plot_arg():
+        raw = request.args.get('plot_id')
+        try:
+            plot_id = str(uuid.UUID(raw or ''))
+        except ValueError:
+            raise FarmError('invalid_plot_id', 'plot_id phải là UUID hợp lệ.')
+        with connect(current_app.config) as db:
+            owned(db, 'plots', plot_id)
+        return plot_id
+
+    @bp.get('/infection-risk')
+    @require_auth
+    def infection_risk():
+        plot_id = _owned_plot_arg()
+        result = query_esp32_infection_risk(current_app.config, plot_ids=_user_plot_ids(current_app.config),
+                                            plot_id=plot_id)
+        return jsonify(success=True, plot_id=plot_id, **result)
+
+    @bp.get('/infection-history')
+    @require_auth
+    def infection_history():
+        plot_id = _owned_plot_arg()
+        try:
+            limit = int(request.args.get('limit', 48))
+        except ValueError:
+            raise FarmError('invalid_limit', 'limit phải là số nguyên từ 1 đến 500.')
+        if not 1 <= limit <= 500:
+            raise FarmError('invalid_limit', 'limit phải từ 1 đến 500.')
+        return jsonify(success=True, **query_infection_history(current_app.config, plot_id=plot_id, limit=limit))
+
+    @bp.post('/observations')
+    @require_auth
+    def add_observation():
+        data = body({'plot_id', 'disease', 'observed_on'}, {'source', 'note', 'analysis_id'})
+        try:
+            plot_id = str(uuid.UUID(str(data['plot_id'])))
+        except ValueError:
+            raise FarmError('invalid_plot_id', 'plot_id phải là UUID hợp lệ.')
+        with connect(current_app.config) as db:
+            owned(db, 'plots', plot_id)
+        try:
+            created = record_disease_observation(
+                current_app.config, plot_id, disease=data['disease'], observed_on=data['observed_on'],
+                source=data.get('source', 'manual'), note=data.get('note'), analysis_id=data.get('analysis_id'))
+        except ValueError as exc:
+            raise FarmError('invalid_observation', str(exc))
+        return jsonify(success=True, created=created), 201 if created else 200
 
     @bp.post('/ingest')
     @require_auth

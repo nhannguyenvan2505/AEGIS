@@ -30,6 +30,7 @@ from app.storage import connect, save_analysis
 from app.idempotency import reserve
 from app.iot_mqtt import bind_device_to_plot, save_esp32_reading
 from app.iot_alerts import sweep_offline_alerts
+from app.infection_alerts import sweep_infection_alerts
 from app.limits import consume
 from app.risk_alerts import raise_risk_alerts, risk_level
 
@@ -772,6 +773,46 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual(len(outages(plot)),1)
         self.assertEqual(len(self.push_rows()),1)
 
+    def test_infection_sweep_assesses_keeps_and_pushes_a_high_risk_once_per_cooldown(self):
+        plot,uid = self.new_device()
+        end = datetime.now(timezone.utc).replace(minute=0,second=0,microsecond=0)
+        for index in range(168):   # seven days; a 24-hour very humid, mild spell that ended 12 hours ago
+            wet = 168-36 <= index < 168-12
+            self.reading(uid,25.5 if wet else 31.0,98.0 if wet else 75.0,
+                         observed_at=(end-timedelta(hours=168-index)+timedelta(minutes=20)).isoformat())
+        self.drain_push_queue()
+        created = sweep_infection_alerts(self.config)
+        rows = [r for r in self.alert_rows(plot) if r['alert_type']=='high_risk']
+        # Brown spot stays "medium" (its best band is warmer), so it is listed in the assessment but not pushed.
+        self.assertEqual(sorted(r['source_key'] for r in rows),
+                         ['infection:rice_blast:high','infection:sheath_blight:high'])
+        self.assertEqual({r['severity'] for r in rows},{'high'})
+        self.assertLessEqual({r['alert_id'] for r in rows},set(created))
+        pushed = [r['alert_id'] for r in self.push_rows()]
+        self.assertEqual(sorted(pushed),sorted(r['alert_id'] for r in rows))
+        with repository(self.config) as repo:
+            kept = repo.one('SELECT COUNT(*) n FROM esp32_infection_forecasts WHERE plot_id=%s',(plot,))['n']
+            projections = repo.one('SELECT COUNT(*) n FROM esp32_projection_records WHERE plot_id=%s',(plot,))['n']
+            message = repo.one('SELECT message FROM alerts WHERE source_key=%s',('infection:rice_blast:high',))['message']
+        self.assertEqual((kept,projections),(1,1))
+        self.assertIn('không phải chẩn đoán',message)
+        # A second pass in the same hour and the 48-hour wait: nothing new, and nothing is stored twice.
+        self.assertEqual(sweep_infection_alerts(self.config),[])
+        self.assertEqual(len([r for r in self.alert_rows(plot) if r['alert_type']=='high_risk']),2)
+        with repository(self.config) as repo:
+            self.assertEqual(repo.one('SELECT COUNT(*) n FROM esp32_infection_forecasts WHERE plot_id=%s',(plot,))['n'],1)
+        # The same assessment is served to the owner, kept for history, and a recorded disease is matched to it.
+        data = self.client.get(f'/api/iot/infection-risk?plot_id={plot}',headers=self.headers[0]).json
+        self.assertEqual(data['status'],'forecast_ready')
+        today = (datetime.now(timezone.utc)+timedelta(hours=7)).date().isoformat()
+        saved = self.client.post('/api/iot/observations',headers=self.headers[0],
+                                 json=dict(plot_id=plot,disease='rice_blast',observed_on=today))
+        self.assertEqual((saved.status_code,saved.json['created']),(201,True))
+        history = self.client.get(f'/api/iot/infection-history?plot_id={plot}',headers=self.headers[0]).json
+        self.assertEqual((len(history['items']),len(history['observations'])),(1,1))
+        # Another owner sees neither.
+        self.assertEqual(self.client.get(f'/api/iot/infection-history?plot_id={plot}',headers=self.headers[1]).status_code,404)
+
     def test_plot_report_reads_mysql_readings_alerts_and_diagnoses(self):
         plot,uid = self.new_device()
         self.reading(uid,24.0,90.0)   # rice blast, high
@@ -1075,7 +1116,7 @@ class MySQLCoreTests(unittest.TestCase):
                 path.write_bytes(b'earlier-test')
         admin = dict(self.mysql)
         record = backup(work/'backup',self.config['UPLOAD_DIR'],mysql=admin)
-        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,23))
+        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,24))
         target = 'aegis_test_'+uuid.uuid4().hex
         self.root_sql(f"CREATE DATABASE `{target}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; "
                       f"GRANT ALL ON `{target}`.* TO '{admin['user']}'@'{self.grant_host}';")
@@ -1604,7 +1645,7 @@ class MySQLUpgradeTests(unittest.TestCase):
                     '2026-11-20T01:02:03+00:00','2026-11-20T01:02:04+00:00')""",(plot,))
             cursor.execute("INSERT INTO esp32_device_bindings VALUES ('ESP32-LEGACY',%s,'Old',"
                            "'2026-11-20T01:00:00+00:00')",(plot,))
-            self.assertEqual(apply_schema(connection),list(range(7,24)))
+            self.assertEqual(apply_schema(connection),list(range(7,25)))
             self.assertEqual(apply_schema(connection),[])
             cursor.execute('SELECT disease_name, COUNT(*) FROM diseases GROUP BY disease_name')
             self.assertEqual(dict(cursor.fetchall()),{'rice_blast':1,'brown_spot':1,'sheath_blight':1})

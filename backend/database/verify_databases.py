@@ -56,6 +56,8 @@ def main():
         expected |= {'esp32_device_configs'}
     if 'esp32_projection_records' in tables:
         expected |= {'esp32_projection_records'}
+    if 'esp32_infection_forecasts' in tables:
+        expected |= {'esp32_infection_forecasts','plot_disease_observations'}
     if 'push_tokens' in tables:
         expected |= {'push_tokens','push_deliveries'}
     if set(tables) != expected:

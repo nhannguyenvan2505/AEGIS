@@ -72,6 +72,13 @@ def _hourly_result(series, start, hours):
             'coverage_ratio': round(complete / hours, 4), 'hourly_series': series}
 
 
+def last_hours(hourly_result, hours):
+    """The same hourly aggregate narrowed to its last `hours` hours."""
+    series = hourly_result['hourly_series'][-int(hours):]
+    end = _parse_utc(hourly_result['window_end'])
+    return _hourly_result(series, end - timedelta(hours=len(series)), len(series))
+
+
 def _insufficient(reason, message):
     return {'status': 'insufficient_data', 'reason': reason, 'message': message}
 
