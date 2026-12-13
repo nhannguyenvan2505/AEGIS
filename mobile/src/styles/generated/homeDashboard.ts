@@ -378,39 +378,28 @@ export const homeDashboard = StyleSheet.create({
     "fontSize": fitText(9),
     "lineHeight": fitText(13)
   },
-  dashRisks: {
+  dashRiskBox: {
     "flexDirection": "row",
-    "gap": fitSpace(6)
-  },
-  dashRisk: {
-    "flexGrow": 1,
-    "flexShrink": 1,
-    "flexBasis": 0,
     "alignItems": "center",
-    "gap": fitSpace(1),
+    "justifyContent": "center",
+    "gap": fitSpace(8),
     "borderTopLeftRadius": 10,
     "borderTopRightRadius": 10,
     "borderBottomRightRadius": 10,
     "borderBottomLeftRadius": 10,
-    "paddingTop": fitSpace(4),
-    "paddingRight": fitSpace(3),
-    "paddingBottom": fitSpace(4),
-    "paddingLeft": fitSpace(3),
     "borderTopWidth": 1,
     "borderRightWidth": 1,
     "borderBottomWidth": 1,
-    "borderLeftWidth": 1
-  },
-  dashRiskName: {
-    "fontSize": fitText(10),
-    "lineHeight": fitText(13),
-    "fontWeight": "600"
+    "borderLeftWidth": 1,
+    "paddingTop": fitSpace(10),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(10),
+    "paddingLeft": fitSpace(8)
   },
   dashRiskLevel: {
-    "fontSize": fitText(10),
-    "lineHeight": fitText(13),
-    "fontWeight": "800",
-    "textAlign": "center"
+    "fontSize": fitText(13),
+    "lineHeight": fitText(18),
+    "fontWeight": "800"
   },
   dashRiskNote: {
     "color": "#132b23",
@@ -478,5 +467,15 @@ export const homeDashboard = StyleSheet.create({
     "fontSize": fitText(12),
     "lineHeight": fitText(16),
     "fontWeight": "700"
+  },
+  dashRowText: {
+    "color": "#52645a",
+    "fontSize": fitText(10),
+    "lineHeight": fitText(13)
+  },
+  dashShortcuts: {
+    "flexDirection": "row",
+    "gap": fitSpace(6),
+    "marginTop": fitSpace(10)
   },
 });

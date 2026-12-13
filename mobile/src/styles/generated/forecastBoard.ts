@@ -4,25 +4,26 @@ import { fitText, fitSpace } from '../scale';
 export const forecastBoard = StyleSheet.create({
   fcTiles: {
     "flexDirection": "row",
-    "gap": fitSpace(10),
-    "marginBottom": fitSpace(16)
+    "gap": fitSpace(8),
+    "marginBottom": fitSpace(12)
   },
   fcTile: {
     "flexGrow": 1,
     "flexShrink": 1,
     "flexBasis": 0,
-    "borderTopLeftRadius": 20,
-    "borderTopRightRadius": 20,
-    "borderBottomRightRadius": 20,
-    "borderBottomLeftRadius": 20,
+    "alignItems": "center",
+    "borderTopLeftRadius": 14,
+    "borderTopRightRadius": 14,
+    "borderBottomRightRadius": 14,
+    "borderBottomLeftRadius": 14,
     "borderTopWidth": 1,
     "borderRightWidth": 1,
     "borderBottomWidth": 1,
     "borderLeftWidth": 1,
-    "paddingTop": fitSpace(12),
-    "paddingRight": fitSpace(12),
-    "paddingBottom": fitSpace(12),
-    "paddingLeft": fitSpace(12)
+    "paddingTop": fitSpace(6),
+    "paddingRight": fitSpace(4),
+    "paddingBottom": fitSpace(6),
+    "paddingLeft": fitSpace(4)
   },
   fcTileAlert: {
     "backgroundColor": "#f5efdd",
@@ -48,17 +49,18 @@ export const forecastBoard = StyleSheet.create({
   fcTileTop: {
     "flexDirection": "row",
     "alignItems": "center",
-    "justifyContent": "space-between"
+    "gap": fitSpace(6)
   },
   fcTileCount: {
-    "fontSize": fitText(28),
-    "lineHeight": fitText(35),
+    "fontSize": fitText(20),
+    "lineHeight": fitText(25),
     "fontWeight": "800"
   },
   fcTileLabel: {
-    "fontSize": fitText(12),
-    "lineHeight": fitText(17),
-    "fontWeight": "700"
+    "fontSize": fitText(11),
+    "lineHeight": fitText(15),
+    "fontWeight": "700",
+    "textAlign": "center"
   },
   fcFarm: {
     "flexDirection": "row",
@@ -89,32 +91,6 @@ export const forecastBoard = StyleSheet.create({
     "marginTop": fitSpace(10),
     "marginBottom": 0
   },
-  fcTilesCompact: {
-    "gap": fitSpace(6),
-    "marginBottom": fitSpace(10)
-  },
-  fcTileCompact: {
-    "borderTopLeftRadius": 14,
-    "borderTopRightRadius": 14,
-    "borderBottomRightRadius": 14,
-    "borderBottomLeftRadius": 14,
-    "paddingTop": fitSpace(6),
-    "paddingRight": fitSpace(8),
-    "paddingBottom": fitSpace(6),
-    "paddingLeft": fitSpace(8)
-  },
-  fcTileTopCompact: {
-    "justifyContent": "flex-start",
-    "gap": fitSpace(8)
-  },
-  fcTileCountCompact: {
-    "fontSize": fitText(20),
-    "lineHeight": fitText(25)
-  },
-  fcTileLabelCompact: {
-    "fontSize": fitText(11),
-    "lineHeight": fitText(15)
-  },
   fcFarmCompact: {
     "marginBottom": fitSpace(6)
   },
@@ -125,8 +101,126 @@ export const forecastBoard = StyleSheet.create({
   fcFarmAddressCompact: {
     "fontSize": fitText(11)
   },
-  fcSmallCompact: {
+  fcCard: {
+    "borderTopLeftRadius": 18,
+    "borderTopRightRadius": 18,
+    "borderBottomRightRadius": 18,
+    "borderBottomLeftRadius": 18,
+    "borderTopWidth": 1.5,
+    "borderRightWidth": 1.5,
+    "borderBottomWidth": 1.5,
+    "borderLeftWidth": 1.5,
+    "borderTopColor": "#e5e9e6",
+    "borderRightColor": "#e5e9e6",
+    "borderBottomColor": "#e5e9e6",
+    "borderLeftColor": "#e5e9e6",
+    "backgroundColor": "#ffffff",
+    "paddingTop": fitSpace(14),
+    "paddingRight": fitSpace(14),
+    "paddingBottom": fitSpace(14),
+    "paddingLeft": fitSpace(14),
+    "marginBottom": fitSpace(14),
+    "gap": fitSpace(12)
+  },
+  fcCardSafe: {
+    "borderTopColor": "#5fb98a",
+    "borderRightColor": "#5fb98a",
+    "borderBottomColor": "#5fb98a",
+    "borderLeftColor": "#5fb98a"
+  },
+  fcCardWarning: {
+    "borderTopColor": "#e0a84a",
+    "borderRightColor": "#e0a84a",
+    "borderBottomColor": "#e0a84a",
+    "borderLeftColor": "#e0a84a"
+  },
+  fcCardDanger: {
+    "borderTopColor": "#d9766c",
+    "borderRightColor": "#d9766c",
+    "borderBottomColor": "#d9766c",
+    "borderLeftColor": "#d9766c"
+  },
+  fcCardBody: {
+    "flexDirection": "row",
+    "flexWrap": "wrap",
+    "gap": fitSpace(8)
+  },
+  fcCardInfo: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 140,
+    "justifyContent": "center",
+    "gap": fitSpace(4)
+  },
+  fcCardName: {
+    "color": "#132b23",
+    "fontSize": fitText(16),
+    "lineHeight": fitText(22),
+    "fontWeight": "800"
+  },
+  fcValueRow: {
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": fitSpace(3)
+  },
+  fcCardMeta: {
+    "color": "#52645a",
+    "fontSize": fitText(12),
+    "lineHeight": fitText(17)
+  },
+  fcChip: {
+    "alignSelf": "flex-start",
+    "marginTop": fitSpace(6),
+    "flexDirection": "row",
+    "alignItems": "center",
+    "gap": fitSpace(4),
+    "borderTopLeftRadius": 14,
+    "borderTopRightRadius": 14,
+    "borderBottomRightRadius": 14,
+    "borderBottomLeftRadius": 14,
+    "paddingTop": fitSpace(3),
+    "paddingRight": fitSpace(8),
+    "paddingBottom": fitSpace(3),
+    "paddingLeft": fitSpace(8)
+  },
+  fcChipText: {
+    "flexShrink": 1,
+    "fontSize": fitText(12),
+    "lineHeight": fitText(18),
+    "fontWeight": "800"
+  },
+  fcValues: {
+    "flexGrow": 1,
+    "flexShrink": 1,
+    "flexBasis": 140,
+    "flexDirection": "row",
+    "flexWrap": "wrap",
+    "alignContent": "center",
+    "gap": fitSpace(6)
+  },
+  fcValue: {
+    "flexGrow": 1,
+    "flexBasis": "40%",
+    "alignItems": "center",
+    "borderTopLeftRadius": 10,
+    "borderTopRightRadius": 10,
+    "borderBottomRightRadius": 10,
+    "borderBottomLeftRadius": 10,
+    "backgroundColor": "#f2f4f3",
+    "paddingTop": fitSpace(13),
+    "paddingRight": fitSpace(2),
+    "paddingBottom": fitSpace(13),
+    "paddingLeft": fitSpace(2)
+  },
+  fcValueNumber: {
+    "color": "#132b23",
+    "fontSize": fitText(14),
+    "lineHeight": fitText(19),
+    "fontWeight": "800"
+  },
+  fcValueLabel: {
+    "color": "#52645a",
     "fontSize": fitText(11),
-    "lineHeight": fitText(16)
+    "lineHeight": fitText(15)
   },
 });

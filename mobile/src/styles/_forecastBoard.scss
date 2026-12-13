@@ -3,14 +3,15 @@
 
 .fcTiles {
   flex-direction: row;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 .fcTile {
   flex: 1;
-  border-radius: 20px;
+  align-items: center;
+  border-radius: 14px;
   border-width: 1px;
-  padding: 12px;
+  padding: 6px 4px;
 }
 // Muted tints, the same as the 72-hour risk tiles on the home screen: the colour only hints at the level.
 .fcTileAlert {
@@ -28,17 +29,18 @@
 .fcTileTop {
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
 }
 .fcTileCount {
-  font-size: 28px;
-  line-height: 35px;
+  font-size: 20px;
+  line-height: 25px;
   font-weight: 800;
 }
 .fcTileLabel {
-  font-size: 12px;
-  line-height: 17px;
+  font-size: 11px;
+  line-height: 15px;
   font-weight: 700;
+  text-align: center;
 }
 .fcFarm {
   flex-direction: row;
@@ -69,26 +71,6 @@
 }
 
 // Narrow screens or large system fonts: the summary tiles and field cards get shorter.
-.fcTilesCompact {
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.fcTileCompact {
-  border-radius: 14px;
-  padding: 6px 8px;
-}
-.fcTileTopCompact {
-  justify-content: flex-start;
-  gap: 8px;
-}
-.fcTileCountCompact {
-  font-size: 20px;
-  line-height: 25px;
-}
-.fcTileLabelCompact {
-  font-size: 11px;
-  line-height: 15px;
-}
 .fcFarmCompact {
   margin-bottom: 6px;
 }
@@ -99,7 +81,95 @@
 .fcFarmAddressCompact {
   font-size: 11px;
 }
-.fcSmallCompact {
+
+// Plot card of the forecast list: plot information on the left, four readings on the right.
+// The readings move below the information when the screen is too narrow for both.
+.fcCard {
+  border-radius: 18px;
+  border-width: 1.5px;
+  border-color: $divider;
+  background-color: $card;
+  padding: 14px;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+.fcCardSafe {
+  border-color: #5fb98a;
+}
+.fcCardWarning {
+  border-color: #e0a84a;
+}
+.fcCardDanger {
+  border-color: #d9766c;
+}
+.fcCardBody {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fcCardInfo {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 140px;
+  justify-content: center;
+  gap: 4px;
+}
+.fcCardName {
+  color: #132b23;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+}
+.fcValueRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+}
+.fcCardMeta {
+  color: #52645a;
+  font-size: 12px;
+  line-height: 17px;
+}
+.fcChip {
+  align-self: flex-start;
+  margin-top: 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  border-radius: 14px;
+  padding: 3px 8px;
+}
+.fcChipText {
+  flex-shrink: 1;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 800;
+}
+.fcValues {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 140px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 6px;
+}
+.fcValue {
+  flex-grow: 1;
+  flex-basis: 40%;
+  align-items: center;
+  border-radius: 10px;
+  background-color: #f2f4f3;
+  padding: 13px 2px;
+}
+.fcValueNumber {
+  color: #132b23;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 800;
+}
+.fcValueLabel {
+  color: #52645a;
   font-size: 11px;
-  line-height: 16px;
+  line-height: 15px;
 }

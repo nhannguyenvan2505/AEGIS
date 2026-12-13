@@ -303,28 +303,19 @@ $dashTint: #dcf3e3;
   font-size: 9px;
   line-height: 13px;
 }
-.dashRisks {
+.dashRiskBox {
   flex-direction: row;
-  gap: 6px;
-}
-.dashRisk {
-  flex: 1;
   align-items: center;
-  gap: 1px;
+  justify-content: center;
+  gap: 8px;
   border-radius: 10px;
-  padding: 4px 3px;
   border-width: 1px;
-}
-.dashRiskName {
-  font-size: 10px;
-  line-height: 13px;
-  font-weight: 600;
+  padding: 10px 8px;
 }
 .dashRiskLevel {
-  font-size: 10px;
-  line-height: 13px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 800;
-  text-align: center;
 }
 .dashRiskNote {
   color: $dashInk;
@@ -446,10 +437,6 @@ $dashTint: #dcf3e3;
 .dashSensorValueCompact {
   font-size: 15px;
   line-height: 20px;
-}
-.dashRiskCompact {
-  border-radius: 8px;
-  padding: 3px 2px;
 }
 .dashRowCompact {
   gap: 6px;
