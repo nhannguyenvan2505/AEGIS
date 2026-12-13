@@ -1,0 +1,110 @@
+// Forecast detail of one plot: the warning card and the latest readings.
+@use 'tokens' as *;
+
+.fpMeta {
+  color: $muted;
+  font-size: 13px;
+  line-height: 19px;
+}
+.fpWhyWindow {
+  color: $ink;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.fpAlert {
+  overflow: hidden;
+  border-radius: 20px;
+  border-width: 1.5px;
+  background-color: $card;
+}
+.fpAlertHead {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+.fpAlertTag {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.fpAlertLabel {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.fpAlertTitle {
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 800;
+}
+.fpAlertPhoto {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+}
+.fpAlertBody {
+  gap: 14px;
+  padding: 14px 16px;
+}
+.fpScale {
+  flex-direction: row;
+  gap: 6px;
+}
+.fpScaleStep {
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+}
+.fpScaleBar {
+  align-self: stretch;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #e6eae8;
+}
+.fpScaleText {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}
+.fpScaleNow {
+  font-weight: 800;
+}
+.fpFact {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.fpFactIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  background-color: #e8f4ee;
+}
+.fpMetrics {
+  flex-direction: row;
+  gap: 6px;
+  margin-top: 10px;
+  margin-bottom: 4px;
+}
+.fpMetric {
+  flex: 1;
+  align-items: center;
+  padding: 8px 2px;
+  border-radius: 12px;
+  background-color: #f2f4f3;
+}
+.fpMetricValue {
+  color: $ink;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 800;
+}
+.fpMetricLabel {
+  color: $muted;
+  font-size: 11px;
+  line-height: 16px;
+}

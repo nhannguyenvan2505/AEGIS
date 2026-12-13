@@ -287,7 +287,9 @@ export function DetailHero({
   profile,
   readState,
   score,
+  children,
 }: {
+  children?: ReactNode;
   status: FieldStatus;
   title: string;
   time: string;
@@ -356,6 +358,7 @@ export function DetailHero({
           <Text style={s.forecastDetailReadText}>{readState}</Text>
         </View>
       </View>
+      {children}
       <Text style={s.forecastHeroNote}>{note}</Text>
     </View>
   );
