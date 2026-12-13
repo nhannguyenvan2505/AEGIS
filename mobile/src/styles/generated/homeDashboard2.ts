@@ -2,16 +2,6 @@
 import { StyleSheet } from 'react-native';
 import { fitText, fitSpace, fitHeight } from '../scale';
 export const homeDashboard2 = StyleSheet.create({
-  dashRowText: {
-    "color": "#52645a",
-    "fontSize": fitText(10),
-    "lineHeight": fitText(13)
-  },
-  dashShortcuts: {
-    "flexDirection": "row",
-    "gap": fitSpace(6),
-    "marginTop": fitSpace(10)
-  },
   dashShortcut: {
     "flexGrow": 1,
     "flexShrink": 1,
@@ -105,16 +95,6 @@ export const homeDashboard2 = StyleSheet.create({
   dashSensorValueCompact: {
     "fontSize": fitText(15),
     "lineHeight": fitText(20)
-  },
-  dashRiskCompact: {
-    "borderTopLeftRadius": 8,
-    "borderTopRightRadius": 8,
-    "borderBottomRightRadius": 8,
-    "borderBottomLeftRadius": 8,
-    "paddingTop": fitSpace(3),
-    "paddingRight": fitSpace(2),
-    "paddingBottom": fitSpace(3),
-    "paddingLeft": fitSpace(2)
   },
   dashRowCompact: {
     "gap": fitSpace(6),
