@@ -139,3 +139,58 @@
   align-items: center;
   justify-content: center;
 }
+// Placeholder for a photo that cannot be shown.
+.scanNoImage {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  background-color: #e8f2ec;
+}
+.scanNoImageBadge {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 8px;
+  border-radius: 44px;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+}
+.scanNoImageBadgeSmall {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+}
+.scanNoImageIcon {
+  width: 48px;
+  height: 48px;
+}
+.scanNoImageIconSmall {
+  width: 22px;
+  height: 22px;
+}
+.scanNoImageTitle {
+  color: #132b23;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+  text-align: center;
+}
+.scanNoImageNote {
+  color: #52645a;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+  padding: 0px 16px;
+}
+.scanNoImageCaption {
+  color: #52645a;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}

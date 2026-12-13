@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Pressable, Text, View, type ImageURISource } 
 import { Icon, type IconName } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import type { Analysis } from '../../types/domain';
+import { ScanImagePlaceholder } from './components/ScanImagePlaceholder';
 import { diseaseName, resultSummary, scanDate } from './scanHelpers';
 import { useAuthenticatedImage, type ResolvedImageState } from './useAuthenticatedImage';
 
@@ -67,7 +68,7 @@ function BoxedPhoto({
   return (
     <View style={s.lensPhoto} onLayout={event => setFrame(event.nativeEvent.layout)}>
       {failed ? (
-        <Text style={[s.lensCardText, { padding: 16 }]}>Chưa tải được ảnh gốc.</Text>
+        <ScanImagePlaceholder />
       ) : !ready ? (
         <View style={[s.lensFill, { alignItems: 'center', justifyContent: 'center' }]}>
           <ActivityIndicator color="#ffffff" />
