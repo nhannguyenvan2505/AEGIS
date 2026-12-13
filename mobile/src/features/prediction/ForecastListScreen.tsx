@@ -101,7 +101,6 @@ function ForecastMessage({
 
 /** How many plots need attention, are stable, or have no reading yet. */
 function Overview({ levels }: { levels: FieldLevel[] }) {
-  const compact = useCompactLayout();
   const alerting = levels.filter(level => level === 'warning' || level === 'danger').length;
   const safe = levels.filter(level => level === 'safe').length;
   const none = levels.length - alerting - safe;
@@ -129,26 +128,28 @@ function Overview({ levels }: { levels: FieldLevel[] }) {
     },
   ];
   return (
-    <View style={[s.fcTiles, compact && s.fcTilesCompact]}>
+    <View style={s.fcTiles}>
       {tiles.map(tile => (
         <View
           key={tile.label}
-          style={[s.fcTile, compact && s.fcTileCompact, tile.style]}
+          style={[s.fcTile, tile.style]}
           accessible
           accessibilityLabel={`${tile.label}: ${tile.count} ruộng`}
         >
-          <View style={[s.fcTileTop, compact && s.fcTileTopCompact]}>
-            <Icon name={tile.icon} size={compact ? 16 : 20} color={tile.color} />
+          <View style={s.fcTileTop}>
+            <Icon name={tile.icon} size={16} color={tile.color} />
             <Text
-              maxFontSizeMultiplier={compact ? keepSize(1.1) : undefined}
-              style={[s.fcTileCount, compact && s.fcTileCountCompact, { color: tile.color }]}
+              maxFontSizeMultiplier={keepSize(1.1)}
+              style={[s.fcTileCount, { color: tile.color }]}
             >
               {tile.count}
             </Text>
           </View>
           <Text
-            maxFontSizeMultiplier={keepSize(compact ? 1 : 1.15)}
-            style={[s.fcTileLabel, compact && s.fcTileLabelCompact, { color: tile.color }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={keepSize(1.15)}
+            style={[s.fcTileLabel, { color: tile.color }]}
           >
             {tile.label}
           </Text>
