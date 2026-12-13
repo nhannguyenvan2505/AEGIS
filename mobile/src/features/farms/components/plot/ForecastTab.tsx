@@ -7,7 +7,7 @@ import { useAuth } from '../../../../state/AuthContext';
 import { s } from '../../../../styles/generated/styles';
 import { HomeRisk } from '../../../dashboard/components/HomeRisk';
 import { diseaseName } from '../../../diagnosis/scanHelpers';
-import { fetchEsp32HourlyRisk, type Esp32DiseaseRisk } from '../../../prediction/iotClient';
+import { fetchEsp32InfectionRisk, type Esp32DiseaseRisk } from '../../../prediction/iotClient';
 import { fieldLooks, type FieldLevel } from '../../fieldStatus';
 import { useFarmData } from '../../useFarmData';
 import { FarmError, FarmLoading } from '../FarmUI';
@@ -26,12 +26,12 @@ const levels: Record<Esp32DiseaseRisk['risk_level'], { label: string; look: Fiel
   critical: { label: 'Nguy cơ rất cao', look: 'danger' },
 };
 
-/** Risk of each disease over the plot's recent hourly readings. */
+/** Infection risk of each disease, from the same assessment as the forecast screen. */
 export function DiseaseList({ token, plotId }: { token: string; plotId: string }) {
   const { expireSession } = useAuth();
   const loader = useCallback(async () => {
     try {
-      return await fetchEsp32HourlyRisk(token, plotId);
+      return await fetchEsp32InfectionRisk(token, plotId);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401)
         void expireSession(token).catch(() => {});

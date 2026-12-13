@@ -7,68 +7,60 @@ import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { diseaseName } from '../../diagnosis/scanHelpers';
 import { useFarmData } from '../../farms/useFarmData';
-import { fetchEsp32HourlyRisk, type Esp32HourlyRisk } from '../../prediction/iotClient';
+import { fetchEsp32InfectionRisk, type Esp32InfectionRisk } from '../../prediction/iotClient';
 
-type Level = 'safe' | 'warning' | 'danger' | 'none';
+type Level = 'safe' | 'warning' | 'danger' | 'critical' | 'none';
 type RiskLook = { label: string; icon: IconName; color: string; background: string; border: string };
 // Muted tints that sit with the grey sensor tiles; green, amber and red still tell the level apart.
+const danger = { icon: 'alert-octagon', color: '#93342c', background: '#f5e5e3', border: '#dcb4ae' } as const;
 const looks: Record<Level, RiskLook> = {
-  safe: { label: 'Ổn định', icon: 'check-circle', color: '#05532f', background: '#e4efe7', border: '#c3dacb' },
+  safe: { label: 'An toàn', icon: 'check-circle', color: '#05532f', background: '#e4efe7', border: '#c3dacb' },
   warning: { label: 'Cần chú ý', icon: 'alert-triangle', color: '#7d5c14', background: '#f5efdd', border: '#ddcb97' },
-  danger: { label: 'Nguy cơ cao', icon: 'alert-octagon', color: '#93342c', background: '#f5e5e3', border: '#dcb4ae' },
-  none: { label: 'Chưa có số đo', icon: 'minus', color: '#52645a', background: '#eceeed', border: '#dcdfdd' },
+  danger: { label: 'Nguy cơ cao', ...danger },
+  critical: { label: 'Nguy cơ rất cao', ...danger },
+  none: { label: 'Chưa đủ dữ liệu', icon: 'minus', color: '#52645a', background: '#eceeed', border: '#dcdfdd' },
 };
 const RANK = { low: 0, medium: 1, high: 2, critical: 3 } as const;
+const LEVELS = ['safe', 'warning', 'danger', 'critical'] as const;
 
-/** The worst disease level of the assessment decides the colour. */
-function summarize(risk?: Esp32HourlyRisk): { level: Level; disease?: string } {
+/** The worst disease level of the assessment decides the colour, as on the forecast screen. */
+function summarize(risk?: Esp32InfectionRisk): { level: Level; disease?: string } {
   if (!risk || risk.status !== 'forecast_ready') return { level: 'none' };
   const worst = Object.entries(risk.diseases).sort(
     (a, b) => RANK[b[1].risk_level] - RANK[a[1].risk_level],
   )[0];
   if (!worst) return { level: 'none' };
   const rank = RANK[worst[1].risk_level];
-  if (rank === 0) return { level: 'safe' };
-  return { level: rank === 1 ? 'warning' : 'danger', disease: diseaseName(worst[0]) };
+  return { level: LEVELS[rank], disease: rank > 0 ? diseaseName(worst[0]) : undefined };
 }
 
-/** One assessment of the past three days, so it is shown once and not split into days. */
-function RiskBox({ level }: { level: Level }) {
+/** The whole section is one line: safe, or the risk level with the disease. */
+function RiskLine({ level, text, onPress }: { level: Level; text: string; onPress?: () => void }) {
   const look = looks[level];
   return (
-    <View style={s.dashCard}>
-      <View
-        accessible
-        accessibilityLabel={`Nguy cơ theo 3 ngày qua: ${look.label}`}
-        style={[s.dashRiskBox, { backgroundColor: look.background, borderColor: look.border }]}
-      >
+    <Pressable
+      accessible
+      accessibilityRole={onPress ? 'button' : 'text'}
+      disabled={!onPress}
+      onPress={onPress}
+      style={s.dashCard}
+    >
+      <View style={[s.dashRiskBox, { backgroundColor: look.background, borderColor: look.border }]}>
         <Icon name={look.icon} size={16} color={look.color} />
         <Text maxFontSizeMultiplier={keepSize(1.15)} style={[s.dashRiskLevel, { color: look.color }]}>
-          {look.label}
+          {text}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
-function RiskHeading({ note }: { note?: string }) {
-  return (
-    <View style={s.dashSection}>
-      <Text accessibilityRole="header" style={s.dashSectionTitle}>
-        Nguy cơ theo 3 ngày qua
-      </Text>
-      {!!note && <Text style={s.dashSectionNote}>{note}</Text>}
-    </View>
-  );
-}
-
-// Threshold rules over the plot's hourly ESP32 readings (same source as the forecast screen).
-// The backend scores the past 72 hours; it does not forecast the days ahead.
+// The same infection assessment as the forecast screen, so both pages always agree.
 function LiveRisk({ token, plotId }: { token: string; plotId: string }) {
   const { expireSession } = useAuth();
   const loader = useCallback(async () => {
     try {
-      return { plotId, risk: await fetchEsp32HourlyRisk(token, plotId) };
+      return { plotId, risk: await fetchEsp32InfectionRisk(token, plotId) };
     } catch (error) {
       if (error instanceof ApiError && error.status === 401)
         void expireSession(token).catch(() => {});
@@ -80,27 +72,17 @@ function LiveRisk({ token, plotId }: { token: string; plotId: string }) {
   const risk = data?.plotId === plotId ? data.risk : undefined;
   const { level, disease } = summarize(risk);
 
-  return (
-    <>
-      <RiskHeading
-        note={
-          risk
-            ? `${risk.coverage.complete_hours}/${risk.coverage.window_hours} giờ có số đo`
-            : undefined
-        }
-      />
-      <RiskBox level={level} />
-      {!!disease && <Text style={s.dashRiskNote}>Đáng lo nhất: {disease}</Text>}
-      {!!error && (
-        <View style={s.dashRiskError} accessibilityRole="alert">
-          <Text style={s.dashMessageText}>Chưa tải được đánh giá nguy cơ.</Text>
-          <Pressable accessibilityRole="button" onPress={reload} style={s.homeRetry}>
-            <Text style={s.homeLinkText}>Thử lại</Text>
-          </Pressable>
-        </View>
-      )}
-    </>
-  );
+  if (error)
+    return <RiskLine level="none" text="Chưa tải được · Chạm để thử lại" onPress={reload} />;
+  if (!risk) return <RiskLine level="none" text="Đang đánh giá nguy cơ…" />;
+  // Without the projection the level rests on measured hours only, so no 72 hours are promised.
+  const span = risk.projection_status === 'forecast_ready' ? 'trong 72 giờ tới' : 'theo số đo đã có';
+  const text = disease
+    ? `${looks[level].label}: ${disease}`
+    : level === 'safe'
+      ? `${looks.safe.label} ${span}`
+      : looks.none.label;
+  return <RiskLine level={level} text={text} />;
 }
 
 export function HomeRisk({ token, plotId }: { token?: string; plotId?: string }) {
@@ -109,10 +91,7 @@ export function HomeRisk({ token, plotId }: { token?: string; plotId?: string })
       {token && plotId ? (
         <LiveRisk token={token} plotId={plotId} />
       ) : (
-        <>
-          <RiskHeading />
-          <RiskBox level="none" />
-        </>
+        <RiskLine level="none" text={looks.none.label} />
       )}
     </View>
   );
