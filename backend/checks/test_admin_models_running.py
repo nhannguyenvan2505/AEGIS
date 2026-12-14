@@ -25,11 +25,12 @@ class Health:
 
 
 class RunningModelTests(unittest.TestCase):
-    def call(self, answer, registered=None):
+    def call(self, answer, registered=None, forecast='ok'):
         app = Flask(__name__)
-        app.config['AI_API_URL'] = 'http://ai.invalid'
+        app.config.update(AI_API_URL='http://ai.invalid', FORECAST_URL='http://forecast.invalid')
         with app.test_request_context(), \
                 patch.object(routes.requests, 'get', side_effect=[answer]), \
+                patch.object(routes, '_probe', return_value={'status': forecast}), \
                 patch.object(routes.repo, 'by_sha', side_effect=lambda kind, sha: (registered or {}).get(sha)):
             return routes.running.__wrapped__().get_json()
 
@@ -45,7 +46,11 @@ class RunningModelTests(unittest.TestCase):
 
     def test_an_unreachable_or_odd_answer_is_reported_as_unreachable(self):
         for answer in (requests.ConnectionError(), Health(500), Health(200, ['not', 'a', 'dict'])):
-            self.assertEqual(self.call(answer), {'success': True, 'reachable': False, 'items': []})
+            self.assertEqual(self.call(answer), {'success': True, 'reachable': False, 'items': [], 'forecast': True})
+
+    def test_the_forecast_service_is_reported_on_its_own(self):
+        self.assertFalse(self.call(Health(), forecast='down')['forecast'])
+        self.assertTrue(self.call(requests.ConnectionError())['forecast'])
 
 
 if __name__ == '__main__':
