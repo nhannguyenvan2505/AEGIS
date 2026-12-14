@@ -10,6 +10,7 @@ from .idempotency import reserve, mark_uncertain, release
 
 from .ai_service import AIServiceError, known_quality_issues, predict_image
 from .storage import save_analysis, get_analysis, list_analyses, get_image_record
+from .repeat_scan import same_model
 
 api = Blueprint('api', __name__)
 
@@ -38,6 +39,13 @@ def detect():
     # AI decodes actual bytes and validates format, dimensions and orientation.
     key_hash = None
     try:
+        # Only for requests without an Idempotency-Key: a key has its own replay rules.
+        repeats = current_app.extensions['repeat_scans']
+        repeat_key = None if key is not None else repeats.key(g.user['id'], payload)
+        if repeat_key is not None:
+            answered = answer_again(repeats, repeat_key)
+            if answered is not None:
+                return answered
         if key is not None:
             key_hash, state, analysis_id = reserve(current_app.config, g.user['id'], key, payload)
             if state == 'completed':
@@ -61,6 +69,10 @@ def detect():
             g.diagnosis_status = result['status']
             if result['status'] == 'rejected_poor_quality':
                 g.quality_issues = known_quality_issues(result.get('quality'))
+            if repeat_key is not None:
+                gate = result.get('gatekeeper')
+                repeats.put(repeat_key, result['model_sha256'],
+                            gate.get('sha256') if isinstance(gate, dict) else None, rejection=result)
             return jsonify(result)
         if key_hash is None:
             stored = save_analysis(payload, result, current_app.config, g.user['id'], diagnosis=diagnosis)
@@ -72,6 +84,9 @@ def detect():
             g.diagnosis_status = diagnosis['diagnosis_status']
         if result.get('ai_status'):
             stored = {**stored, 'diagnosis': {'status': result['ai_status'], 'is_rice': result.get('is_rice'), 'message': result.get('ai_message')}}
+        if repeat_key is not None:
+            repeats.put(repeat_key, stored['model_sha256'], (diagnosis or {}).get('gatekeeper_sha256'),
+                        analysis_id=stored['analysis_id'], first=stored)
         return jsonify(stored)
     except AIServiceError as error:
         if key_hash is not None:
@@ -93,6 +108,26 @@ def detect():
                 pass  # A durable running reservation also prevents automatic retries.
         current_app.logger.exception('Cannot persist analysis request_id=%s', g.request_id)
         return jsonify(success=False, error={'code': 'storage_error', 'message': 'Không thể lưu kết quả phân tích. Vui lòng thử lại.'}), 500
+
+
+def answer_again(repeats, repeat_key):
+    """The earlier answer for this photo, or None when the AI has to run."""
+    entry = repeats.get(repeat_key)
+    if entry is None or not same_model(current_app.config, entry):
+        return None
+    if 'rejection' in entry:
+        body = dict(entry['rejection'], request_id=g.request_id)
+        g.diagnosis_status = body['status']
+    else:
+        # The stored record must still be there; the answer is the one the first scan returned.
+        if get_analysis(entry['analysis_id'], current_app.config, g.user['id']) is None:
+            return None
+        body = entry['first']
+        g.analysis_id = entry['analysis_id']
+    g.model_sha256 = entry['model_sha256']
+    response = jsonify(body)
+    response.headers['X-Cached-Result'] = 'true'
+    return response
 
 
 @api.get('/api/disease/analyses/<uuid:analysis_id>')
