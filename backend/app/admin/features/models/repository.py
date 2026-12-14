@@ -20,6 +20,12 @@ def get(model_id):
     return db.one('SELECT model_type, version_name FROM model_versions WHERE model_version_id=%s', (model_id,))
 
 
+def by_sha(model_type, sha):
+    return db.one('''SELECT model_version_id id, version_name FROM model_versions
+                     WHERE model_type=%s AND artifact_sha256=%s ORDER BY model_version_id DESC LIMIT 1''',
+                  (model_type, sha))
+
+
 def active_id(model_type):
     row = db.one('SELECT model_version_id id FROM model_versions WHERE model_type=%s AND is_active', (model_type,))
     return row['id'] if row else None

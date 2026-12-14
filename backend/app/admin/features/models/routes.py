@@ -1,7 +1,8 @@
 import json
 import re
 
-from flask import Blueprint, request
+import requests
+from flask import Blueprint, current_app, request
 
 from app.admin.core.security import ApiError, audit, body, ok, require_role
 
@@ -16,6 +17,37 @@ SHA = re.compile(r'[0-9a-f]{64}')
 def list_models():
     items, page, size, total = repo.list_page(request.args.get('type'))
     return ok(items=items, page=page, page_size=size, total=total)
+
+
+def _ai_health():
+    """/health của dịch vụ AI, hoặc None. 503 (đang suy giảm) vẫn cho biết đang nạp model nào."""
+    try:
+        response = requests.get(current_app.config['AI_API_URL'].rstrip('/') + '/health',
+                                timeout=(1, 3), allow_redirects=False)
+        health = response.json()
+    except (requests.RequestException, ValueError):
+        return None
+    return health if isinstance(health, dict) and response.status_code in (200, 503) else None
+
+
+@bp.get('/running')
+@require_role()
+def running():
+    """Model dịch vụ AI đang thực sự chạy, đối chiếu với sổ đăng ký bằng SHA-256."""
+    health = _ai_health()
+    if health is None:
+        return ok(reachable=False, items=[])
+    gate = health.get('gatekeeper') if isinstance(health.get('gatekeeper'), dict) else {}
+    items = []
+    for model_type, version, sha in (('yolo_detection', health.get('model_version'), health.get('model_sha256')),
+                                     ('rice_gatekeeper', gate.get('version'), gate.get('sha256'))):
+        if not (isinstance(sha, str) and SHA.fullmatch(sha)):
+            continue
+        row = repo.by_sha(model_type, sha)
+        items.append(dict(model_type=model_type, version=str(version or ''), sha256=sha,
+                          registered_id=row['id'] if row else None,
+                          registered_name=row['version_name'] if row else None))
+    return ok(reachable=True, items=items)
 
 
 @bp.post('')
