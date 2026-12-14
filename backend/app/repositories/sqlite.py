@@ -130,6 +130,21 @@ class SQLiteRepository:
     def user_plot_ids(self, user_id):
         return [row['id'] for row in self.db.execute('SELECT id FROM farm_plots WHERE user_id=?', (user_id,)).fetchall()]
 
+    def create_task(self, user_id, identifier, description, due_date):
+        self.db.execute('INSERT INTO personal_tasks(id,user_id,description,due_date) VALUES (?,?,?,?)',
+                        (identifier, user_id, description, due_date))
+
+    def edit_task(self, user_id, identifier, description, due_date):
+        self.db.execute('UPDATE personal_tasks SET description=?, due_date=? WHERE id=? AND user_id=?',
+                        (description, due_date, identifier, user_id))
+
+    def delete_task(self, user_id, identifier):
+        self.db.execute('DELETE FROM personal_tasks WHERE id=? AND user_id=?', (identifier, user_id))
+
+    def set_task_done(self, user_id, identifier, done):
+        self.db.execute('UPDATE personal_tasks SET done=? WHERE id=? AND user_id=?',
+                        (done, identifier, user_id))
+
     def owned(self, kind, identifier, user_id):
         hidden = f' AND {VISIBLE_SEASON}' if kind == 'farm_seasons' else ''
         return self.db.execute(f'SELECT * FROM {kind} WHERE id=? AND user_id=?{hidden}', (identifier,user_id)).fetchone()
