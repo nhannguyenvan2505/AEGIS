@@ -17,7 +17,7 @@ def is_sensor_payload(payload):
 def save_sensor_reading(config, payload, *, topic='', source='esp32_mqtt'):
     """Kiểm tra và lưu một bản tin; bản gửi lại cùng thời điểm không tạo dòng mới."""
     # Import tại chỗ: iot_mqtt cũng import module này.
-    from .iot_alerts import CLOCK_SKEW_SECONDS
+    from .iot_alerts import CLOCK_SKEW_SECONDS, raise_rainfall_humidity_alerts
     from .iot_mqtt import (
         _db_cursor,
         _finite_number,
@@ -66,4 +66,22 @@ def save_sensor_reading(config, payload, *, topic='', source='esp32_mqtt'):
                          observed.replace(tzinfo=None), now.replace(tzinfo=None)))
         cur.execute("""UPDATE iot_devices SET status='online', last_seen_at=UTC_TIMESTAMP()
                        WHERE UPPER(device_uid)=UPPER(%s) AND status IN ('online','offline')""", (uid,))
-    return {'device_uid': uid, 'plot_id': plot_id, 'observed_at': observed.isoformat(timespec='seconds'), **values}
+        alert_ids = []
+        if 'rainfall' in values and plot_id and (device is None or device['status'] != 'maintenance'):
+            cur.execute('''SELECT temperature, humidity FROM esp32_telemetry_readings
+                           WHERE plot_id=%s ORDER BY reading_id DESC LIMIT 1''', (plot_id,))
+            latest_env = cur.fetchone()
+            if latest_env is not None:
+                device_id = device['device_id'] if device else None
+                alert_ids = raise_rainfall_humidity_alerts(
+                    cur,
+                    plot_id=plot_id,
+                    device_id=device_id,
+                    temperature=float(latest_env['temperature']),
+                    humidity=float(latest_env['humidity']),
+                    rainfall_mm=values['rainfall'],
+                    observed_at=observed.isoformat(timespec='seconds'),
+                    is_simulated=(source == 'simulated_from_rh'),
+                )
+    return {'device_uid': uid, 'plot_id': plot_id, 'observed_at': observed.isoformat(timespec='seconds'),
+            'alerts_created': alert_ids, **values}
