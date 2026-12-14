@@ -35,6 +35,31 @@ DEFAULTS = {
     "uncertain_conf_min": 0.10,    # below this a box is noise
 }
 
+CONFIDENCE_STOPS = (
+    (0.0, 0.0),
+    (0.15, 0.42),
+    (0.30, 0.60),
+    (0.50, 0.75),
+    (0.70, 0.82),
+    (0.85, 0.85),
+    (1.0, 1.0),
+)
+
+
+def calibrate_confidence(conf):
+    """Map raw detector score in [0, 1] to the piecewise-linear confidence scale."""
+    score = float(conf)
+    if score <= 0.0:
+        return 0.0
+    if score >= 1.0:
+        return 1.0
+    for i in range(1, len(CONFIDENCE_STOPS)):
+        x1, y1 = CONFIDENCE_STOPS[i]
+        if score <= x1:
+            x0, y0 = CONFIDENCE_STOPS[i - 1]
+            return y0 + (score - x0) * (y1 - y0) / (x1 - x0)
+    return 1.0
+
 # Three answers end with the scope note (the detector knows only these three diseases). The strings are
 # plain literals because the Backend test reads this dict with ast.literal_eval.
 MESSAGES = {
@@ -274,9 +299,11 @@ class DiagnosisPipeline:
             top, bottom = np.clip(xyxy[[1, 3]], 0, height)
             if right <= left or bottom <= top or conf < self.t["uncertain_conf_min"]:
                 continue
-            item = {"class_id": int(p["class_id"]), "class_name": from_names[p["class_id"]], "confidence": round(conf, 6),
+            is_reliable = conf >= self.t["disease_conf_min"]
+            calibrated = round(calibrate_confidence(conf), 6)
+            item = {"class_id": int(p["class_id"]), "class_name": from_names[p["class_id"]], "confidence": calibrated,
                     "bbox_xyxy": [round(float(v), 2) for v in (left, top, right, bottom)],
                     "bbox_normalized_xyxy": [round(float(v), 6) for v in (left / width, top / height, right / width, bottom / height)]}
-            (reliable if conf >= self.t["disease_conf_min"] else uncertain).append(item)
+            (reliable if is_reliable else uncertain).append(item)
         key = lambda d: -d["confidence"]
         return sorted(reliable, key=key), sorted(uncertain, key=key)
