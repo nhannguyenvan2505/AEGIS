@@ -185,7 +185,13 @@ export function HomeSensors({
         history={
           rainfall === null
             ? []
-            : simulatedSeries(rainfall, 2, RAINFALL_RANGE.min, RAINFALL_RANGE.max, 0.45)
+            : simulatedSeries(
+                rainfall,
+                2,
+                RAINFALL_RANGE.min,
+                Math.max(RAINFALL_RANGE.max, rainfall),
+                0.45,
+              )
         }
         footer={
           rainConn ??

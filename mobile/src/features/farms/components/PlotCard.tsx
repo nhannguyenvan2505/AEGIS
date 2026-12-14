@@ -74,8 +74,21 @@ export function PlotCard({
     ? `${measured.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ngày ${measured.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`
     : '';
   const open = () => router.push(`/farms/${farmId}/plots/${plot.id}`);
-  // pH đất và lượng mưa là số mô phỏng, cùng nguồn với trang chủ nên hai nơi khớp nhau.
-  const simulated = reading ? simulatedSensors.get(plot.id, reading.observed_at) : null;
+  // pH đất và lượng mưa: ưu tiên số đo đồng bộ từ thiết bị đăng ký trên Web Admin, dự phòng simulatedSensors.
+  const fallbackSim = reading ? simulatedSensors.get(plot.id, reading.observed_at) : null;
+  const soilPhDev = item.sensorDevices?.find(
+    d => d.sensor_type === 'soil_ph' && d.plot_id === plot.id,
+  );
+  const rainDev = item.sensorDevices?.find(
+    d => d.sensor_type === 'rainfall' && d.plot_id === plot.id,
+  );
+  const simulated =
+    fallbackSim || soilPhDev?.last_value != null || rainDev?.last_value != null
+      ? {
+          soilPh: soilPhDev?.last_value ?? fallbackSim?.soilPh ?? 6.2,
+          rainfall: rainDev?.last_value ?? fallbackSim?.rainfall ?? 0,
+        }
+      : null;
 
   return (
     <View

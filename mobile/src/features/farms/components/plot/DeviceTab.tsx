@@ -1,28 +1,60 @@
 import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../../components/Design';
 import { s } from '../../../../styles/generated/styles';
-import type { PlotSensorDevice } from '../../../prediction/iotClient';
+import type { Esp32Reading, PlotSensorDevice } from '../../../prediction/iotClient';
 import type { PlotLive } from '../../usePlotLive';
 
 const number = (value: number) =>
   new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value);
 
-const SENSOR_META: Record<
-  'soil_ph' | 'rainfall',
-  { label: string; unit: string; icon: IconName }
+const SENSOR_TYPE_META: Record<
+  PlotSensorDevice['sensor_type'],
+  { typeLabel: string; icon: IconName }
 > = {
-  soil_ph: { label: 'pH đất', unit: ' pH', icon: 'activity' },
-  rainfall: { label: 'Lượng mưa (24h)', unit: ' mm', icon: 'cloud-rain' },
+  air_climate: { typeLabel: 'Nhiệt độ & độ ẩm', icon: 'cpu' },
+  temperature: { typeLabel: 'Nhiệt độ', icon: 'thermometer' },
+  humidity: { typeLabel: 'Độ ẩm không khí', icon: 'droplet' },
+  soil_ph: { typeLabel: 'pH đất', icon: 'activity' },
+  rainfall: { typeLabel: 'Lượng mưa', icon: 'cloud-rain' },
 };
 
-function CompanionSensorCard({ device }: { device: PlotSensorDevice }) {
-  if (device.sensor_type !== 'soil_ph' && device.sensor_type !== 'rainfall') return null;
-  const meta = SENSOR_META[device.sensor_type];
-  const observed = device.observed_at ? new Date(device.observed_at) : null;
+function formatObservedStamp(iso: string | null | undefined) {
+  if (!iso) return null;
+  const observed = new Date(iso);
+  if (Number.isNaN(observed.getTime())) return null;
+  return `${observed.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ngày ${observed.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`;
+}
+
+function RegisteredDeviceCard({
+  device,
+  reading,
+  readingOnline,
+  measuredAt,
+}: {
+  device: PlotSensorDevice;
+  reading: Esp32Reading | null;
+  readingOnline: boolean;
+  measuredAt: string;
+}) {
+  const meta = SENSOR_TYPE_META[device.sensor_type] ?? {
+    typeLabel: 'Thiết bị IoT',
+    icon: 'cpu' as IconName,
+  };
+  const matchesLiveEsp32 =
+    !!reading && reading.device_uid.toUpperCase() === device.device_uid.toUpperCase();
+  const isClimateType =
+    device.sensor_type === 'air_climate' ||
+    device.sensor_type === 'temperature' ||
+    device.sensor_type === 'humidity';
+  const useLiveReading = isClimateType && (matchesLiveEsp32 || !!reading);
+  const isMaintenance = device.status === 'maintenance';
+  const isOnline = !isMaintenance && (device.online || (matchesLiveEsp32 && readingOnline));
+  const statusLabel = isMaintenance ? 'Bảo trì' : isOnline ? 'Trực tuyến' : 'Ngoại tuyến';
   const stamp =
-    observed && !Number.isNaN(observed.getTime())
-      ? `${observed.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ngày ${observed.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`
-      : null;
+    (matchesLiveEsp32 && measuredAt) ||
+    formatObservedStamp(device.observed_at) ||
+    (useLiveReading ? measuredAt : null);
+
   return (
     <View style={s.pdSeason}>
       <View style={s.pdDeviceHead}>
@@ -32,47 +64,76 @@ function CompanionSensorCard({ device }: { device: PlotSensorDevice }) {
         <View style={s.farmGrow}>
           <Text style={s.flRowTitle}>{device.device_name || device.device_code}</Text>
           <Text style={s.flRowText}>
-            {device.device_code} · {meta.label}
+            {device.device_code} · {meta.typeLabel}
           </Text>
         </View>
       </View>
-      <View style={[s.pdChip, device.online ? s.pdChipGreen : s.pdChipGrey]}>
+      <View style={[s.pdChip, isOnline ? s.pdChipGreen : s.pdChipGrey]}>
         <Icon
-          name={device.online ? 'wifi' : 'wifi-off'}
+          name={isOnline ? 'wifi' : 'wifi-off'}
           size={15}
-          color={device.online ? '#087a3e' : '#52645a'}
+          color={isOnline ? '#087a3e' : '#52645a'}
         />
-        <Text style={[s.pdChipText, device.online ? s.pdChipTextGreen : s.pdChipTextGrey]}>
-          {device.online ? 'Trực tuyến' : 'Ngoại tuyến'}
+        <Text style={[s.pdChipText, isOnline ? s.pdChipTextGreen : s.pdChipTextGrey]}>
+          {statusLabel}
         </Text>
       </View>
-      {!!stamp && <Text style={s.flRowText}>Số đo cuối lúc {stamp}</Text>}
+      {!!stamp && <Text style={s.flRowText}>Cập nhật lúc {stamp}</Text>}
       <View style={s.pdDates}>
-        <View style={s.pdDate}>
-          <Text style={s.pdDateLabel}>{meta.label}</Text>
-          <Text style={s.pdDateValue}>
-            {device.last_value !== null ? `${number(device.last_value)}${meta.unit}` : '—'}
-          </Text>
-        </View>
+        {(device.sensor_type === 'air_climate' || device.sensor_type === 'temperature') && (
+          <View style={s.pdDate}>
+            <Text style={s.pdDateLabel}>Nhiệt độ</Text>
+            <Text style={s.pdDateValue}>
+              {useLiveReading && reading ? `${number(reading.temperature)}°C` : 'Chưa có số đo'}
+            </Text>
+          </View>
+        )}
+        {(device.sensor_type === 'air_climate' || device.sensor_type === 'humidity') && (
+          <View style={s.pdDate}>
+            <Text style={s.pdDateLabel}>Độ ẩm</Text>
+            <Text style={s.pdDateValue}>
+              {useLiveReading && reading ? `${number(reading.humidity)}%` : 'Chưa có số đo'}
+            </Text>
+          </View>
+        )}
+        {device.sensor_type === 'soil_ph' && (
+          <View style={s.pdDate}>
+            <Text style={s.pdDateLabel}>pH đất</Text>
+            <Text style={s.pdDateValue}>
+              {device.last_value !== null ? `pH ${number(device.last_value)}` : 'Chưa có số đo'}
+            </Text>
+          </View>
+        )}
+        {device.sensor_type === 'rainfall' && (
+          <View style={s.pdDate}>
+            <Text style={s.pdDateLabel}>Lượng mưa</Text>
+            <Text style={s.pdDateValue}>
+              {device.last_value !== null ? `${number(device.last_value)} mm` : 'Chưa có số đo'}
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-/** The ESP32 and registered companion sensors that report for this plot. */
+/** Devices registered on Web Admin (plus any bound unregistered ESP32) for this plot. */
 export function DeviceTab({ live }: { live: PlotLive }) {
   const { reading, online, measuredAt, sensorDevices } = live;
-  const companionDevices = sensorDevices.filter(
-    d => d.sensor_type === 'soil_ph' || d.sensor_type === 'rainfall',
-  );
-  const hasAnyDevice = (live.live && reading) || companionDevices.length > 0;
-  const anyOnline = online || companionDevices.some(d => d.online);
+  const hasRegisteredEsp32 =
+    !!live.live &&
+    sensorDevices.some(d => d.device_uid.toUpperCase() === live.live!.deviceUid.toUpperCase());
+  const showUnregisteredEsp32 = !!(live.live && reading && !hasRegisteredEsp32);
+  // Display newest-registered first, matching Web Admin /devices table order (device_id DESC).
+  const orderedDevices = [...sensorDevices].reverse();
+  const hasAnyDevice = orderedDevices.length > 0 || showUnregisteredEsp32;
+  const anyOnline = online || orderedDevices.some(d => d.online);
   return (
     <>
       <Text accessibilityRole="header" style={s.pdTitle}>
         Thiết bị của ruộng
       </Text>
-      {live.live && reading && (
+      {showUnregisteredEsp32 && live.live && reading && (
         <View style={s.pdSeason}>
           <View style={s.pdDeviceHead}>
             <View style={s.flTile}>
@@ -80,7 +141,7 @@ export function DeviceTab({ live }: { live: PlotLive }) {
             </View>
             <View style={s.farmGrow}>
               <Text style={s.flRowTitle}>{live.live.deviceUid}</Text>
-              <Text style={s.flRowText}>Cảm biến ESP32</Text>
+              <Text style={s.flRowText}>{live.live.deviceUid} · Nhiệt độ & độ ẩm</Text>
             </View>
           </View>
           <View style={[s.pdChip, online ? s.pdChipGreen : s.pdChipGrey]}>
@@ -93,7 +154,7 @@ export function DeviceTab({ live }: { live: PlotLive }) {
               {online ? 'Trực tuyến' : 'Ngoại tuyến'}
             </Text>
           </View>
-          <Text style={s.flRowText}>Số đo cuối lúc {measuredAt}</Text>
+          <Text style={s.flRowText}>Cập nhật lúc {measuredAt}</Text>
           <View style={s.pdDates}>
             <View style={s.pdDate}>
               <Text style={s.pdDateLabel}>Nhiệt độ</Text>
@@ -106,8 +167,14 @@ export function DeviceTab({ live }: { live: PlotLive }) {
           </View>
         </View>
       )}
-      {companionDevices.map(dev => (
-        <CompanionSensorCard key={dev.id} device={dev} />
+      {orderedDevices.map(dev => (
+        <RegisteredDeviceCard
+          key={dev.id}
+          device={dev}
+          reading={reading}
+          readingOnline={online}
+          measuredAt={measuredAt}
+        />
       ))}
       {!hasAnyDevice && (
         <View style={s.pdNote}>
