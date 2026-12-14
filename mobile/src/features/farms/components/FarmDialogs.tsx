@@ -99,7 +99,7 @@ export function DeletePlotDialog({
               Xóa ruộng {plot?.name}?
             </Text>
             <Text style={s.farmModalDescription}>
-              Ruộng này chưa có mùa vụ. Thông tin ruộng sẽ bị xóa và không thể khôi phục.
+              Ruộng này không còn mùa vụ. Thông tin ruộng sẽ bị xóa và không thể khôi phục.
             </Text>
             <FarmError message={error} />
             <FarmButton
