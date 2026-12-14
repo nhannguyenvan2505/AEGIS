@@ -1596,6 +1596,7 @@ class MySQLCoreTests(unittest.TestCase):
         self.assertEqual(listed.status_code, 200, listed.json)
         self.assertEqual(listed.json['total'], before + 1)
         self.assertEqual(listed.json['items'][0]['user_email'], self.emails[0])
+        self.assertEqual(listed.json['items'][0]['target_email'], self.emails[0])
 
     def test_jwt_admin_roles_audit_and_last_admin(self):
         import jwt

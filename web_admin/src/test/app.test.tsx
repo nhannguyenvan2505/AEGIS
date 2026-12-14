@@ -9,6 +9,7 @@ import { routes } from '../app/router';
 import { tokenStorage } from '../core/auth/tokenStorage';
 import { formatDateTime, parseJson } from '../core/utils/format';
 import { ImageWithBBox } from '../features/detections/components/ImageWithBBox';
+import { describeTarget, type AuditRow } from '../features/system/pages/auditLabels';
 import { DataTable } from '../shared/data-table/DataTable';
 import { ApiError } from '../core/api/errors';
 
@@ -215,5 +216,15 @@ describe('đăng ký thiết bị', () => {
       device_uid: 'ESP32_SHT30_01',
       protocol: 'MQTT',
     }));
+  });
+});
+
+describe('nhật ký hoạt động', () => {
+  const row = (over: Partial<AuditRow>): AuditRow => ({ id: 1, action: 'user.create', entity_type: 'user', entity_id: 'abcdefgh-1234', ip_address: null, details: null, created_at: '2026-12-14T17:00:00', user_email: 'ad@x.vn', target_email: null, ...over });
+  it('đối tượng đọc được: email, chính mình, tên trong chi tiết, mã rút gọn', () => {
+    expect(describeTarget(row({ target_email: 'nd@x.vn' }))).toBe('Tài khoản: nd@x.vn');
+    expect(describeTarget(row({ action: 'admin.logout', entity_id: null }))).toBe('Chính tài khoản này');
+    expect(describeTarget(row({ action: 'disease.create', entity_type: 'disease', details: '{"disease_name":"Đạo ôn"}' }))).toBe('Bệnh: Đạo ôn');
+    expect(describeTarget(row({ action: 'farm.update', entity_type: 'farm' }))).toBe('Nông trại #abcdefgh');
   });
 });
