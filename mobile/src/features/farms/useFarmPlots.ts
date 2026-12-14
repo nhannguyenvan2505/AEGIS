@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ApiError } from '../../services/api';
 import { useAuth } from '../../state/AuthContext';
-import { fetchLatestEsp32, type Esp32Reading } from '../prediction/iotClient';
+import { fetchLatestEsp32, type Esp32Reading, type PlotSensorDevice } from '../prediction/iotClient';
 import { isOpenSeason, type FarmPlot, type FarmSeason } from './client';
 import { useFarmWorkspace } from './FarmWorkspace';
 import { useFarmData } from './useFarmData';
@@ -12,6 +12,7 @@ export type FieldItem = {
   season?: FarmSeason;
   seasonsFailed: boolean;
   reading: Esp32Reading | null;
+  sensorDevices?: PlotSensorDevice[];
   readingFailed: boolean;
 };
 
@@ -76,6 +77,7 @@ export function prefetchFarmPlots(params: LoadFarmPlotsParams): Promise<CachedFa
           seasonsFailed: seasons.status === 'rejected',
           // A 'global' reading comes from a device that is not attached to this plot.
           reading: telemetry && telemetry.binding_scope !== 'global' ? telemetry.item : null,
+          sensorDevices: telemetry?.sensor_devices ?? [],
           readingFailed: latest.status === 'rejected',
         };
       }),

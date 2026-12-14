@@ -27,7 +27,7 @@ export function PreviewForecastDetail({
   seasons: FarmSeason[];
 }) {
   const { expireSession } = useAuth();
-  const { reading, status, online, measuredAt, refresh } = usePlotLive(plot.id);
+  const { reading, status, online, measuredAt, simulated, refresh } = usePlotLive(plot.id);
   const guard = useCallback(
     async <T,>(request: Promise<T>) => {
       try {
@@ -63,6 +63,7 @@ export function PreviewForecastDetail({
         level={status.level}
         label={status.label}
         reading={reading}
+        simulated={simulated}
         online={online}
         measuredAt={measuredAt}
       />

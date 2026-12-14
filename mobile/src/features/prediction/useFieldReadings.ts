@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../services/api';
 import { useAuth } from '../../state/AuthContext';
-import { fetchLatestEsp32, type Esp32Reading } from './iotClient';
+import { fetchLatestEsp32, type Esp32Reading, type PlotSensorDevice } from './iotClient';
 
-export type FieldReading = { reading: Esp32Reading | null; failed: boolean };
+export type FieldReading = {
+  reading: Esp32Reading | null;
+  sensorDevices?: PlotSensorDevice[];
+  failed: boolean;
+};
 type Snapshot = { key: string; fields: Record<string, FieldReading>; loadedAt: number };
 
 const REFRESH_MS = 10_000;
@@ -21,12 +25,16 @@ export function useFieldReadings(token: string, plotIds: string[]) {
       if (result.status === 'rejected') {
         if (result.reason instanceof ApiError && result.reason.status === 401)
           void expireSession(token).catch(() => {});
-        fields[ids[index]] = { reading: null, failed: true };
+        fields[ids[index]] = { reading: null, sensorDevices: [], failed: true };
         return;
       }
       // A 'global' reading comes from a device that is not attached to this plot.
-      const { binding_scope, item } = result.value;
-      fields[ids[index]] = { reading: binding_scope === 'global' ? null : item, failed: false };
+      const { binding_scope, item, sensor_devices } = result.value;
+      fields[ids[index]] = {
+        reading: binding_scope === 'global' ? null : item,
+        sensorDevices: sensor_devices ?? [],
+        failed: false,
+      };
     });
     return { key, fields, loadedAt: Date.now() };
   }, [token, key, expireSession]);
