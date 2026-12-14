@@ -257,7 +257,8 @@ export function AnalysisResult({
         text="Không phải chẩn đoán xác nhận. Nhờ cán bộ kỹ thuật kiểm tra trước khi quyết định dùng thuốc."
       />
       <Text style={s.lensHint}>
-        Để rõ hơn: chụp thêm mặt dưới lá và toàn bụi lúa, đủ sáng, không bị mờ.
+        Để rõ hơn: chụp gần một lá, vết bệnh chiếm rõ trong khung hình, đủ sáng, không bị mờ; chụp
+        thêm mặt dưới lá.
       </Text>
       <Text style={s.lensHint}>Đã lưu vào lịch sử · {scanDate(result.created_at)}</Text>
       <ResultFeedback key={result.analysis_id} analysisId={result.analysis_id} />
