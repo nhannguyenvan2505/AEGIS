@@ -1,0 +1,39 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>AEGIS - vẽ khung ảnh người dùng</title>
+<style>body{font-family:Segoe UI,Arial,sans-serif;margin:14px}canvas{border:1px solid #999;cursor:crosshair;max-width:100%}
+button{font-size:15px;padding:8px 12px;margin:3px;cursor:pointer}button.on{background:#14532d;color:#fff}</style>
+<h3>Vẽ khung vết bệnh</h3>
+<p>Kéo chuột để vẽ khung quanh <b>từng vết</b>. Vẽ <b>hết</b> mọi vết nhìn thấy được, vì vết bỏ trống sẽ bị học là lá lành.
+Bấm vào khung để xóa. Ảnh không chắc hoặc không phải ba bệnh này: chọn <b>Bỏ ảnh này</b>. Lá lành thì chọn <b>Ảnh không có bệnh</b>.</p>
+<p>Đang vẽ: <button id="c0" class="on">1. Đạo ôn</button><button id="c1">2. Đốm nâu</button><button id="c2">3. Khô vằn</button></p>
+<p><button id="prev">← Trước</button><button id="next">Xong, sang ảnh sau →</button><button id="skip">Bỏ ảnh này</button><button id="healthy">Ảnh không có bệnh</button>
+<button id="undo">Xóa khung cuối</button><button id="save">Tải file kết quả</button> <span id="progress"></span></p>
+<canvas id="cv"></canvas>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d"),KEY="aegis-khung-"+ITEMS.map(x=>x.id).join("").length+"-"+(ITEMS[0]||{}).id,COL=["#ff00ff","#ff8800","#0066ff"];
+let data=JSON.parse(localStorage.getItem(KEY)||"{}"),pos=Math.max(0,ITEMS.findIndex(x=>!(x.id in data))),cls=0,img=new Image(),drag=null;
+const cur=()=>data[ITEMS[pos].id]||{boxes:[],skip:false,done:false};
+const put=v=>{data[ITEMS[pos].id]=v;localStorage.setItem(KEY,JSON.stringify(data))};
+function draw(){ctx.drawImage(img,0,0);ctx.lineWidth=Math.max(2,cv.width/400);for(const b of cur().boxes){ctx.strokeStyle=COL[b[0]];ctx.strokeRect(b[1],b[2],b[3]-b[1],b[4]-b[2])}
+ if(drag){ctx.strokeStyle=COL[cls];ctx.strokeRect(drag[0],drag[1],drag[2]-drag[0],drag[3]-drag[1])}
+ $("progress").textContent="Ảnh "+(pos+1)+"/"+ITEMS.length+" — đã xong "+Object.values(data).filter(v=>v.done).length+(cur().skip?" — ĐÃ BỎ":"")}
+function show(){img.onload=()=>{cv.width=img.width;cv.height=img.height;cv.style.width=Math.max(img.width,800)+"px";draw()};img.src="anh/"+ITEMS[pos].id}
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+cv.onmousedown=e=>{const p=at(e);drag=[p[0],p[1],p[0],p[1]]};
+cv.onmousemove=e=>{if(!drag)return;const p=at(e);drag[2]=p[0];drag[3]=p[1];draw()};
+window.onmouseup=()=>{if(!drag)return;const x1=Math.max(0,Math.min(drag[0],drag[2])),y1=Math.max(0,Math.min(drag[1],drag[3])),x2=Math.min(cv.width,Math.max(drag[0],drag[2])),y2=Math.min(cv.height,Math.max(drag[1],drag[3]));
+ const v=cur();if(x2-x1>6&&y2-y1>6){v.boxes.push([cls,Math.round(x1),Math.round(y1),Math.round(x2),Math.round(y2)]);v.skip=false;v.healthy=false}
+ else{const i=v.boxes.findIndex(b=>drag[0]>=b[1]&&drag[0]<=b[3]&&drag[1]>=b[2]&&drag[1]<=b[4]);if(i>=0)v.boxes.splice(i,1)}
+ drag=null;put(v);draw()};
+function setc(i){cls=i;[0,1,2].forEach(k=>$("c"+k).className=k===i?"on":"")}
+[0,1,2].forEach(i=>$("c"+i).onclick=()=>setc(i));
+function go(d){pos=Math.min(ITEMS.length-1,Math.max(0,pos+d));show()}
+$("prev").onclick=()=>go(-1);
+$("next").onclick=()=>{const v=cur();if(!v.boxes.length&&!v.skip&&!v.healthy){alert("Chưa vẽ khung nào. Vẽ khung hoặc chọn Bỏ ảnh này.");return}v.done=true;put(v);go(1)};
+$("skip").onclick=()=>{put({boxes:[],skip:true,done:true});go(1)};
+$("healthy").onclick=()=>{put({boxes:[],skip:false,done:true,healthy:true});go(1)};
+$("undo").onclick=()=>{const v=cur();v.boxes.pop();put(v);draw()};
+$("save").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="khung.json";a.click()};
+document.addEventListener("keydown",e=>{if("123".includes(e.key))setc(+e.key-1);if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();$("next").click()}if(e.key==="ArrowLeft")go(-1);if(e.key==="x")$("skip").click();if(e.key==="z")$("undo").click()});
+show();
+</script></html>

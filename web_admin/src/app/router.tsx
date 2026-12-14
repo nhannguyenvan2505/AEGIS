@@ -19,6 +19,7 @@ const DeviceListPage = lazy(() => import('../features/devices/pages/DevicePages'
 const DeviceDetailPage = lazy(() => import('../features/devices/pages/DevicePages').then((m) => ({ default: m.DeviceDetailPage })));
 const DetectionListPage = lazy(() => import('../features/detections/pages/DetectionPages').then((m) => ({ default: m.DetectionListPage })));
 const DetectionDetailPage = lazy(() => import('../features/detections/pages/DetectionPages').then((m) => ({ default: m.DetectionDetailPage })));
+const TrainingImagePage = lazy(() => import('../features/training-images/pages/TrainingImagePage'));
 const AlertsPage = lazy(() => import('../features/alerts/pages/AlertPages'));
 const ThresholdPage = lazy(() => import('../features/thresholds/pages/ThresholdPage'));
 const KnowledgePage = lazy(() => import('../features/knowledge/pages/KnowledgePage'));
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
         { path: 'plots', element: wrap(<PlotListPage />) }, { path: 'plots/:id', element: wrap(<PlotDetailPage />) }, { path: 'seasons/:id', element: wrap(<SeasonDetailPage />) },
         { path: 'devices', element: wrap(<DeviceListPage />) }, { path: 'devices/:id', element: wrap(<DeviceDetailPage />) },
         { path: 'detections', element: wrap(<DetectionListPage />) }, { path: 'detections/:id', element: wrap(<DetectionDetailPage />) },
+        { path: 'training-images', element: wrap(<TrainingImagePage />) },
         { path: 'alerts', element: wrap(<AlertsPage />) }, { path: 'thresholds', element: wrap(<ThresholdPage />) },
         { path: 'knowledge', element: wrap(<KnowledgePage />) }, { path: 'models', element: wrap(<ModelPage />) },
         // Chỉ admin.

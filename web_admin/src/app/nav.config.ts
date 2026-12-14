@@ -20,6 +20,7 @@ export const NAV: NavGroup[] = [
     title: 'Dữ liệu AI',
     items: [
       { label: 'Chẩn đoán', to: '/detections', roles: ['admin'], icon: 'scan' },
+      { label: 'Ảnh huấn luyện', to: '/training-images', roles: ['admin'], icon: 'scan' },
       { label: 'Ngưỡng cảnh báo', to: '/thresholds', roles: ['admin'], icon: 'sliders' },
       { label: 'Bệnh & khuyến nghị', to: '/knowledge', roles: ['admin'], icon: 'book' },
       { label: 'Mô hình AI', to: '/models', roles: ['admin'], icon: 'layers' },
