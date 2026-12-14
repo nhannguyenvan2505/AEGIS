@@ -7,9 +7,8 @@ const code = ts.transpileModule(
   await readFile(new URL('../src/features/diagnosis/scanHelpers.ts', import.meta.url), 'utf8'),
   { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } },
 ).outputText;
-const { summarizeDetections, validateScanImage, analysisImageSource, scanDate } = await import(
-  'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
-);
+const { combineShots, summarizeDetections, validateScanImage, analysisImageSource, scanDate } =
+  await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const cacheCode = ts.transpileModule(
   await readFile(
     new URL('../src/features/diagnosis/authenticatedImageCache.ts', import.meta.url),
@@ -154,4 +153,25 @@ test('authenticated image cache downloads with Bearer headers, isolates tokens, 
   shouldFail = false;
   const recovered = await cache.load(uriB, token2);
   assert.match(recovered, /^file:\/\/\/cache\/img-/);
+});
+
+test('photos of one leaf: a disease seen in any of them is reported with its count', () => {
+  const shot = (diseases, status) => ({
+    diagnosis: status ? { status } : undefined,
+    detections: diseases.map(disease => ({ disease, confidence: 0.5 })),
+  });
+  const mixed = combineShots([
+    shot([], 'healthy'),
+    shot(['brown_spot', 'brown_spot']),
+    shot(['brown_spot', 'rice_blast']),
+  ]);
+  assert.equal(mixed.title, 'Có dấu hiệu giống đốm nâu, đạo ôn lá');
+  assert.equal(mixed.body, 'Đốm nâu: thấy ở 2/3 ảnh. Đạo ôn lá: thấy ở 1/3 ảnh.');
+  assert.match(
+    combineShots([shot([], 'healthy'), shot([], 'uncertain_lesion')]).title,
+    /bất thường/,
+  );
+  const clear = combineShots([shot([], 'healthy'), shot([], 'healthy')]);
+  assert.match(clear.body, /2 ảnh/);
+  assert.match(clear.body, /không xác nhận cây khỏe/);
 });

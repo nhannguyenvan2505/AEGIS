@@ -165,6 +165,37 @@ const diseases = [
   },
 ];
 
+/** The three diseases with a photo and their signs, so a farmer can compare with the leaf in hand. */
+export function DiseaseGuide({ title }: { title: string }) {
+  return (
+    <View>
+      <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensSectionTitle}>
+        {title}
+      </Text>
+      <View style={s.lensDiseases}>
+        {diseases.map(item => (
+          <View key={item.name} style={s.lensDisease}>
+            <Image
+              source={item.photo}
+              resizeMode="cover"
+              style={s.lensDiseasePhoto}
+              accessible={false}
+            />
+            <View style={s.lensDiseaseBody}>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseName}>
+                {item.name}
+              </Text>
+              <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseText}>
+                {item.sign}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Shown before a photo is chosen: how to shoot it and what the model can recognise. */
 export function LensGuide() {
   return (
@@ -185,31 +216,7 @@ export function LensGuide() {
           </View>
         ))}
       </View>
-      <View>
-        <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensSectionTitle}>
-          AI nhận diện được 3 bệnh
-        </Text>
-        <View style={s.lensDiseases}>
-          {diseases.map(item => (
-            <View key={item.name} style={s.lensDisease}>
-              <Image
-                source={item.photo}
-                resizeMode="cover"
-                style={s.lensDiseasePhoto}
-                accessible={false}
-              />
-              <View style={s.lensDiseaseBody}>
-                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseName}>
-                  {item.name}
-                </Text>
-                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensDiseaseText}>
-                  {item.sign}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
+      <DiseaseGuide title="AI nhận diện được 3 bệnh" />
     </>
   );
 }

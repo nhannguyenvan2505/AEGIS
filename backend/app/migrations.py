@@ -98,6 +98,12 @@ def apply_migrations(db):
         db.execute('CREATE INDEX idx_tasks_owner ON personal_tasks(user_id, done, due_date, created_at, id)')
         db.execute('INSERT INTO schema_migrations VALUES (14,?,?)',
                    ('personal_tasks', datetime.now(timezone.utc).isoformat()))
+    if not db.execute('SELECT 1 FROM schema_migrations WHERE version=15').fetchone():
+        # Mirrors database/mysql/027_analysis_feedback.sql.
+        db.execute('''CREATE TABLE analysis_feedback (
+            analysis_external_id TEXT PRIMARY KEY, answer TEXT NOT NULL, created_at TEXT NOT NULL)''')
+        db.execute('INSERT INTO schema_migrations VALUES (15,?,?)',
+                   ('analysis_feedback', datetime.now(timezone.utc).isoformat()))
     if not db.execute('SELECT 1 FROM schema_migrations WHERE version=6').fetchone():
         # Idempotent: a store upgraded from the old farm-hierarchy marker may
         # already have these columns/table.
