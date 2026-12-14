@@ -193,6 +193,19 @@ export const history =(token: string, page = 1, filters: HistoryFilters = {}) =>
   for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
   return request<HistoryPage>(`/disease/analyses?${query}`, {}, token);
 };
+export type Recommendation = {
+  id: number;
+  title: string;
+  recommendation_text: string;
+  precautions: string | null;
+  source_reference: string | null;
+};
+export const recommendations = (token: string, disease: string) =>
+  request<{ items: Recommendation[] }>(
+    `/disease/recommendations?disease=${encodeURIComponent(disease)}`,
+    {},
+    token,
+  );
 export const detail = (token: string, id: string) =>
   request<Analysis>(`/disease/analyses/${encodeURIComponent(id)}`, {}, token);
 export const detect = (token: string, image: FormData) =>

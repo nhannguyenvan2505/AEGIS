@@ -104,6 +104,8 @@ def create_app(config=None):
     app.register_blueprint(inbox)
     from .alerts_api import alerts
     app.register_blueprint(alerts)
+    from .recommendations import recommendations
+    app.register_blueprint(recommendations)
     from .admin import register_admin
     register_admin(app)
     from .mobile_contract import enable_mobile_contract
