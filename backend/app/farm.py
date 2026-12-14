@@ -380,7 +380,7 @@ def plot_detail(identifier):
             return jsonify(success=True, item=db.plot_summary(owned(db, 'plots', identifier)))
         owned(db, 'plots', identifier)
         if not db.delete_plot(str(identifier), g.user['id']):
-            raise FarmError('plot_not_empty', 'Chỉ xóa được ruộng chưa từng có mùa vụ (kể cả mùa đã xóa).', 409)
+            raise FarmError('plot_not_empty', 'Hãy xóa hết mùa vụ trước khi xóa ruộng.', 409)
         return jsonify(success=True, deleted_id=str(identifier))
 
 
