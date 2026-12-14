@@ -75,7 +75,13 @@ function DashboardHome() {
   const [sheet, setSheet] = useState<'plots' | 'sensors'>();
   const hasUnread = useUnreadAlerts(session?.access_token);
   const { profile } = useProfile();
-  const { readings, forecast: outlook, refresh: refreshIot, liveIot } = usePlotIot(plot?.id);
+  const {
+    readings,
+    forecast: outlook,
+    refresh: refreshIot,
+    liveIot,
+    sensorDevices,
+  } = usePlotIot(plot?.id);
   // Đồng hồ tự chạy: trạng thái Trực tuyến/Ngoại tuyến phải tự chuyển khi quá ngưỡng, kể cả khi ruộng không còn nhận số đo mới
   // (nếu chỉ tính khi vẽ lại màn hình thì nhãn sẽ đứng yên ở "Trực tuyến").
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -237,6 +243,7 @@ function DashboardHome() {
             online={online}
             connection={connection}
             simulated={simulated}
+            sensorDevices={sensorDevices}
             onPress={() => setSheet('sensors')}
           />
           <HomeRisk token={session?.access_token} plotId={plot?.id} />
@@ -287,12 +294,21 @@ function DashboardHome() {
           {!!highRisk && <Text style={s.homeSensorAdvice}>{highRisk.message}</Text>}
           <Text style={s.homePlotChoiceTitle}>{plot?.name ?? 'Ruộng đang xem'}</Text>
           {!!liveIot && <Text style={s.homeUpdated}>Thiết bị ESP32 · {liveIot.deviceUid}</Text>}
+          {sensorDevices
+            .filter(d => d.sensor_type === 'soil_ph' || d.sensor_type === 'rainfall')
+            .map(d => (
+              <Text key={d.id} style={s.homeUpdated}>
+                {d.device_name || d.device_code} ({d.device_code}) ·{' '}
+                {d.online ? 'Trực tuyến' : 'Ngoại tuyến'}
+                {d.is_simulated ? ' · Mô phỏng' : ''}
+              </Text>
+            ))}
           {sensorLabels.map((label, index) => {
             const value = [
               readings.temperature,
               readings.humidity,
-              simulated?.soilPh ?? null,
-              simulated?.rainfall ?? null,
+              readings.soilPh ?? simulated?.soilPh ?? null,
+              readings.rainfall ?? simulated?.rainfall ?? null,
             ][index];
             const unit = ['°C', '%', ' pH', ' mm'][index];
             return (

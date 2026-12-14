@@ -2,6 +2,7 @@ from flask import Blueprint, current_app, request
 
 from app.admin.core import db
 from app.admin.core.security import ApiError, audit, body, ok, require_role
+from app.simulated_rainfall import sync_simulated_plot_sensors
 from app.iot_mqtt import (
     bind_device_to_plot,
     get_mqtt_status,
@@ -126,6 +127,8 @@ def hourly():
     bucket = int(raw_bucket)
     if plot_id and not repo.plot_exists(plot_id):
         raise ApiError('not_found', 'Không tìm thấy ruộng.', 404)
+    with db.get_db().cursor() as cur:
+        sync_simulated_plot_sensors(cur, plot_ids=[plot_id] if plot_id else None)
     since, starts = repo.window(hours, bucket)
     rows = repo.hourly_rows(since, plot_id=plot_id, device_uid=device_uid, bucket=bucket)
     installed = repo.plot_sensor_types(plot_id) if plot_id else set()

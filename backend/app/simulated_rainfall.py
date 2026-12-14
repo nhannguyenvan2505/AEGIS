@@ -12,24 +12,49 @@ documented in `docs/BAO_CAO_DU_BAO_THEO_GIO_ESP32.md`:
 Every message and payload explicitly marks the rainfall figure as simulated (`is_simulated=True`) whenever
 it does not come from a physical rain sensor.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
+import math
 
 RAINFALL_MIN_MM = 0.0
 RAINFALL_MAX_MM = 15.0
 RAIN_ELIGIBLE_RH_PCT = 78.0
+SOIL_PH_MIN = 5.5
+SOIL_PH_MAX = 7.0
+_SIMULATED_SOURCES = ('simulated_from_rh', 'synthetic', 'mock')
+
+
+def _to_utc_datetime(observed_at):
+    if observed_at is None:
+        return datetime.now(timezone.utc)
+    if isinstance(observed_at, datetime):
+        dt = observed_at if observed_at.tzinfo else observed_at.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    dt = datetime.fromisoformat(str(observed_at).strip().replace('Z', '+00:00'))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 def _hour_key(observed_at):
-    if isinstance(observed_at, datetime):
-        dt = observed_at if observed_at.tzinfo else observed_at.replace(tzinfo=timezone.utc)
-        dt = dt.astimezone(timezone.utc)
-    else:
-        dt = datetime.fromisoformat(str(observed_at).strip().replace('Z', '+00:00'))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        dt = dt.astimezone(timezone.utc)
-    return dt.strftime('%Y-%m-%dT%H')
+    return _to_utc_datetime(observed_at).strftime('%Y-%m-%dT%H')
+
+
+def simulate_soil_ph(plot_id, observed_at=None):
+    """Return a deterministic simulated soil pH (5.5..7.0) for a rice plot and timestamp."""
+    dt = _to_utc_datetime(observed_at)
+    plot_key = str(plot_id or 'default').lower()
+    base_digest = hashlib.sha256(f'{plot_key}|soil_ph_base'.encode('utf-8')).digest()
+    base_unit = int.from_bytes(base_digest[:2], 'big') / 65535.0
+    phase = (int.from_bytes(base_digest[2:4], 'big') / 65535.0) * 2.0 * math.pi
+    # Base pH sits around 5.85..6.55 with a gentle diurnal wave (+-0.18) and tiny 5-min jitter (+-0.05).
+    base_ph = 5.85 + 0.70 * base_unit
+    day_fraction = (dt.hour * 3600 + dt.minute * 60 + dt.second) / 86400.0
+    diurnal = 0.18 * math.sin(2.0 * math.pi * day_fraction + phase)
+    slot_key = f"{plot_key}|{dt.strftime('%Y-%m-%dT%H')}:{dt.minute // 5}"
+    jitter_digest = hashlib.sha256(slot_key.encode('utf-8')).digest()
+    jitter = ((int.from_bytes(jitter_digest[:2], 'big') / 65535.0) - 0.5) * 0.10
+    return round(min(SOIL_PH_MAX, max(SOIL_PH_MIN, base_ph + diurnal + jitter)), 1)
 
 
 def simulate_rainfall_mm(plot_id, observed_at, humidity_pct):
@@ -130,4 +155,212 @@ def evaluate_rainfall_humidity_alert(temperature, humidity, rainfall_mm, *, is_s
         }
 
     return None
+
+
+def _iso_utc(value):
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat(timespec='seconds')
+    return str(value)
+
+
+def sync_simulated_plot_sensors(cur, *, plot_ids=None, humidity_pct=None, observed_at=None):
+    """Keep registered `soil_ph` and `rainfall` devices populated and online on MySQL.
+
+    AEGIS physical ESP32 nodes only carry an SHT30 (temperature + humidity). When an admin
+    registers `soil_ph` or `rainfall` sensor slots on a plot, this helper generates deterministic
+    simulated readings in `iot_sensor_readings` under each device's `device_uid` (unless real
+    non-simulated hardware packets exist) and refreshes `iot_devices.last_seen_at` / `status`.
+    """
+    where = ["d.sensor_type IN ('soil_ph', 'rainfall')", "d.status IN ('online', 'offline')"]
+    params = []
+    if plot_ids is not None:
+        scoped = [p for p in plot_ids if p]
+        if not scoped:
+            return {}
+        marks = ','.join(['%s'] * len(scoped))
+        where.append(f'f.external_id IN ({marks})')
+        params.extend(scoped)
+
+    cur.execute(
+        f'''SELECT d.device_id, d.device_uid, d.sensor_type, d.status, d.source,
+                   f.external_id plot_id
+            FROM iot_devices d
+            JOIN farm_fields f ON f.field_id = d.field_id
+            WHERE {' AND '.join(where)}''',
+        tuple(params),
+    )
+    devices = cur.fetchall()
+    if not devices:
+        return {}
+
+    obs_utc = _to_utc_datetime(observed_at)
+    obs_naive = obs_utc.replace(tzinfo=None)
+    rh_cache = {}
+    if humidity_pct is not None and plot_ids and len(plot_ids) == 1:
+        rh_cache[plot_ids[0]] = float(humidity_pct)
+
+    synced = {}
+    for dev in devices:
+        uid = dev['device_uid']
+        metric = dev['sensor_type']
+        plot_id = dev['plot_id']
+
+        cur.execute(
+            '''SELECT value FROM iot_sensor_readings
+               WHERE device_uid=%s AND metric=%s
+                 AND source NOT IN ('simulated_from_rh', 'synthetic', 'mock')
+                 AND observed_at >= %s - INTERVAL 1 HOUR
+               ORDER BY observed_at DESC LIMIT 1''',
+            (uid, metric, obs_naive),
+        )
+        real_row = cur.fetchone()
+        if real_row is not None:
+            synced[(plot_id, metric)] = {'value': round(float(real_row['value']), 1), 'is_simulated': False}
+            continue
+
+        if plot_id not in rh_cache:
+            cur.execute(
+                '''SELECT humidity FROM esp32_telemetry_readings
+                   WHERE plot_id=%s ORDER BY reading_id DESC LIMIT 1''',
+                (plot_id,),
+            )
+            env_row = cur.fetchone()
+            rh_cache[plot_id] = float(env_row['humidity']) if env_row and env_row.get('humidity') is not None else 82.0
+        rh = rh_cache[plot_id]
+
+        cur.execute(
+            'SELECT 1 x FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s LIMIT 1',
+            (uid, metric),
+        )
+        has_history = cur.fetchone() is not None
+        if not has_history:
+            if metric == 'soil_ph':
+                for step in range(12, 0, -1):
+                    past_utc = obs_utc - timedelta(minutes=30 * step)
+                    past_slot = past_utc.replace(
+                        minute=(past_utc.minute // 5) * 5, second=0, microsecond=0, tzinfo=None
+                    )
+                    past_val = simulate_soil_ph(plot_id, past_utc)
+                    cur.execute(
+                        '''INSERT INTO iot_sensor_readings
+                           (device_uid, plot_id, metric, value, topic, source, observed_at, created_at)
+                           VALUES (%s,%s,'soil_ph',%s,'simulated','simulated_from_rh',%s,UTC_TIMESTAMP(6))
+                           ON DUPLICATE KEY UPDATE value=VALUES(value)''',
+                        (uid, plot_id, past_val, past_slot),
+                    )
+            else:
+                seed_rh = max(rh, 82.0)
+                for step in range(4, 0, -1):
+                    past_utc = obs_utc - timedelta(hours=step)
+                    past_hour = past_utc.replace(minute=0, second=0, microsecond=0, tzinfo=None)
+                    past_val = simulate_rainfall_mm(plot_id, past_utc, seed_rh)
+                    cur.execute(
+                        '''INSERT INTO iot_sensor_readings
+                           (device_uid, plot_id, metric, value, topic, source, observed_at, created_at)
+                           VALUES (%s,%s,'rainfall',%s,'simulated','simulated_from_rh',%s,UTC_TIMESTAMP(6))
+                           ON DUPLICATE KEY UPDATE value=VALUES(value)''',
+                        (uid, plot_id, past_val, past_hour),
+                    )
+
+        if metric == 'soil_ph':
+            slot_dt = obs_naive.replace(minute=(obs_naive.minute // 5) * 5, second=0, microsecond=0)
+            val = simulate_soil_ph(plot_id, obs_utc)
+        else:
+            slot_dt = obs_naive.replace(minute=0, second=0, microsecond=0)
+            val = simulate_rainfall_mm(plot_id, obs_utc, rh)
+
+        cur.execute(
+            '''INSERT INTO iot_sensor_readings
+               (device_uid, plot_id, metric, value, topic, source, observed_at, created_at)
+               VALUES (%s,%s,%s,%s,'simulated','simulated_from_rh',%s,UTC_TIMESTAMP(6))
+               ON DUPLICATE KEY UPDATE value=VALUES(value)''',
+            (uid, plot_id, metric, val, slot_dt),
+        )
+        cur.execute(
+            """UPDATE iot_devices
+               SET status = 'online', last_seen_at = UTC_TIMESTAMP()
+               WHERE device_id=%s AND status IN ('online', 'offline')""",
+            (dev['device_id'],),
+        )
+        synced[(plot_id, metric)] = {'value': val, 'is_simulated': True, 'device_uid': uid}
+
+    return synced
+
+
+def query_plot_sensor_devices(cur, *, plot_ids, online_seconds=60):
+    """Return registered sensor devices on `plot_ids` with connection state and latest values."""
+    scoped = [p for p in (plot_ids or ()) if p]
+    if not scoped:
+        return []
+    marks = ','.join(['%s'] * len(scoped))
+    cur.execute(
+        f'''SELECT d.external_id id, d.device_uid, d.device_code, d.device_name,
+                   d.sensor_type, d.status, d.source, d.last_seen_at,
+                   f.external_id plot_id,
+                   TIMESTAMPDIFF(SECOND, d.last_seen_at, UTC_TIMESTAMP()) age_seconds
+            FROM iot_devices d
+            JOIN farm_fields f ON f.field_id = d.field_id
+            WHERE f.external_id IN ({marks})
+              AND d.sensor_type IS NOT NULL
+              AND d.status <> 'inactive'
+            ORDER BY d.device_id ASC''',
+        tuple(scoped),
+    )
+    rows = cur.fetchall()
+    result = []
+    threshold = max(15, int(online_seconds))
+    for row in rows:
+        metric = row['sensor_type']
+        uid = row['device_uid']
+        age = row.get('age_seconds')
+        online = (
+            row['status'] == 'online'
+            and age is not None
+            and int(age) <= threshold
+        )
+        is_simulated = row['source'] in ('mock', 'synthetic') or metric in ('soil_ph', 'rainfall')
+        last_value = None
+        observed_at = None
+        if metric in ('soil_ph', 'rainfall'):
+            cur.execute(
+                '''SELECT value, observed_at, source FROM iot_sensor_readings
+                   WHERE device_uid=%s AND metric=%s
+                   ORDER BY observed_at DESC LIMIT 1''',
+                (uid, metric),
+            )
+            last = cur.fetchone()
+            if last is not None:
+                observed_at = _iso_utc(last['observed_at'])
+                is_simulated = is_simulated or (last.get('source') in _SIMULATED_SOURCES)
+                if metric == 'rainfall':
+                    cur.execute(
+                        '''SELECT SUM(value) total FROM iot_sensor_readings
+                           WHERE device_uid=%s AND metric='rainfall'
+                             AND observed_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR''',
+                        (uid,),
+                    )
+                    sum_row = cur.fetchone()
+                    total = sum_row['total'] if sum_row else None
+                    last_value = round(float(total if total is not None else last['value']), 1)
+                else:
+                    last_value = round(float(last['value']), 1)
+        result.append({
+            'id': row['id'],
+            'device_uid': uid,
+            'device_code': row['device_code'],
+            'device_name': row['device_name'],
+            'plot_id': row['plot_id'],
+            'sensor_type': metric,
+            'status': row['status'],
+            'source': row['source'],
+            'is_simulated': bool(is_simulated),
+            'online': bool(online),
+            'last_value': last_value,
+            'observed_at': observed_at or _iso_utc(row['last_seen_at']),
+        })
+    return result
+
 
