@@ -52,6 +52,7 @@ def list_images():
     items, page, size, total = repo.list_page(status)
     for item in items:
         item['image_url'] = f'/api/admin/training-images/{item["id"]}/image'
+        item['expires_at'] = repo.expires_at(item['reviewed_at']) if item['decision'] == 'rejected' else None
     return ok(items=items, page=page, page_size=size, total=total, pending=repo.pending_summary())
 
 

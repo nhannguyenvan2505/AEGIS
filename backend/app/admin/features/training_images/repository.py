@@ -1,5 +1,20 @@
 """Ảnh quét được chủ ảnh cho phép dùng để huấn luyện, và quyết định giữ/loại của quản trị viên."""
+from datetime import datetime, timedelta, timezone
+
 from app.admin.core import db
+
+# Ảnh đã loại quá hạn này bị loại vĩnh viễn: không còn trên trang huấn luyện và không giữ lại được.
+# Tệp ảnh và lịch sử của chủ ảnh không bị xóa (Nhân chốt 15/12).
+REJECTED_DAYS = 7
+STILL_HERE = "(r.decision IS NULL OR r.decision<>'rejected' OR r.reviewed_at>=%s)"
+
+
+def cutoff():
+    return (datetime.now(timezone.utc) - timedelta(days=REJECTED_DAYS)).isoformat()
+
+
+def expires_at(reviewed_at):
+    return (datetime.fromisoformat(reviewed_at) + timedelta(days=REJECTED_DAYS)).isoformat()
 
 # Chỉ ảnh của người đang đồng ý và chụp từ lúc đồng ý. Không trả danh tính người chụp.
 SOURCE = '''analysis_runs a
@@ -21,6 +36,7 @@ SELECT = f'''a.external_id id, a.created_at, a.diagnosis_status, a.model_version
 def list_page(status):
     where, params = (['r.analysis_external_id IS NULL'], []) if status == 'pending' else (['r.decision=%s'], [status])
     # Ảnh người dùng báo sai lên đầu, rồi ảnh không phát hiện được gì hoặc kém chắc chắn.
+    where.append(STILL_HERE); params.append(cutoff())
     return db.paged(SELECT, SOURCE, where, params,
                     f'f.answer IS NULL, COALESCE({TOP},0), a.created_at DESC, a.analysis_id DESC')
 
@@ -36,7 +52,8 @@ def pending_summary():
 
 
 def image_path(identifier):
-    row = db.one(f'SELECT i.image_url path FROM {SOURCE} WHERE a.external_id=%s', (identifier,))
+    row = db.one(f'SELECT i.image_url path FROM {SOURCE} WHERE a.external_id=%s AND {STILL_HERE}',
+                 (identifier, cutoff()))
     return row['path'] if row else None
 
 
