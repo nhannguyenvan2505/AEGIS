@@ -5,6 +5,7 @@ import requests
 from flask import Blueprint, current_app, request
 
 from app.admin.core.security import ApiError, audit, body, ok, require_role
+from app.admin.features.system.routes import _probe
 
 from . import repository as repo
 
@@ -34,9 +35,11 @@ def _ai_health():
 @require_role()
 def running():
     """Model dịch vụ AI đang thực sự chạy, đối chiếu với sổ đăng ký bằng SHA-256."""
+    # Dự báo rủi ro là dịch vụ riêng: /health của nó chỉ cho biết có trả lời hay không, không nói đang nạp bản nào.
+    forecast = _probe(current_app.config['FORECAST_URL'])['status'] == 'ok'
     health = _ai_health()
     if health is None:
-        return ok(reachable=False, items=[])
+        return ok(reachable=False, items=[], forecast=forecast)
     gate = health.get('gatekeeper') if isinstance(health.get('gatekeeper'), dict) else {}
     items = []
     for model_type, version, sha in (('yolo_detection', health.get('model_version'), health.get('model_sha256')),
@@ -47,7 +50,7 @@ def running():
         items.append(dict(model_type=model_type, version=str(version or ''), sha256=sha,
                           registered_id=row['id'] if row else None,
                           registered_name=row['version_name'] if row else None))
-    return ok(reachable=True, items=items)
+    return ok(reachable=True, items=items, forecast=forecast)
 
 
 @bp.post('')
