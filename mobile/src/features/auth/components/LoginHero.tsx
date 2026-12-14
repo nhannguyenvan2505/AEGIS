@@ -4,7 +4,6 @@ import { AccessibilityInfo, Animated, Easing, Image, Text, View } from 'react-na
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 
-const sprout = require('../../../../assets/icons/navigation/sprout.png');
 const scrim = require('../../../../assets/images/login/scrim.png');
 // Decorative photos; sources and licences are listed in assets/images/login/SOURCES.md.
 const slides = [
@@ -16,7 +15,7 @@ const slides = [
 const SLIDE_MS = 4500;
 const FADE_MS = 1000;
 
-/** `topInset` keeps the badge below the status bar, which the photo runs under. */
+/** `topInset` keeps the text clear of the status bar, which the photo runs under. */
 export function LoginHero({
   height,
   topInset,
@@ -100,17 +99,6 @@ export function LoginHero({
       ))}
       <Image source={scrim} resizeMode="stretch" style={s.loginHeroImage} accessible={false} />
       <View style={[s.loginHeroBody, { paddingTop: topInset + 12 }]}>
-        <View style={s.loginHeroBadge}>
-          <Image
-            source={sprout}
-            style={[s.loginHeroBadgeIcon, { tintColor: '#12332b' }]}
-            resizeMode="contain"
-            accessible={false}
-          />
-          <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginHeroBadgeText}>
-            AEGIS / ĐỒNG RUỘNG
-          </Text>
-        </View>
         <View>
           <Text maxFontSizeMultiplier={keepSize(1.3)} style={s.loginHeroTitle}>
             {title}
