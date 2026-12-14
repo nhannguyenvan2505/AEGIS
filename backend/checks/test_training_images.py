@@ -132,7 +132,13 @@ if NATIVE:
             def confirmed(key, owner):
                 with patch('app.routes.predict_image', side_effect=core.MySQLCoreTests.result):
                     response = self.detect(key, payload=photo_with_exif(), owner=owner)
-                return (response.json.get('confirmed') or {}).get('label')
+                body = response.json
+                if body.get('confirmed'):  # nhãn đã xác nhận phải là câu trả lời, kể cả với app chỉ đọc kết quả
+                    self.assertEqual(body['detections'], [])
+                    self.assertIn('Đốm nâu', body['diagnosis']['message'])
+                else:
+                    self.assertEqual([d['disease'] for d in body['detections']], ['rice_blast'])
+                return (body.get('confirmed') or {}).get('label')
 
             self.assertEqual(confirmed('confirm-other-user', 1), 'brown_spot')  # everyone gets it
             detail = self.client.get('/api/disease/analyses/' + first, headers=self.headers[0]).json
