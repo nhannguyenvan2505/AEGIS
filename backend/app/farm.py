@@ -111,6 +111,42 @@ def day(value):
         raise FarmError('invalid_dates', 'Ngày phải hợp lệ theo YYYY-MM-DD.')
 
 
+def task_item(row):
+    return dict(id=row['id'], description=row['description'], due_date=str(row['due_date']), done=bool(row['done']))
+
+
+@farm.get('/tasks')
+@require_auth
+def list_tasks():
+    with connect(current_app.config) as db:
+        db.begin()
+        return paginate(db, 'personal_tasks', 'user_id=?', (g.user['id'],), task_item,
+                        order='done, due_date, created_at, id')
+
+
+def task_fields():
+    data = body({'description', 'due_date'})
+    description = data['description']
+    if isinstance(description, str):
+        description = description.replace('\r', ' ').replace('\n', ' ')
+    description = text(description, 500)
+    due_date = day(data['due_date'])
+    if due_date < '1000-01-01':
+        raise FarmError('invalid_dates', 'Ngày thực hiện không hợp lệ.')
+    return description, due_date
+
+
+@farm.post('/tasks')
+@require_auth
+def create_task():
+    description, due_date = task_fields()
+    identifier = str(uuid.uuid4())
+    with connect(current_app.config) as db:
+        db.begin(write=True)
+        db.create_task(g.user['id'], identifier, description, due_date)
+    return jsonify(success=True, item=dict(id=identifier, description=description, due_date=due_date, done=False)), 201
+
+
 def timestamp(value):
     try:
         return parse_time(value)
