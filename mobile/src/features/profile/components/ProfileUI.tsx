@@ -248,7 +248,14 @@ export function ProfileFacts({ profile }: { profile: PersonalProfile }) {
           </View>
           <View style={s.profileGrow}>
             <Text style={s.profileFactLabel}>{label}</Text>
-            <Text style={s.profileFactValue} selectable>
+            {/* One line: shrinks first, then cuts the middle of an email so the domain stays. */}
+            <Text
+              style={s.profileFactValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              ellipsizeMode={icon === 'mail' ? 'middle' : 'tail'}
+            >
               {value}
             </Text>
           </View>
