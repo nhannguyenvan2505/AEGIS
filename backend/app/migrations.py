@@ -90,6 +90,14 @@ def apply_migrations(db):
         db.execute('CREATE TABLE user_image_consents (user_external_id TEXT PRIMARY KEY, consented_at TEXT NOT NULL)')
         db.execute('INSERT INTO schema_migrations VALUES (13,?,?)',
                    ('image_consent', datetime.now(timezone.utc).isoformat()))
+    if not db.execute('SELECT 1 FROM schema_migrations WHERE version=14').fetchone():
+        db.execute('''CREATE TABLE personal_tasks (
+            id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            description TEXT NOT NULL, due_date TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+        db.execute('CREATE INDEX idx_tasks_owner ON personal_tasks(user_id, done, due_date, created_at, id)')
+        db.execute('INSERT INTO schema_migrations VALUES (14,?,?)',
+                   ('personal_tasks', datetime.now(timezone.utc).isoformat()))
     if not db.execute('SELECT 1 FROM schema_migrations WHERE version=6').fetchone():
         # Idempotent: a store upgraded from the old farm-hierarchy marker may
         # already have these columns/table.
