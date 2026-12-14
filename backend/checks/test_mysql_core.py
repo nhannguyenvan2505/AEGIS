@@ -168,6 +168,23 @@ class MySQLCoreTests(unittest.TestCase):
         other = self.client.get('/api/auth/profile',headers=self.headers[1]).json['profile']
         self.assertEqual((other['id'],other['full_name'],other['phone']),(self.identifiers[1],None,None))
 
+    def test_personal_tasks(self):
+        response = self.post('/tasks', dict(description='Tưới cây', due_date='2027-01-01'))
+        self.assertEqual(response.status_code, 201)
+        path = '/api/farm/tasks/' + response.json['item']['id']
+        self.assertEqual(self.client.patch(path, headers=self.headers[1], json={'done': True}).status_code, 404)
+        for done in [True, True, False]:
+            self.assertIs(self.client.patch(path, headers=self.headers[0], json={'done': done}).json['item']['done'], done)
+            task = self.client.get('/api/farm/tasks', headers=self.headers[0]).json['items'][0]
+            self.assertEqual(task['due_date'], '2027-01-01')
+            self.assertIs(task['done'], done)
+        changes = dict(description='Bón phân', due_date='2027-01-02')
+        self.assertEqual(self.client.put(path, headers=self.headers[1], json=changes).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers=self.headers[1]).status_code, 404)
+        self.assertEqual(self.client.put(path, headers=self.headers[0], json=changes).json['item']['due_date'], changes['due_date'])
+        self.assertEqual(self.client.delete(path, headers=self.headers[0]).status_code, 204)
+        self.assertEqual(self.client.get('/api/farm/tasks', headers=self.headers[0]).json['items'], [])
+
     def test_farm_roundtrip_owner_and_device_uniqueness(self):
         plot,season,device = self.chain()
         for route,expected in [('/plots/'+plot['id'],plot),('/seasons/'+season['id'],season),('/devices/'+device['id'],device)]:
@@ -1117,7 +1134,7 @@ class MySQLCoreTests(unittest.TestCase):
                 path.write_bytes(b'earlier-test')
         admin = dict(self.mysql)
         record = backup(work/'backup',self.config['UPLOAD_DIR'],mysql=admin)
-        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,25))
+        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,26))
         target = 'aegis_test_'+uuid.uuid4().hex
         self.root_sql(f"CREATE DATABASE `{target}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; "
                       f"GRANT ALL ON `{target}`.* TO '{admin['user']}'@'{self.grant_host}';")
@@ -1636,7 +1653,7 @@ class MySQLUpgradeTests(unittest.TestCase):
         config = dict(STORAGE_BACKEND='mysql',MYSQL=self.mysql)
         with self.connection() as connection, connection.cursor() as cursor:
             apply_schema(connection,through=6)
-            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25\] are not applied'):
+            with self.assertRaisesRegex(RuntimeError,r'\[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26\] are not applied'):
                 check_schema(config)
             cursor.execute("ALTER TABLE iot_devices ADD COLUMN sensor_type "
                            "ENUM('temperature','humidity','soil_ph','rainfall') NULL, "
@@ -1651,7 +1668,7 @@ class MySQLUpgradeTests(unittest.TestCase):
                     '2026-11-20T01:02:03+00:00','2026-11-20T01:02:04+00:00')""",(plot,))
             cursor.execute("INSERT INTO esp32_device_bindings VALUES ('ESP32-LEGACY',%s,'Old',"
                            "'2026-11-20T01:00:00+00:00')",(plot,))
-            self.assertEqual(apply_schema(connection),list(range(7,26)))
+            self.assertEqual(apply_schema(connection),list(range(7,27)))
             self.assertEqual(apply_schema(connection),[])
             cursor.execute('SELECT disease_name, COUNT(*) FROM diseases GROUP BY disease_name')
             self.assertEqual(dict(cursor.fetchall()),{'rice_blast':1,'brown_spot':1,'sheath_blight':1})

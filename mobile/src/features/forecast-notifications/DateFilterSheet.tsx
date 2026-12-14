@@ -6,14 +6,16 @@ import { s } from '../../styles/generated/styles';
 import { ProfileButton, ProfileSheet } from '../profile/components/ProfileUI';
 import { dayLabel, monthCells, startOfDay, weekdayLabels } from './dateFilter';
 
-/** Bottom sheet with a month calendar; nothing is filtered until "Lọc" is pressed. */
+/** Defaults to the past-only date filter. Tasks also allow future calendar dates. */
 export function DateFilterSheet({
   value,
   onApply,
   onClear,
   onClose,
   title = 'Lọc thông báo theo ngày',
+  pickingDate = false,
 }: {
+  pickingDate?: boolean;
   title?: string;
   value: Date | null;
   onApply: (day: Date) => void;
@@ -25,7 +27,9 @@ export function DateFilterSheet({
   const [month, setMonth] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1));
   // Alerts cannot be dated in the future.
   const isLatestMonth =
-    month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
+    !pickingDate &&
+    month.getFullYear() === today.getFullYear() &&
+    month.getMonth() === today.getMonth();
 
   function moveMonth(step: number) {
     setMonth(new Date(month.getFullYear(), month.getMonth() + step, 1));
@@ -64,7 +68,7 @@ export function DateFilterSheet({
         ))}
         {monthCells(month).map((day, index) => {
           if (!day) return <View key={`empty-${index}`} style={s.noticeDayCell} />;
-          const future = day > today;
+          const future = !pickingDate && day > today;
           const active = day.getTime() === selected.getTime();
           return (
             <View key={day.getTime()} style={s.noticeDayCell}>
@@ -74,11 +78,7 @@ export function DateFilterSheet({
                 accessibilityState={{ selected: active, disabled: future }}
                 disabled={future}
                 onPress={() => setSelected(day)}
-                style={[
-                  s.noticeDay,
-                  active && s.noticeDaySelected,
-                  future && s.noticeDayDisabled,
-                ]}
+                style={[s.noticeDay, active && s.noticeDaySelected, future && s.noticeDayDisabled]}
               >
                 <Text style={[s.noticeDayText, active && s.noticeDayTextSelected]}>
                   {day.getDate()}
@@ -88,11 +88,14 @@ export function DateFilterSheet({
           );
         })}
       </View>
-      <ProfileButton title={`Lọc ngày ${dayLabel(selected)}`} onPress={() => onApply(selected)} />
       <ProfileButton
-        title={value ? 'Bỏ lọc' : 'Đóng'}
+        title={`${pickingDate ? 'Chọn' : 'Lọc'} ngày ${dayLabel(selected)}`}
+        onPress={() => onApply(selected)}
+      />
+      <ProfileButton
+        title={pickingDate ? 'Hôm nay' : value ? 'Bỏ lọc' : 'Đóng'}
         outline
-        onPress={value ? onClear : onClose}
+        onPress={pickingDate ? () => onApply(today) : value ? onClear : onClose}
       />
     </ProfileSheet>
   );

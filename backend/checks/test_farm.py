@@ -48,6 +48,32 @@ class FarmTests(unittest.TestCase):
     def get(self, path, owner=0):
         return self.client.get('/api/farm' + path, headers=self.headers[owner])
 
+    def test_personal_tasks(self):
+        data = dict(description='  Kiểm tra lá  ', due_date='2028-02-29')
+        for invalid in (dict(description=' '), dict(description='a'*501), dict(due_date='2027-02-29'),
+                        dict(due_date='2028-02-29T00:00:00'), dict(user_id='another')):
+            self.assertEqual(self.post('/tasks', {**data, **invalid}).status_code, 400)
+        first = self.post('/tasks', data).json['item']
+        self.assertEqual(first['description'], 'Kiểm tra lá')
+        self.assertIs(first['done'], False)
+        earlier = self.post('/tasks', dict(data, due_date='2027-01-01')).json['item']
+        self.assertEqual(self.get('/tasks').json['items'], [earlier, first])
+        self.assertEqual(self.get('/tasks', owner=1).json['items'], [])
+        path = '/api/farm/tasks/' + earlier['id']
+        self.assertEqual(self.client.patch(path, headers=self.headers[1], json={'done': True}).status_code, 404)
+        self.assertEqual(self.client.patch(path, headers=self.headers[0], json={'done': 'false'}).status_code, 400)
+        for done in [True, True, False]:
+            result = self.client.patch(path, headers=self.headers[0], json={'done': done})
+            self.assertEqual(result.json['item'], dict(earlier, done=done))
+            items = self.get('/tasks').json['items']
+            self.assertEqual(items[-1 if done else 0], result.json['item'])
+        changes = dict(description='Bón phân', due_date='2027-01-02')
+        self.assertEqual(self.client.put(path, headers=self.headers[1], json=changes).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers=self.headers[1]).status_code, 404)
+        self.assertEqual(self.client.put(path, headers=self.headers[0], json=changes).json['item'], dict(earlier, **changes))
+        self.assertEqual(self.client.delete(path, headers=self.headers[0]).status_code, 204)
+        self.assertEqual(self.get('/tasks').json['items'], [first])
+
     def readings(self, hours=6):
         return [dict(start_at=(END - timedelta(hours=24-i)).isoformat(), air_temperature_c=26,
                      relative_humidity_pct=95 if i >= 24-hours else 70, leaf_wet=i >= 24-hours) for i in range(24)]

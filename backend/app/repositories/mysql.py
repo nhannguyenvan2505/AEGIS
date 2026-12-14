@@ -62,7 +62,7 @@ def mysql_repository(config):
             connection.close()
 
 
-REQUIRED_SCHEMA_VERSIONS = range(2, 26)
+REQUIRED_SCHEMA_VERSIONS = range(2, 27)
 
 
 def check_schema(config):
@@ -77,6 +77,8 @@ def check_schema(config):
 
 # Projections expose exactly the UUID/ISO strings expected by the existing API.
 PROJECTIONS = {
+ 'personal_tasks': ('t.id,t.description,t.due_date,t.done',
+                    'personal_tasks t JOIN users u ON u.user_id=t.user_id', None, 't.id', 'u.external_id'),
  'farm_holdings': ('''h.external_id id,u.external_id user_id,h.farm_name name,
                     COALESCE(h.address,'') address,h.manager,COALESCE(h.description,'') notes,
                     h.version,h.api_created_at created_at,h.api_updated_at updated_at,
@@ -282,6 +284,22 @@ class MySQLRepository:
         _, source, _, external_column, owner_column = PROJECTIONS['farm_plots']
         return [row['id'] for row in self.all(f'SELECT {external_column} id FROM {source} WHERE {owner_column}=%s', (user_id,))]
 
+    def create_task(self, user_id, identifier, description, due_date):
+        self.execute('INSERT INTO personal_tasks(id,user_id,description,due_date) VALUES (%s,%s,%s,%s)',
+                     (identifier, self.uid(user_id), description, due_date)).close()
+
+    def edit_task(self, user_id, identifier, description, due_date):
+        self.execute('UPDATE personal_tasks SET description=%s, due_date=%s WHERE id=%s AND user_id=%s',
+                     (description, due_date, identifier, self.uid(user_id))).close()
+
+    def delete_task(self, user_id, identifier):
+        self.execute('DELETE FROM personal_tasks WHERE id=%s AND user_id=%s',
+                     (identifier, self.uid(user_id))).close()
+
+    def set_task_done(self, user_id, identifier, done):
+        self.execute('UPDATE personal_tasks SET done=%s WHERE id=%s AND user_id=%s',
+                     (done, identifier, self.uid(user_id))).close()
+
     def owned(self, kind, identifier, user_id):
         projection, source, _, external_column, owner_column = PROJECTIONS[kind]
         hidden = ' AND c.deleted_at IS NULL' if kind == 'farm_seasons' else ''
@@ -291,6 +309,7 @@ class MySQLRepository:
         projection, source, _, _, _ = PROJECTIONS[table]
         # Fixed query mappings, never SQL supplied by a request.
         queries = {
+          ('personal_tasks','user_id=?'): ('u.external_id=%s', 't.done,t.due_date,t.created_at,t.id'),
           ('farm_holdings','user_id=?'): ('u.external_id=%s', 'h.api_created_at DESC,h.external_id DESC'),
           ('farm_plots','user_id=?'): ('u.external_id=%s', 'f.api_created_at DESC,f.external_id DESC'),
           ('farm_seasons','user_id=?'): ('u.external_id=%s AND c.deleted_at IS NULL', 'c.api_created_at DESC,c.external_id DESC'),

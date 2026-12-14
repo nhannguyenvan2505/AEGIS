@@ -111,6 +111,70 @@ def day(value):
         raise FarmError('invalid_dates', 'Ngày phải hợp lệ theo YYYY-MM-DD.')
 
 
+def task_item(row):
+    return dict(id=row['id'], description=row['description'], due_date=str(row['due_date']), done=bool(row['done']))
+
+
+@farm.get('/tasks')
+@require_auth
+def list_tasks():
+    with connect(current_app.config) as db:
+        db.begin()
+        return paginate(db, 'personal_tasks', 'user_id=?', (g.user['id'],), task_item,
+                        order='done, due_date, created_at, id')
+
+
+def task_fields():
+    data = body({'description', 'due_date'})
+    description = data['description']
+    if isinstance(description, str):
+        description = description.replace('\r', ' ').replace('\n', ' ')
+    description = text(description, 500)
+    due_date = day(data['due_date'])
+    if due_date < '1000-01-01':
+        raise FarmError('invalid_dates', 'Ngày thực hiện không hợp lệ.')
+    return description, due_date
+
+
+@farm.post('/tasks')
+@require_auth
+def create_task():
+    description, due_date = task_fields()
+    identifier = str(uuid.uuid4())
+    with connect(current_app.config) as db:
+        db.begin(write=True)
+        db.create_task(g.user['id'], identifier, description, due_date)
+    return jsonify(success=True, item=dict(id=identifier, description=description, due_date=due_date, done=False)), 201
+
+
+@farm.route('/tasks/<uuid:identifier>', methods=['PATCH', 'PUT', 'DELETE'])
+@require_auth
+def update_task(identifier):
+    if request.method == 'PATCH':
+        done = body({'done'})['done']
+        if not isinstance(done, bool):
+            raise FarmError('invalid_fields', 'Trạng thái phải là true hoặc false.')
+    elif request.method == 'PUT':
+        description, due_date = task_fields()
+    else:
+        limited = check_limit('farm_write', g.user['id'], 'FARM_WRITE_LIMIT')
+        if limited is not None:
+            return limited
+    owner, key = g.user['id'], str(identifier)
+    with connect(current_app.config) as db:
+        db.begin(write=True)
+        if db.owned('personal_tasks', key, owner) is None:
+            raise FarmError('resource_not_found', 'Không tìm thấy nhiệm vụ.', 404)
+        if request.method == 'DELETE':
+            db.delete_task(owner, key)
+            return '', 204
+        if request.method == 'PUT':
+            db.edit_task(owner, key, description, due_date)
+        else:
+            db.set_task_done(owner, key, done)
+        return jsonify(success=True, item=task_item(db.owned('personal_tasks', key, owner)))
+
+
 def timestamp(value):
     try:
         return parse_time(value)
