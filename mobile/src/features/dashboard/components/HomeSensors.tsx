@@ -4,6 +4,7 @@ import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { forecastNumber } from '../../prediction/forecastFields';
+import type { PlotSensorDevice } from '../../prediction/iotClient';
 import { RAINFALL_RANGE, SOIL_PH_RANGE, type SimulatedSoilRain } from '../simulatedSensors';
 import { SENSOR_COLOR } from '../sensorLook';
 import { Sparkline } from './Sparkline';
@@ -98,6 +99,19 @@ function SensorCard({
   );
 }
 
+function formatDeviceConnection(device: PlotSensorDevice | undefined, fallbackConnection: string) {
+  if (!device) return null;
+  if (!device.observed_at) {
+    return device.online ? 'Trực tuyến' : fallbackConnection;
+  }
+  const dt = new Date(device.observed_at);
+  if (Number.isNaN(dt.getTime())) {
+    return device.online ? 'Trực tuyến' : fallbackConnection;
+  }
+  const hhmm = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return `${device.online ? 'Trực tuyến' : 'Ngoại tuyến'} · ${hhmm}`;
+}
+
 export function HomeSensors({
   temperature,
   humidity,
@@ -105,6 +119,7 @@ export function HomeSensors({
   online,
   connection,
   simulated,
+  sensorDevices = [],
   onPress,
 }: {
   temperature: number | null;
@@ -114,12 +129,17 @@ export function HomeSensors({
   online: boolean;
   connection: string;
   simulated: SimulatedSoilRain | null;
+  sensorDevices?: PlotSensorDevice[];
   onPress: () => void;
 }) {
   const compact = useCompactLayout();
   const recent = history.slice(0, SPARK_POINTS).reverse();
-  const soilPh = simulated?.soilPh ?? null;
-  const rainfall = simulated?.rainfall ?? null;
+  const soilPhDev = sensorDevices.find(d => d.sensor_type === 'soil_ph');
+  const rainDev = sensorDevices.find(d => d.sensor_type === 'rainfall');
+  const soilPh = soilPhDev?.last_value ?? simulated?.soilPh ?? null;
+  const rainfall = rainDev?.last_value ?? simulated?.rainfall ?? null;
+  const soilPhConn = formatDeviceConnection(soilPhDev, connection);
+  const rainConn = formatDeviceConnection(rainDev, connection);
   return (
     <View style={[s.dashCard, s.dashSensors, compact && s.dashSensorsCompact]}>
       <SensorCard
@@ -150,7 +170,11 @@ export function HomeSensors({
         history={
           soilPh === null ? [] : simulatedSeries(soilPh, 0.2, SOIL_PH_RANGE.min, SOIL_PH_RANGE.max)
         }
-        footer={`Phù hợp ${forecastNumber(SOIL_PH_RANGE.min)}–${forecastNumber(SOIL_PH_RANGE.max)}`}
+        footer={
+          soilPhConn ??
+          `Phù hợp ${forecastNumber(SOIL_PH_RANGE.min)}–${forecastNumber(SOIL_PH_RANGE.max)}`
+        }
+        online={soilPhDev ? soilPhDev.online : undefined}
         onPress={onPress}
       />
       <SensorCard
@@ -163,7 +187,11 @@ export function HomeSensors({
             ? []
             : simulatedSeries(rainfall, 2, RAINFALL_RANGE.min, RAINFALL_RANGE.max, 0.45)
         }
-        footer={rainfall === null ? 'Chưa có số đo' : rainfall < 6 ? 'Mưa nhẹ' : 'Mưa vừa'}
+        footer={
+          rainConn ??
+          (rainfall === null ? 'Chưa có số đo' : rainfall < 6 ? 'Mưa nhẹ' : 'Mưa vừa')
+        }
+        online={rainDev ? rainDev.online : undefined}
         onPress={onPress}
       />
     </View>

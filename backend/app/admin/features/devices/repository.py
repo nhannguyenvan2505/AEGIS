@@ -1,8 +1,13 @@
 from app.admin.core import db
 from app.admin.core.filters import like as _user_like, user_clause
 from app.admin.core.sensors import conflicting
-
 from app.admin.core.iot_status import connection_case, threshold_seconds
+from app.simulated_rainfall import sync_simulated_plot_sensors
+
+
+def sync_simulated_sensors(plot_ids=None):
+    with db.get_db().cursor() as cur:
+        sync_simulated_plot_sensors(cur, plot_ids=plot_ids)
 
 # Số đo mới nhất lấy từ esp32_telemetry_readings theo device_uid (không phân biệt hoa/thường, như binding).
 LATEST = """LEFT JOIN esp32_telemetry_readings lr ON lr.reading_id=(SELECT MAX(r.reading_id)

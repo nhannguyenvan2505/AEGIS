@@ -46,7 +46,7 @@ export const login = StyleSheet.create({
   },
   loginHeroBody: {
     "flexGrow": 1,
-    "justifyContent": "space-between",
+    "justifyContent": "flex-end",
     "paddingTop": fitSpace(16),
     "paddingRight": fitSpace(20),
     "paddingBottom": fitSpace(44),
@@ -58,31 +58,6 @@ export const login = StyleSheet.create({
     "left": 0,
     "width": "100%",
     "height": "100%"
-  },
-  loginHeroBadge: {
-    "flexDirection": "row",
-    "alignItems": "center",
-    "alignSelf": "flex-start",
-    "gap": fitSpace(8),
-    "borderTopLeftRadius": 999,
-    "borderTopRightRadius": 999,
-    "borderBottomRightRadius": 999,
-    "borderBottomLeftRadius": 999,
-    "backgroundColor": "#d8f3e2",
-    "paddingTop": fitSpace(8),
-    "paddingRight": fitSpace(14),
-    "paddingBottom": fitSpace(8),
-    "paddingLeft": fitSpace(14)
-  },
-  loginHeroBadgeIcon: {
-    "width": 18,
-    "height": 18
-  },
-  loginHeroBadgeText: {
-    "color": "#12332b",
-    "fontSize": fitText(12),
-    "fontWeight": "700",
-    "letterSpacing": 0.4
   },
   loginHeroTitle: {
     "color": "#ffffff",

@@ -28,7 +28,9 @@ RESERVED_PREFIXES = ('mock:', 'raw:', RELEASED_PREFIX)
 
 
 def _present(row):
-    row['is_simulated'] = row['source'] in ('mock', 'synthetic')  # để giao diện gắn nhãn "dữ liệu mô phỏng"
+    row['is_simulated'] = (
+        row['source'] in ('mock', 'synthetic') or row['sensor_type'] in iot_repo.SENSOR_METRICS
+    )  # để giao diện gắn nhãn "dữ liệu mô phỏng"
     if row['sensor_type'] in iot_repo.SENSOR_METRICS:
         row['last_value'], row['last_reading_at'] = iot_repo.latest_sensor(row['device_uid'], row['sensor_type'])
     return row
@@ -47,6 +49,7 @@ def list_devices():
     filters = {k: request.args[k] for k in FILTERS if request.args.get(k)}
     if filters.get('connection_status') not in (None, *CONNECTION):
         raise ApiError('invalid_filter', 'connection_status phải là online, offline hoặc unassigned.', 422)
+    repo.sync_simulated_sensors([filters['plot_id']] if filters.get('plot_id') else None)
     items, page, size, total = repo.list_page(filters, request.args.get('q'), request.args.get('user'))
     return ok(items=[_present(i) for i in items], page=page, page_size=size, total=total)
 
@@ -61,6 +64,7 @@ def unregistered_hardware():
 @bp.get('/<identifier>')
 @require_role()
 def get_device(identifier):
+    repo.sync_simulated_sensors()
     row = repo.detail(identifier)
     if row is None:
         raise ApiError('not_found', 'Không tìm thấy thiết bị.', 404)
@@ -94,6 +98,8 @@ def create_device():
                      crop_cycle_id=season['crop_cycle_id'], device_code=code, device_name=data.get('device_name'), sensor_type=sensor_type,
                      protocol=protocol, firmware_version=data.get('firmware_version'), source=source,
                      created_at=datetime.now(timezone.utc).isoformat(timespec='seconds')))
+    if sensor_type in iot_repo.SENSOR_METRICS:
+        repo.sync_simulated_sensors()
     audit('device.create', 'device', external, {'device_code': code, 'sensor_type': sensor_type, 'source': source,
                                                'device_uid': hardware_uid})
     return ok(id=external), 201
