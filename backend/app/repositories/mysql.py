@@ -62,7 +62,7 @@ def mysql_repository(config):
             connection.close()
 
 
-REQUIRED_SCHEMA_VERSIONS = range(2, 28)
+REQUIRED_SCHEMA_VERSIONS = range(2, 29)
 
 
 def check_schema(config):
@@ -200,6 +200,14 @@ class MySQLRepository:
             self.execute('DELETE FROM user_image_consents WHERE user_external_id=%s', (identifier,))
         else:
             self.execute('INSERT IGNORE INTO user_image_consents VALUES (%s,%s)', (identifier, consented_at))
+
+    def confirmed_photos(self):
+        """Ảnh đã xác nhận mà chủ ảnh còn đang đồng ý cho dùng (rút đồng ý thì không được nhận ra nữa)."""
+        return self.all("""SELECT p.label, p.thumbnail, p.aspect_ratio, p.confirmed_at FROM confirmed_photos p
+            JOIN analysis_runs a ON a.external_id=p.analysis_external_id
+            JOIN users u ON u.user_id=a.user_id
+            JOIN user_image_consents c ON c.user_external_id=u.external_id AND a.created_at>=c.consented_at
+            ORDER BY p.confirmed_at DESC LIMIT 5000""")
 
     def set_feedback(self, analysis_id, answer, created_at):
         self.execute('''INSERT INTO analysis_feedback VALUES (%s,%s,%s) AS new

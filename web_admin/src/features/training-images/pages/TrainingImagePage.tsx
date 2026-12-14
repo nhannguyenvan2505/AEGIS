@@ -14,7 +14,7 @@ import { Card } from '../../../shared/ui/Card';
 interface TrainingImage {
   id: string; created_at: string; disease: string | null; top_confidence: number | null;
   detection_count: number; decision: 'accepted' | 'rejected' | null; image_url: string;
-  user_answer: string | null; diagnosis_status: string | null;
+  user_answer: string | null; diagnosis_status: string | null; confirmed_label: string | null;
 }
 interface Pending { total: number; reported: number; nothing_found: number; uncertain: number }
 
@@ -27,6 +27,7 @@ function priority(r: TrainingImage): [string, string] {
 }
 
 const ANSWER_LABEL: Record<string, string> = { healthy: 'Lá khỏe', other: 'Bệnh khác', unsure: 'Không rõ' };
+const CONFIRMABLE = ['rice_blast', 'brown_spot', 'sheath_blight', 'healthy', 'other'];
 
 /** Ảnh cần Bearer nên tải qua fetch rồi mở bằng blob URL; bấm vào để xem cỡ lớn. */
 function Thumbnail({ path }: { path: string }) {
@@ -50,12 +51,12 @@ export default function TrainingImagePage() {
   const query = usePagedQuery<TrainingImage>('training-images', '/training-images', filters, page);
   const pending = (query.data as { pending?: Pending } | undefined)?.pending;
   const { notify } = useToast();
-  const review = useAction((v: { id: string; decision: 'accepted' | 'rejected' }) =>
-    api(`/training-images/${v.id}`, { method: 'PUT', body: { decision: v.decision } }),
+  const review = useAction((v: { id: string; decision: 'accepted' | 'rejected'; label?: string | null }) =>
+    api(`/training-images/${v.id}`, { method: 'PUT', body: { decision: v.decision, label: v.label } }),
     { invalidate: ['training-images'], success: 'Đã lưu quyết định.' });
 
-  async function decide(id: string, decision: 'accepted' | 'rejected') {
-    try { await review({ id, decision }); } catch (error) { notify((error as ApiError).message, 'error'); }
+  async function decide(id: string, decision: 'accepted' | 'rejected', label?: string | null) {
+    try { await review({ id, decision, label }); } catch (error) { notify((error as ApiError).message, 'error'); }
   }
   async function download() {
     try {
@@ -70,7 +71,7 @@ export default function TrainingImagePage() {
 
   return (
     <>
-      <PageHeader title="Ảnh huấn luyện" subtitle="Ảnh người dùng đã đồng ý cho dùng. Giữ ảnh rõ, đúng lá lúa; khung bệnh được vẽ sau khi tải bộ ảnh về."
+      <PageHeader title="Ảnh huấn luyện" subtitle="Ảnh người dùng đã đồng ý cho dùng. Giữ ảnh rõ, đúng lá lúa; khung bệnh được vẽ sau khi tải bộ ảnh về. Chọn bệnh đã xác nhận thì quét lại đúng ảnh đó sẽ được trả nhãn này."
         actions={<button className="btn" onClick={() => void download()}>Tải bộ ảnh đã giữ (.zip)</button>} />
       <Card>
         {pending && pending.total > 0 && <p className="small">
@@ -89,6 +90,11 @@ export default function TrainingImagePage() {
             { header: 'Người dùng báo', cell: (r) => r.user_answer
               ? <>Sai · {DISEASE_LABEL[r.user_answer] ?? ANSWER_LABEL[r.user_answer] ?? r.user_answer}</>
               : <span className="muted small">Chưa báo</span> },
+            { header: 'Bệnh đã xác nhận', cell: (r) => <select aria-label="Bệnh đã xác nhận" value={r.confirmed_label ?? ''}
+              onChange={(e) => void decide(r.id, 'accepted', e.target.value || null)}>
+              <option value="">Chưa xác nhận</option>
+              {CONFIRMABLE.map((key) => <option key={key} value={key}>{DISEASE_LABEL[key] ?? ANSWER_LABEL[key]}</option>)}
+            </select> },
             { header: 'Ưu tiên', cell: (r) => <span className={`badge ${priority(r)[0]}`}>{priority(r)[1]}</span> },
             { header: 'Chụp lúc', cell: (r) => formatDateTime(r.created_at) },
             { header: '', cell: (r) => <div style={{ display: 'flex', gap: 8 }}>

@@ -36,6 +36,8 @@ export interface Analysis {
   message?: string;
   is_rice?: boolean | null;
   diagnosis?: { status: string; message?: string };
+  /** Set when an administrator has confirmed the disease in this very photo. */
+  confirmed?: { label: string; confirmed_at: string };
   image?: { width: number; height: number; orientation?: string };
   detections: {
     disease: string;
