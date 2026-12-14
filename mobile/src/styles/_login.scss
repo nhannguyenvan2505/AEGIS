@@ -238,3 +238,15 @@ $loginFieldBorder: #dfe6e1;
 .loginDisabled {
   opacity: 0.55;
 }
+
+// Shown over the app while a saved session is being restored.
+.authBoot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  align-items: center;
+  justify-content: center;
+  background-color: $primary;
+}

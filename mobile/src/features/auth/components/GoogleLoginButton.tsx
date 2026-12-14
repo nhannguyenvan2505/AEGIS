@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { router } from 'expo-router';
 import { Image, Keyboard, Pressable, Text, View } from 'react-native';
 import { useAuth } from '../../../state/AuthContext';
 import { s } from '../../../styles/generated/styles';
@@ -20,8 +19,8 @@ export function GoogleLoginButton() {
     try {
       const code = await requestGoogleExchangeCode();
       if (!code) return;
-      const { isNewUser } = await signInWithGoogleCode(code);
-      router.replace(isNewUser ? '/set-initial-password' : '/');
+      // The route guard opens the app; the home route sends new accounts to set a password.
+      await signInWithGoogleCode(code);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể đăng nhập bằng Google lúc này.');
     } finally {

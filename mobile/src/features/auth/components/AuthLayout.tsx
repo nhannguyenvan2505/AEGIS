@@ -28,7 +28,6 @@ type AuthLayoutProps = {
   description: string;
   children: ReactNode;
   showBack?: boolean;
-  onDemo?: () => void;
 };
 
 export function AuthLayout({
@@ -37,7 +36,6 @@ export function AuthLayout({
   description,
   children,
   showBack = false,
-  onDemo,
 }: AuthLayoutProps) {
   const theme = authThemes[variant];
   // The window keeps its height while the keyboard is open.
@@ -47,12 +45,7 @@ export function AuthLayout({
     Alert.alert(
       'Hỗ trợ AEGIS',
       'Dùng email và mật khẩu để đăng nhập, hoặc chọn Đăng ký để tạo tài khoản. Nếu cần hỗ trợ, liên hệ nhóm dự án C1SE.21 tại Đại học Duy Tân.',
-      onDemo
-        ? [
-            { text: 'Đóng', style: 'cancel' },
-            { text: 'Khám phá bản demo', onPress: onDemo },
-          ]
-        : [{ text: 'Đóng' }],
+      [{ text: 'Đóng' }],
     );
   }
 
@@ -120,9 +113,7 @@ export function AuthLayout({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Hỗ trợ AEGIS"
-              accessibilityHint={
-                onDemo ? 'Xem hướng dẫn hoặc khám phá bản demo' : 'Xem hướng dẫn tạo tài khoản'
-              }
+              accessibilityHint="Xem hướng dẫn tạo tài khoản"
               onPress={showHelp}
               style={({ pressed }) => [s.authHeaderButton, pressed && s.authPagePressed]}
             >

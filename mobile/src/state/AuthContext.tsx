@@ -83,17 +83,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!ready) throw new Error('Đang khôi phục phiên. Vui lòng đợi.');
     const result = await exchangeGoogleCode(code);
     await saveGoogleAvatar(result.user.id, result.user.avatar_url).catch(() => {});
-    const setupToken =
-      result.is_new_user && result.password_setup_token ? result.password_setup_token : null;
-    await completeSession(
-      {
-        access_token: result.access_token,
-        expires_at: result.expires_at,
-        user: result.user,
-      },
-      setupToken,
-    );
-    return { isNewUser: setupToken !== null };
+    // Google accounts, new or not, go straight into the app without being asked for a password.
+    await completeSession({
+      access_token: result.access_token,
+      expires_at: result.expires_at,
+      user: result.user,
+    });
+    return { isNewUser: false };
   }
   async function signUp(email: string, password: string) {
     await register(email, password);
