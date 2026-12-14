@@ -900,13 +900,15 @@ class MySQLCoreTests(unittest.TestCase):
         def age(minutes):
             with repository(self.config) as repo:
                 repo.execute('UPDATE alerts SET generated_at=generated_at-INTERVAL %s MINUTE WHERE alert_id=%s',
-                             (minutes,rows[0]['alert_id']))
-        age(23*60)    # still inside the 24 hour microclimate cooldown
-        self.reading(uid,23.5,93.0)
+                             (minutes,rows[1]['alert_id']))
+        age(23*60)    # still inside the 24 hour microclimate cooldown for the current disease
+        self.reading(uid,30.5,91.0)
         self.assertEqual(len(self.alert_rows(plot)),4)
         age(61)       # past 24 hours
-        self.reading(uid,23.0,92.0)
+        self.reading(uid,31.0,92.0)
         self.assertEqual(len(self.alert_rows(plot)),5)
+        self.reading(uid,23.5,93.0)   # transition back to rice_blast raises immediately
+        self.assertEqual(len(self.alert_rows(plot)),6)
 
     def test_admin_thresholds_raise_their_own_alerts(self):
         plot,uid = self.connected_device()
