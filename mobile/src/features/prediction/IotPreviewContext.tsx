@@ -8,6 +8,7 @@ import {
   type Esp32Alert,
   type Esp32Reading,
   type Esp32TelemetryResponse,
+  type PlotSensorDevice,
 } from './iotClient';
 import {
   createIotPreviewStore,
@@ -23,6 +24,7 @@ export type LiveIotMeta = {
   bindingScope: Esp32TelemetryResponse['binding_scope'];
   mqttConnected: boolean;
   history: Esp32Reading[];
+  sensorDevices: PlotSensorDevice[];
 };
 
 const Context = createContext<IotPreviewStore | null>(null);
@@ -107,13 +109,20 @@ export function usePlotIot(plotId?: string, source: ForecastSource | null = null
 
   const liveData =
     liveResponse && plotId && liveResponse.plotId === plotId ? liveResponse.data : null;
+  const sensorDevices = liveData?.sensor_devices ?? [];
+  const soilPhDev = sensorDevices.find(
+    d => d.sensor_type === 'soil_ph' && (!plotId || d.plot_id === plotId),
+  );
+  const rainDev = sensorDevices.find(
+    d => d.sensor_type === 'rainfall' && (!plotId || d.plot_id === plotId),
+  );
   const liveItem = liveData?.item ?? null;
   if (liveItem && liveData) {
     const readings: IotReadings = {
       temperature: liveItem.temperature,
       humidity: liveItem.humidity,
-      soilPh: null,
-      rainfall: null,
+      soilPh: soilPhDev?.last_value ?? null,
+      rainfall: rainDev?.last_value ?? null,
       observedAt: liveItem.observed_at,
     };
     const liveIot: LiveIotMeta = {
@@ -123,15 +132,22 @@ export function usePlotIot(plotId?: string, source: ForecastSource | null = null
       bindingScope: liveData.binding_scope,
       mqttConnected: liveData.mqtt.connected,
       history: liveData.items,
+      sensorDevices,
     };
-    return { readings, forecast: buildEsp32Forecast(liveItem), refresh, liveIot };
+    return { readings, forecast: buildEsp32Forecast(liveItem), refresh, liveIot, sensorDevices };
   }
 
   // No live ESP32 reading for this plot: never show the simulated preview frames as if measured.
+  const baseReadings = fieldReadings(source);
   return {
-    readings: fieldReadings(source),
+    readings: {
+      ...baseReadings,
+      soilPh: soilPhDev?.last_value ?? baseReadings.soilPh,
+      rainfall: rainDev?.last_value ?? baseReadings.rainfall,
+    },
     forecast: undefined,
     refresh,
     liveIot: null as LiveIotMeta | null,
+    sensorDevices,
   };
 }

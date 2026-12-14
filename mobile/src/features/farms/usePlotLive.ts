@@ -8,7 +8,7 @@ const time = (date: Date) =>
 
 /** Live sensor state of one plot, refreshed by the same polling as the home screen. */
 export function usePlotLive(plotId: string) {
-  const { liveIot, refresh, forecast } = usePlotIot(plotId);
+  const { liveIot, refresh, forecast, sensorDevices } = usePlotIot(plotId);
   // A 'global' reading comes from a device that is not attached to this plot.
   const live = liveIot && liveIot.bindingScope !== 'global' ? liveIot : null;
   const reading = live?.history[0] ?? null;
@@ -27,8 +27,17 @@ export function usePlotLive(plotId: string) {
   const connection = !measured
     ? 'Chưa có số đo'
     : `${online ? 'Trực tuyến' : 'Ngoại tuyến'} · ${time(measured)}`;
-  // pH đất và lượng mưa: số mô phỏng, cùng nguồn với trang chủ (xem simulatedSensors.ts).
-  const simulated = reading ? simulatedSensors.get(plotId, reading.observed_at) : null;
+  // pH đất và lượng mưa: ưu tiên thiết bị đã đăng ký trên Web Admin, dự phòng số mô phỏng trang chủ.
+  const fallback = reading ? simulatedSensors.get(plotId, reading.observed_at) : null;
+  const soilPhDev = sensorDevices.find(d => d.sensor_type === 'soil_ph' && d.plot_id === plotId);
+  const rainDev = sensorDevices.find(d => d.sensor_type === 'rainfall' && d.plot_id === plotId);
+  const simulated =
+    fallback || soilPhDev?.last_value != null || rainDev?.last_value != null
+      ? {
+          soilPh: soilPhDev?.last_value ?? fallback?.soilPh ?? 6.2,
+          rainfall: rainDev?.last_value ?? fallback?.rainfall ?? 0,
+        }
+      : null;
   return {
     live,
     reading,
@@ -37,6 +46,7 @@ export function usePlotLive(plotId: string) {
     connection,
     measuredAt,
     simulated,
+    sensorDevices: sensorDevices.filter(d => d.plot_id === plotId),
     refresh,
     /** Plain-language explanation of the latest reading. */
     forecast: live ? forecast : undefined,
