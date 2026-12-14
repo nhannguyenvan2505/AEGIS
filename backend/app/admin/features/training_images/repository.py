@@ -6,20 +6,22 @@ SOURCE = '''analysis_runs a
     JOIN users u ON u.user_id=a.user_id
     JOIN user_image_consents c ON c.user_external_id=u.external_id AND a.created_at>=c.consented_at
     JOIN crop_images i ON i.image_id=a.image_id
-    LEFT JOIN training_image_reviews r ON r.analysis_external_id=a.external_id'''
+    LEFT JOIN training_image_reviews r ON r.analysis_external_id=a.external_id
+    LEFT JOIN analysis_feedback f ON f.analysis_external_id=a.external_id'''
 TOP = '(SELECT MAX(d.confidence) FROM disease_detections d WHERE d.analysis_id=a.analysis_id)'
 SELECT = f'''a.external_id id, a.created_at, a.diagnosis_status, a.model_version, i.image_width, i.image_height,
     (SELECT d.disease_label FROM disease_detections d WHERE d.analysis_id=a.analysis_id
      ORDER BY d.confidence DESC LIMIT 1) disease,
     {TOP} top_confidence,
     (SELECT COUNT(*) FROM disease_detections d WHERE d.analysis_id=a.analysis_id) detection_count,
-    r.decision, r.note, r.reviewed_at'''
+    r.decision, r.note, r.reviewed_at, f.answer user_answer'''
 
 
 def list_page(status):
     where, params = (['r.analysis_external_id IS NULL'], []) if status == 'pending' else (['r.decision=%s'], [status])
-    # Ảnh không phát hiện được gì hoặc kém chắc chắn lên đầu: đó là chỗ model cần học.
-    return db.paged(SELECT, SOURCE, where, params, f'COALESCE({TOP},0), a.created_at DESC, a.analysis_id DESC')
+    # Ảnh người dùng báo sai lên đầu, rồi ảnh không phát hiện được gì hoặc kém chắc chắn.
+    return db.paged(SELECT, SOURCE, where, params,
+                    f'f.answer IS NULL, COALESCE({TOP},0), a.created_at DESC, a.analysis_id DESC')
 
 
 def image_path(identifier):

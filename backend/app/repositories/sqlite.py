@@ -57,6 +57,9 @@ class SQLiteRepository:
         else:
             self.db.execute('INSERT OR IGNORE INTO user_image_consents VALUES (?,?)', (identifier, consented_at))
 
+    def set_feedback(self, analysis_id, answer, created_at):
+        self.db.execute('INSERT OR REPLACE INTO analysis_feedback VALUES (?,?,?)', (analysis_id, answer, created_at))
+
     def user_password_hash(self, identifier):
         row = self.db.execute("SELECT password_hash FROM users WHERE id=? AND status='active'", (identifier,)).fetchone()
         return None if row is None else row['password_hash']

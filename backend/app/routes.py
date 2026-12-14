@@ -11,6 +11,7 @@ from .idempotency import reserve, mark_uncertain, release
 from .ai_service import AIServiceError, known_quality_issues, predict_image
 from .storage import save_analysis, get_analysis, list_analyses, get_image_record
 from .repeat_scan import same_model
+from .repositories import repository
 
 api = Blueprint('api', __name__)
 
@@ -141,6 +142,28 @@ def analysis_detail(analysis_id):
     if result is None:
         return jsonify(success=False, error={'code': 'analysis_not_found', 'message': 'Không tìm thấy kết quả phân tích.'}), 404
     return jsonify(result)
+
+
+FEEDBACK_ANSWERS = ('rice_blast', 'brown_spot', 'sheath_blight', 'healthy', 'other', 'unsure')
+
+
+@api.put('/api/disease/analyses/<uuid:analysis_id>/feedback')
+@require_auth
+def analysis_feedback(analysis_id):
+    """The owner says a result is wrong. A hint for whoever reviews photos: the saved result stays."""
+    data = request.get_json(silent=True)
+    answer = data.get('answer') if isinstance(data, dict) else None
+    if answer not in FEEDBACK_ANSWERS:
+        return jsonify(success=False, error={'code': 'invalid_answer', 'message': 'answer: ' + ', '.join(FEEDBACK_ANSWERS) + '.'}), 400
+    try:
+        if get_analysis(str(analysis_id), current_app.config, g.user['id']) is None:
+            return jsonify(success=False, error={'code': 'analysis_not_found', 'message': 'Không tìm thấy kết quả phân tích.'}), 404
+        with repository(current_app.config) as db:
+            db.set_feedback(str(analysis_id), answer, datetime.now(timezone.utc).isoformat())
+    except sqlite3.Error:
+        current_app.logger.exception('Cannot save feedback request_id=%s', g.request_id)
+        return jsonify(success=False, error={'code': 'storage_error', 'message': 'Không thể lưu phản hồi.'}), 500
+    return jsonify(success=True, answer=answer)
 
 
 @api.get('/api/disease/analyses')

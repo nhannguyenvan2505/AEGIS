@@ -3,6 +3,8 @@ import { ActivityIndicator, Image, Pressable, Text, View, type ImageURISource } 
 import { Icon, type IconName } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import type { Analysis } from '../../types/domain';
+import { DiseaseGuide } from './components/LensUI';
+import { ResultFeedback } from './components/ResultFeedback';
 import { ScanImagePlaceholder } from './components/ScanImagePlaceholder';
 import { diseaseName, resultSummary, scanDate } from './scanHelpers';
 import { useAuthenticatedImage, type ResolvedImageState } from './useAuthenticatedImage';
@@ -248,6 +250,7 @@ export function AnalysisResult({
       {detections.some(detection => detection.disease === 'brown_spot') && (
         <Note tone="info" icon="clock" text={BROWN_SPOT_FOLLOW_UP} />
       )}
+      {!current && <DiseaseGuide title="Tự đối chiếu với lá của bạn" />}
       <Note
         tone="info"
         icon="info"
@@ -257,6 +260,7 @@ export function AnalysisResult({
         Để rõ hơn: chụp thêm mặt dưới lá và toàn bụi lúa, đủ sáng, không bị mờ.
       </Text>
       <Text style={s.lensHint}>Đã lưu vào lịch sử · {scanDate(result.created_at)}</Text>
+      <ResultFeedback key={result.analysis_id} analysisId={result.analysis_id} />
     </View>
   );
 }

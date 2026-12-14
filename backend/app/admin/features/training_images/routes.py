@@ -96,6 +96,7 @@ def export():
             zipped.writestr(name, cleaned.getvalue())
             manifest.append({'file': name, 'captured_on': str(row['created_at'])[:10],
                              'model_version': row['model_version'], 'note': row['note'],
+                             'user_answer': row['user_answer'],
                              'model_suggestions': repo.detections(row['id'])})
         zipped.writestr('manifest.json', json.dumps(
             {'images': manifest, 'truncated': len(rows) > EXPORT_LIMIT}, ensure_ascii=False, indent=1, default=str))

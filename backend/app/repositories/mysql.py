@@ -62,7 +62,7 @@ def mysql_repository(config):
             connection.close()
 
 
-REQUIRED_SCHEMA_VERSIONS = range(2, 27)
+REQUIRED_SCHEMA_VERSIONS = range(2, 28)
 
 
 def check_schema(config):
@@ -200,6 +200,11 @@ class MySQLRepository:
             self.execute('DELETE FROM user_image_consents WHERE user_external_id=%s', (identifier,))
         else:
             self.execute('INSERT IGNORE INTO user_image_consents VALUES (%s,%s)', (identifier, consented_at))
+
+    def set_feedback(self, analysis_id, answer, created_at):
+        self.execute('''INSERT INTO analysis_feedback VALUES (%s,%s,%s) AS new
+                        ON DUPLICATE KEY UPDATE answer=new.answer, created_at=new.created_at''',
+                     (analysis_id, answer, created_at))
 
     def user_password_hash(self, identifier):
         row = self.one("SELECT password_hash FROM users WHERE external_id=%s AND status='active'", (identifier,))
