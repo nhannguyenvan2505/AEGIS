@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PIL import Image  # noqa: E402
 
 from app import create_app  # noqa: E402
+from app.repositories import repository  # noqa: E402
 from app.admin.features.training_images.routes import clean_jpeg  # noqa: E402
 
 NATIVE = os.environ.get('AEGIS_RUN_NATIVE_MYSQL_TESTS') == '1'
@@ -145,6 +146,24 @@ if NATIVE:
             self.consent(True)
             self.client.put(url, headers=admin, json={'decision': 'rejected'})
             self.assertIsNone(confirmed('confirm-rejected', 1))
+
+        def test_an_admin_account_without_an_external_id_can_still_review(self):
+            # Tài khoản chèn thẳng vào cơ sở dữ liệu (ngoài ứng dụng) không có external_id.
+            self.consent(True)
+            self.addCleanup(self.consent, False)
+            photo = self.scan('manual-admin')
+            admin = self.admin_session(1)
+
+            def set_external_id(value):
+                with repository(self.config) as repo:
+                    repo.execute('UPDATE users SET external_id=%s WHERE email=%s', (value, self.emails[1]))
+
+            self.addCleanup(set_external_id, self.identifiers[1])  # chạy trước khi admin_session hạ quyền
+            set_external_id(None)
+            url = '/api/admin/training-images/' + photo
+            for decision in ('accepted', 'rejected'):
+                response = self.client.put(url, headers=admin, json={'decision': decision})
+                self.assertEqual(response.status_code, 200, response.json)
 
         def test_only_consented_photos_reach_the_admin_and_the_export(self):
             before = self.scan('before-consent')

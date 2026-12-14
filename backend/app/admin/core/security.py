@@ -4,6 +4,7 @@ import time
 from datetime import date, datetime
 from decimal import Decimal
 from functools import wraps
+from uuid import uuid4
 
 from flask import current_app, g, jsonify, request
 
@@ -40,10 +41,18 @@ def require_role(*roles):
             allowed = roles or current_app.config['ADMIN_ROLES']
             if row['role'] not in allowed:
                 raise ApiError('forbidden', 'Bạn không có quyền thực hiện thao tác này.', 403)
+            if row['id'] is None:
+                row['id'] = _give_external_id(row['user_id'])
             g.user, g.token_hash = row, digest
             return view(*args, **kwargs)
         return wrapped
     return decorator
+
+
+def _give_external_id(user_id):
+    """Tài khoản chèn thẳng vào cơ sở dữ liệu không có external_id, nên mọi bảng ghi "ai làm" đều từ chối."""
+    db.execute('UPDATE users SET external_id=%s WHERE user_id=%s AND external_id IS NULL', (str(uuid4()), user_id))
+    return db.one('SELECT external_id id FROM users WHERE user_id=%s', (user_id,))['id']
 
 
 def audit(action, entity_type=None, entity_id=None, details=None):
