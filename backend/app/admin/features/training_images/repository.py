@@ -24,6 +24,16 @@ def list_page(status):
                     f'f.answer IS NULL, COALESCE({TOP},0), a.created_at DESC, a.analysis_id DESC')
 
 
+def pending_summary():
+    """Số ảnh chờ duyệt theo lý do được xếp lên đầu; mỗi ảnh chỉ tính một lý do."""
+    row = db.one(f'''SELECT COUNT(*) total,
+        SUM(f.answer IS NOT NULL) reported,
+        SUM(f.answer IS NULL AND {TOP} IS NULL) nothing_found,
+        SUM(f.answer IS NULL AND {TOP} IS NOT NULL AND a.diagnosis_status='uncertain_lesion') uncertain
+        FROM {SOURCE} WHERE r.analysis_external_id IS NULL''')
+    return {key: int(row[key] or 0) for key in ('total', 'reported', 'nothing_found', 'uncertain')}
+
+
 def image_path(identifier):
     row = db.one(f'SELECT i.image_url path FROM {SOURCE} WHERE a.external_id=%s', (identifier,))
     return row['path'] if row else None

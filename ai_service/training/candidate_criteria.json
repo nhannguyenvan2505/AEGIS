@@ -1,0 +1,10 @@
+{
+  "status": "draft",
+  "approved_by": null,
+  "approved_on": null,
+  "note": "Proposal only. The owner sets the numbers, then status=approved is committed BEFORE a candidate is scored.",
+  "map50_max_drop_pp": 0.0,
+  "class_max_drop_pp": 2.0,
+  "unseen_correct_max_drop_pp": 0.0,
+  "unseen_false_max_rise_pp": 1.0
+}
