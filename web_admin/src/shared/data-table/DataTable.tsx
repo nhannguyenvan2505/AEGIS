@@ -17,15 +17,21 @@ interface Props<T> {
   onRetry?(): void;
   onRowClick?(row: T): void;
   empty?: string;
+  /**
+   * Danh sách có ô tìm kiếm: khung bảng luôn giữ chiều cao cố định dù chỉ còn vài dòng khớp,
+   * và khi không có dòng nào vẫn giữ hàng tiêu đề, chỉ báo "không có kết quả" trong bảng.
+   */
+  keepFrame?: boolean;
 }
 
 /** Bảng dùng chung. Có đủ 4 trạng thái: đang tải, lỗi, rỗng, có dữ liệu. */
-export function DataTable<T>({ columns, rows, rowKey, loading, error, onRetry, onRowClick, empty }: Props<T>) {
+export function DataTable<T>({ columns, rows, rowKey, loading, error, onRetry, onRowClick, empty, keepFrame }: Props<T>) {
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
   if (loading && !rows) return <LoadingState />;
-  if (!rows || rows.length === 0) return <EmptyState>{empty}</EmptyState>;
+  const none = !rows || rows.length === 0;
+  if (none && !keepFrame) return <EmptyState>{empty}</EmptyState>;
   return (
-    <div className="table-wrap">
+    <div className={keepFrame ? 'table-wrap fixed' : 'table-wrap'}>
       <table className="table">
         <thead>
           <tr>
@@ -37,7 +43,12 @@ export function DataTable<T>({ columns, rows, rowKey, loading, error, onRetry, o
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {none && (
+            <tr className="table-empty">
+              <td colSpan={columns.length}>{empty ?? 'Không có dữ liệu.'}</td>
+            </tr>
+          )}
+          {rows?.map((row) => (
             <tr key={rowKey(row)} className={onRowClick ? 'clickable' : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined}>
               {columns.map((c) => (
                 <td key={c.header}>{c.cell(row)}</td>
