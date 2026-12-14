@@ -338,7 +338,7 @@ function PlotForm({
             testID="plot-delete-open"
           />
           {seasonCount > 0 && (
-            <Text style={s.farmFootnote}>Chỉ xóa được ruộng khi chưa có mùa vụ.</Text>
+            <Text style={s.farmFootnote}>Hãy xóa hết mùa vụ trước khi xóa ruộng.</Text>
           )}
         </>
       )}

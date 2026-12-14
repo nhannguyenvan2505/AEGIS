@@ -4,6 +4,7 @@ import sqlite3
 
 
 VISIBLE_SEASON = 'id NOT IN (SELECT season_id FROM farm_season_deletions)'
+VISIBLE_PLOT = 'id IN (SELECT plot_id FROM farm_plot_memberships)'
 
 
 def _plot_status(column):
@@ -131,7 +132,7 @@ class SQLiteRepository:
         self.db.execute("UPDATE inference_requests SET state='uncertain' WHERE user_id=? AND key_hash=? AND state='running'", (user_id,key_hash))
 
     def user_plot_ids(self, user_id):
-        return [row['id'] for row in self.db.execute('SELECT id FROM farm_plots WHERE user_id=?', (user_id,)).fetchall()]
+        return [row['plot_id'] for row in self.db.execute('SELECT plot_id FROM farm_plot_memberships WHERE user_id=?', (user_id,)).fetchall()]
 
     def create_task(self, user_id, identifier, description, due_date):
         self.db.execute('INSERT INTO personal_tasks(id,user_id,description,due_date) VALUES (?,?,?,?)',
@@ -150,12 +151,16 @@ class SQLiteRepository:
 
     def owned(self, kind, identifier, user_id):
         hidden = f' AND {VISIBLE_SEASON}' if kind == 'farm_seasons' else ''
+        if kind == 'farm_plots':
+            hidden = f' AND {VISIBLE_PLOT}'
         return self.db.execute(f'SELECT * FROM {kind} WHERE id=? AND user_id=?{hidden}', (identifier,user_id)).fetchone()
 
     def page(self, table, where, params, size, offset, order):
         # table/where/order originate only in the fixed route implementations.
         if table == 'farm_seasons':
             where = f'{where} AND {VISIBLE_SEASON}'
+        elif table == 'farm_plots':
+            where = f'{where} AND {VISIBLE_PLOT}'
         total = self.db.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}', params).fetchone()[0]
         columns = f"*, {_plot_status('id')} AS status" if table == 'farm_plots' else '*'
         rows = self.db.execute(f'SELECT {columns} FROM {table} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?', (*params,size,offset)).fetchall()
@@ -217,13 +222,16 @@ class SQLiteRepository:
                         (fields['area_ha'],fields['id'],fields['user_id']))
 
     def delete_plot(self, identifier, user_id):
-        season = self.db.execute('SELECT 1 FROM farm_seasons WHERE plot_id=? AND user_id=? LIMIT 1',
+        season = self.db.execute(f'SELECT 1 FROM farm_seasons WHERE plot_id=? AND user_id=? AND {VISIBLE_SEASON} LIMIT 1',
                                  (identifier,user_id)).fetchone()
         if season:
             return False
         self.db.execute('DELETE FROM farm_plot_deactivations WHERE plot_id=?', (identifier,))
         self.db.execute('DELETE FROM farm_plot_memberships WHERE plot_id=? AND user_id=?', (identifier,user_id))
-        self.db.execute('DELETE FROM farm_plots WHERE id=? AND user_id=?', (identifier,user_id))
+        # SQLite requires a parent row for archived seasons. Only plots with
+        # a membership are visible to the farm API.
+        self.db.execute('''DELETE FROM farm_plots WHERE id=? AND user_id=?
+            AND NOT EXISTS (SELECT 1 FROM farm_seasons WHERE plot_id=farm_plots.id)''', (identifier,user_id))
         return True
 
     def add_season(self, item):
