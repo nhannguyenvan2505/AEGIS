@@ -18,6 +18,23 @@ MAX_DIFFERENCE = 2.5
 LABELS = ('rice_blast', 'brown_spot', 'sheath_blight', 'healthy', 'other')
 
 
+NAMES = {'rice_blast': 'Đạo ôn', 'brown_spot': 'Đốm nâu', 'sheath_blight': 'Khô vằn',
+         'healthy': 'Lá không có bệnh', 'other': 'Bệnh khác, ngoài ba bệnh hệ thống nhận diện'}
+
+
+def answer(body, confirmed):
+    """Câu trả lời cho ảnh đã xác nhận: bỏ vùng bệnh AI đoán, nói đúng nhãn quản trị viên chọn.
+
+    App cũ không đọc trường `confirmed`, nên nhãn phải nằm cả trong `detections` và `diagnosis`.
+    Không dựng vùng bệnh hay độ tin cậy giả cho nhãn mới.
+    """
+    label = confirmed['label']
+    return {**body, 'confirmed': confirmed, 'detections': [], 'diagnosis': {
+        **(body.get('diagnosis') or {}),
+        'status': 'healthy' if label == 'healthy' else 'uncertain_lesion',
+        'message': f'Quản trị viên đã xác nhận cho đúng ảnh này: {NAMES[label]}.'}}
+
+
 def fingerprint(source):
     """(ảnh thu nhỏ 64x64 RGB, tỉ lệ rộng/cao) của bytes hoặc đường dẫn ảnh; None nếu không đọc được."""
     try:

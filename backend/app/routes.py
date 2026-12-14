@@ -113,9 +113,9 @@ def detect():
 
 
 def with_confirmation(body, payload):
-    """Thêm nhãn quản trị viên đã xác nhận cho đúng ảnh này; không lưu vào bản ghi hay bộ nhớ quét lại."""
+    """Ảnh quản trị viên đã xác nhận thì trả theo nhãn đó; không lưu vào bản ghi hay bộ nhớ quét lại."""
     confirmed = confirmed_photos.find(current_app.config, payload)
-    return body if confirmed is None else {**body, 'confirmed': confirmed}
+    return body if confirmed is None else confirmed_photos.answer(body, confirmed)
 
 
 def answer_again(repeats, repeat_key, payload):
