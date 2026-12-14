@@ -55,11 +55,11 @@ Khi đạt tối thiểu 6 giờ có dữ liệu, `assess_hourly_disease_risk` t
 
 | Bệnh | Ngưỡng chuỗi giờ áp dụng trong code | Yếu tố khuếch đại |
 |---|---|---|
-| **Đạo ôn** (`rice_blast`) | `20.0–28.0°C` và `RH >= 85%` (vùng tối ưu `24.0–28.0°C` và `RH >= 90%`) | Chuỗi giờ liên tục kéo dài + **biên độ nhiệt ngày–đêm `>= 8.0°C`** trong 24h gần nhất (`+0.10`). |
-| **Khô vằn** (`sheath_blight`) | `24.0–32.0°C` và `RH >= 88%` (vùng tối ưu `28.0–32.0°C` và `RH >= 95%`) | Chuỗi giờ liên tục kéo dài ở nền nhiệt–ẩm rất cao. |
-| **Đốm nâu** (`brown_spot`) | `25.0–30.0°C` và `RH >= 78%` | Chuỗi giờ liên tục + **độ ẩm biến động `>= 15.0%`** trong 24h gần nhất (`+0.15`). |
+| **Đạo ôn** (`rice_blast`) | `20.0–28.0°C` và `RH >= 85%` (vùng tối ưu `24.0–28.0°C` và `RH >= 90%`) | Chuỗi giờ liên tục kéo dài + **biên độ nhiệt ngày–đêm `>= 8.0°C`** (`+0.10`) + **lượng mưa giả lập/đo được `>= 2.0 mm/h` kết hợp ẩm cao** (`<= +0.12`). |
+| **Khô vằn** (`sheath_blight`) | `24.0–32.0°C` và `RH >= 88%` (vùng tối ưu `28.0–32.0°C` và `RH >= 95%`) | Chuỗi giờ liên tục kéo dài + **lượng mưa giả lập/đo được `>= 3.5 mm/h` kết hợp ẩm cao** (`<= +0.12`). |
+| **Đốm nâu** (`brown_spot`) | `25.0–30.0°C` và `RH >= 78%` | Chuỗi giờ liên tục + **độ ẩm biến động `>= 15.0%`** (`+0.15`) + **lượng mưa giả lập/đo được `>= 2.0 mm/h` kết hợp ẩm cao** (`<= +0.10`). |
 
-Mỗi bệnh trả về kèm danh sách `reasons` giải thích rõ số giờ đạt ngưỡng, chuỗi giờ liên tục dài nhất và biên độ nhiệt/ẩm quan sát được.
+Mỗi bệnh trả về kèm danh sách `reasons` giải thích rõ số giờ đạt ngưỡng, chuỗi giờ liên tục dài nhất, biên độ nhiệt/ẩm và số giờ mưa ẩm kết hợp (`rain_humid_hours`). Khi thửa ruộng chưa có cảm biến mưa vật lý trong bảng `iot_sensor_readings`, Backend tự sinh xác định lượng mưa theo giờ (`0..15 mm`, `simulated_rainfall.py`) gắn với độ ẩm không khí (hoặc chuỗi dự phóng 72h) để bổ sung thông tin vào cảnh báo thời gian thực và `rainfall_summary` (`source: "simulated_from_humidity"`).
 
 ---
 
