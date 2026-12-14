@@ -145,7 +145,7 @@ export function LensProgress() {
 const tips = [
   ['sun', 'Đủ sáng'],
   ['crosshair', 'Lấy nét'],
-  ['eye', 'Rõ vết bệnh'],
+  ['eye', 'Gần một lá'],
 ] as const;
 const diseases = [
   {
@@ -172,7 +172,7 @@ export function LensGuide() {
       <View
         style={s.lensTips}
         accessible
-        accessibilityLabel="Mẹo chụp: đủ sáng, lấy nét, rõ vết bệnh"
+        accessibilityLabel="Mẹo chụp: đủ sáng, lấy nét, chụp gần một lá, vết bệnh chiếm rõ trong khung hình"
       >
         {tips.map(([icon, label]) => (
           <View key={label} style={s.lensTip}>

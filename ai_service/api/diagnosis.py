@@ -37,8 +37,8 @@ DEFAULTS = {
 # plain literals because the Backend test reads this dict with ast.literal_eval.
 MESSAGES = {
     "rejected_poor_quality": "Ảnh chưa đủ chất lượng để phân tích ({issues}). Vui lòng chụp lại rõ nét, đủ sáng.",
-    "rejected_non_rice": "Hệ thống chưa nhận ra cây lúa trong ảnh nên không chẩn đoán. Vui lòng chụp cận lá hoặc khóm lúa, đủ sáng, nền đơn giản.",
-    "rejected_uncertain_scope": "Không đủ chắc chắn đây là cây lúa nên hệ thống từ chối chẩn đoán. Vui lòng chụp cận lá/khóm lúa, nền đơn giản hơn.",
+    "rejected_non_rice": "Hệ thống chưa nhận ra cây lúa trong ảnh nên không chẩn đoán. Vui lòng chụp gần một lá lúa, vết bệnh chiếm rõ trong khung hình, đủ sáng, nền đơn giản.",
+    "rejected_uncertain_scope": "Không đủ chắc chắn đây là cây lúa nên hệ thống từ chối chẩn đoán. Vui lòng chụp gần một lá lúa, vết bệnh chiếm rõ trong khung hình, nền đơn giản hơn.",
     "healthy": "Không phát hiện vùng bệnh trên cây lúa ở ngưỡng hiện tại. Đây chưa phải xác nhận cây khỏe; hãy tiếp tục theo dõi. Hệ thống chỉ nhận diện 3 bệnh: đạo ôn, đốm nâu, khô vằn; các bệnh khác có thể bị nhận nhầm.",
     "uncertain_lesion": "Có dấu hiệu bất thường nhưng độ tin cậy chưa đạt ngưỡng kết luận bệnh. Cần kiểm tra thực địa hoặc chụp lại cận cảnh. Hệ thống chỉ nhận diện 3 bệnh: đạo ôn, đốm nâu, khô vằn; các bệnh khác có thể bị nhận nhầm.",
     "disease_detected": "Phát hiện vùng nghi bệnh trên cây lúa; cần xác minh thực địa. Hệ thống chỉ nhận diện 3 bệnh: đạo ôn, đốm nâu, khô vằn; các bệnh khác có thể bị nhận nhầm.",
