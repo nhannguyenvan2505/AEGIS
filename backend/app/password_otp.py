@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 import hashlib
 import hmac
+import json
 import os
 from pathlib import Path
 import secrets
@@ -10,6 +11,7 @@ import smtplib
 import sqlite3
 import sys
 import threading
+import urllib.request
 
 from flask import current_app
 
@@ -314,15 +316,42 @@ _EMAIL_TEMPLATES = {
 }
 
 
+def _otp_text(config, otp, purpose):
+    subject, body_template = _EMAIL_TEMPLATES.get(purpose, _EMAIL_TEMPLATES['password_change'])
+    ttl_min = max(1, config['OTP_TTL_SECONDS'] // 60)
+    return subject, body_template.format(otp=otp, ttl_min=ttl_min, max_attempts=config['OTP_MAX_ATTEMPTS'])
+
+
+def _send_webhook(url, secret, to_email, subject, body):
+    """Hand the mail to an HTTPS relay (deploy/mail-relay.gs) for hosts that block SMTP."""
+    if not url.startswith('https://') or not secret:
+        raise RuntimeError('AEGIS_MAIL_WEBHOOK_URL must be https and AEGIS_MAIL_WEBHOOK_SECRET set')
+    payload = json.dumps({'secret': secret, 'to': to_email, 'subject': subject, 'body': body})
+    request = urllib.request.Request(url, data=payload.encode('utf-8'),
+                                     headers={'Content-Type': 'application/json'})
+    # Apps Script answers the POST with a redirect to the result, which urllib follows.
+    with urllib.request.urlopen(request, timeout=20) as response:
+        result = json.loads(response.read().decode('utf-8'))
+    if not isinstance(result, dict) or result.get('ok') is not True:
+        reason = result.get('error') if isinstance(result, dict) else None
+        raise RuntimeError(f'Mail relay refused the message: {reason}')
+
+
 def send_otp_email(config, to_email, otp, purpose='password_change'):
-    """Deliver the 6-digit OTP via custom hook, SMTP when configured, or local dev console."""
+    """Deliver the 6-digit OTP via custom hook, HTTPS relay, SMTP, or local dev console."""
     sender = config.get('OTP_EMAIL_SENDER')
     if callable(sender):
         sender(to_email, otp, config['OTP_TTL_SECONDS'])
         return 'test'
 
     local_env = _load_local_smtp_env(config)
-    host = str(_smtp_setting(config, local_env, 'SMTP_HOST', 'AEGIS_SMTP_HOST')).strip()
+    webhook = str(_smtp_setting(config, local_env, 'MAIL_WEBHOOK_URL', 'AEGIS_MAIL_WEBHOOK_URL')).strip()
+    if webhook:
+        secret = str(_smtp_setting(config, local_env, 'MAIL_WEBHOOK_SECRET', 'AEGIS_MAIL_WEBHOOK_SECRET')).strip()
+        _send_webhook(webhook, secret, to_email, *_otp_text(config, otp, purpose))
+        return 'webhook'
+
+    host =str(_smtp_setting(config, local_env, 'SMTP_HOST', 'AEGIS_SMTP_HOST')).strip()
     mode = str(_smtp_setting(config, local_env, 'OTP_DELIVERY', 'AEGIS_OTP_DELIVERY')).strip().lower()
     if not host:
         if mode == 'smtp':
@@ -339,13 +368,12 @@ def send_otp_email(config, to_email, otp, purpose='password_change'):
     use_ssl = (str(_smtp_setting(config, local_env, 'SMTP_SSL', 'AEGIS_SMTP_SSL', '0')) == '1') or port == 465
     use_tls = str(_smtp_setting(config, local_env, 'SMTP_TLS', 'AEGIS_SMTP_TLS', '1')) != '0'
 
-    subject, body_template = _EMAIL_TEMPLATES.get(purpose, _EMAIL_TEMPLATES['password_change'])
-    ttl_min = max(1, config['OTP_TTL_SECONDS'] // 60)
+    subject, body = _otp_text(config, otp, purpose)
     msg = EmailMessage()
     msg['Subject'] = subject
     msg['From'] = sender_addr
     msg['To'] = to_email
-    msg.set_content(body_template.format(otp=otp, ttl_min=ttl_min, max_attempts=config['OTP_MAX_ATTEMPTS']))
+    msg.set_content(body)
 
     if use_ssl:
         with smtplib.SMTP_SSL(host, port, timeout=15) as client:

@@ -148,6 +148,9 @@ services:
       AEGIS_SMTP_USER: ${AEGIS_SMTP_USER:-}
       AEGIS_SMTP_PASSWORD: ${AEGIS_SMTP_PASSWORD:-}
       AEGIS_SMTP_FROM: ${AEGIS_SMTP_FROM:-}
+      # HTTPS relay used instead of SMTP when set.
+      AEGIS_MAIL_WEBHOOK_URL: ${AEGIS_MAIL_WEBHOOK_URL:-}
+      AEGIS_MAIL_WEBHOOK_SECRET: ${AEGIS_MAIL_WEBHOOK_SECRET:-}
       # Empty: no other web origin may call the admin API.
       AEGIS_ADMIN_ALLOWED_ORIGINS: ${AEGIS_ADMIN_ALLOWED_ORIGINS:-}
     volumes:
