@@ -9,7 +9,9 @@ import type { Farm, FarmPlot, FarmSeason } from '../farms/client';
 import { useFarmData } from '../farms/useFarmData';
 import { usePlotLive } from '../farms/usePlotLive';
 import { currentSeason } from './forecastFields';
+import { forecastHistory } from './client';
 import { fetchEsp32InfectionRisk } from './iotClient';
+import { ExperimentalAiCard } from './components/ExperimentalAiCard';
 import { ForecastDetailPage } from './components/ForecastDetailUI';
 import { ForecastAdvice } from './components/ForecastAdvice';
 import { ForecastPlotCard } from './components/ForecastPlotCard';
@@ -40,12 +42,20 @@ export function PreviewForecastDetail({
     },
     [token, expireSession],
   );
+  const season = currentSeason(seasons);
   const infection = useFarmData(
     useCallback(() => guard(fetchEsp32InfectionRisk(token, plot.id)), [guard, token, plot.id]),
+  );
+  const experimental = useFarmData(
+    useCallback(
+      async () => (season ? (await guard(forecastHistory(season.id, token, 1))).items[0] ?? null : null),
+      [guard, season, token],
+    ),
   );
   const refreshAll = () => {
     refresh();
     infection.reload();
+    experimental.reload();
   };
 
   return (
@@ -57,7 +67,7 @@ export function PreviewForecastDetail({
       <ForecastPlotCard
         farm={farm}
         plot={plot}
-        season={currentSeason(seasons)}
+        season={season}
         risk={infection.data}
         failed={!!infection.error}
         level={status.level}
@@ -72,6 +82,11 @@ export function PreviewForecastDetail({
       <Text style={s.forecastDetailFootnote}>
         Ước lượng từ nhiệt độ và độ ẩm không khí, chưa kiểm chứng ngoài đồng.
       </Text>
+      <ExperimentalAiCard
+        forecast={experimental.data}
+        hasSeason={!!season}
+        failed={!!experimental.error}
+      />
 
       <Pressable
         accessibilityRole="button"
