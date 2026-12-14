@@ -100,7 +100,7 @@ def diagnosis_record(data):
 
 
 REJECTED = {'rejected_poor_quality', 'rejected_non_rice', 'rejected_uncertain_scope'}
-QUALITY_ISSUES = ('blur', 'too_dark', 'too_bright', 'no_clear_subject')
+QUALITY_ISSUES = ('blur', 'too_dark', 'too_bright', 'no_clear_subject', 'too_far')
 
 
 def known_quality_issues(quality):
