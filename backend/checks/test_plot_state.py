@@ -54,6 +54,25 @@ class PlotStateTests(unittest.TestCase):
         self.assertEqual(self.call(path + '/activate', 'POST', {})['item']['status'], 'active')
         self.call(path + '/seasons', 'POST', dict(name='Vụ 2', start_date='2026-06-01'), status=201)
 
+    def test_delete_after_last_season_is_deleted(self):
+        plot = self.call('/plots', 'POST', dict(name='Plot'), status=201)['item']
+        path = '/plots/' + plot['id']
+        farm = '/farms/' + plot['farm_id']
+        for start in ('2026-01-01', '2026-02-01'):
+            season = self.call(path + '/seasons', 'POST', dict(name=start, start_date=start), status=201)['item']
+            url = '/seasons/' + season['id']
+            self.call(path, 'DELETE', {}, status=409)
+            self.call(url + '/end', 'POST', {})
+            self.assertEqual(self.call(path, 'DELETE', {}, status=409)['error']['code'], 'plot_not_empty')
+            self.call(url, 'DELETE', {})
+        self.call(path, 'DELETE', {}, headers=self.user('other@example.test'), status=404)
+        self.call(path, 'DELETE', {})
+        self.call(path, status=404)
+        self.assertEqual(self.call('/plots')['items'], [])
+        self.assertEqual(self.call(farm + '/plots')['items'], [])
+        self.assertEqual(self.call(farm)['item']['plot_count'], 0)
+        self.call(farm, 'DELETE', {'version': 1})
+
     def test_only_the_owner_changes_state_and_an_empty_inactive_plot_can_be_deleted(self):
         plot = self.call('/plots', 'POST', dict(name='Mine'), status=201)['item']
         path = '/plots/' + plot['id']
