@@ -140,6 +140,9 @@ function ConfirmedResult({ result, image }: { result: Analysis; image?: ImageURI
           <Text style={s.lensScoreText}>Quản trị viên đã xác nhận cho đúng ảnh này</Text>
         </View>
       </View>
+      {['rice_blast', 'brown_spot', 'sheath_blight'].includes(result.confirmed!.label) && (
+        <RecommendationCard disease={result.confirmed!.label} />
+      )}
       <Note
         tone="info"
         icon="info"
