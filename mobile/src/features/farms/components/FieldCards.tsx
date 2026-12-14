@@ -67,6 +67,7 @@ export function FarmBlock({
       <View style={s.flHeroPhoto}>
         <Image
           source={require('../../../../assets/images/farm/canh-dong.jpg')}
+          fadeDuration={0}
           resizeMode="cover"
           style={s.flHeroFill}
           accessible={false}

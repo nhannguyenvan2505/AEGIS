@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { adminMessages } from './adminClient';
 import { farmAlerts } from './client';
 
-const REFRESH_MS = 30 * 1000;
+const REFRESH_MS = 10 * 1000;
 
 /** Whether the signed-in farmer has unread alerts; checked on focus and every 30 seconds. */
 export function useUnreadAlerts(token?: string) {
