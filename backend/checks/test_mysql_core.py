@@ -168,6 +168,23 @@ class MySQLCoreTests(unittest.TestCase):
         other = self.client.get('/api/auth/profile',headers=self.headers[1]).json['profile']
         self.assertEqual((other['id'],other['full_name'],other['phone']),(self.identifiers[1],None,None))
 
+    def test_personal_tasks(self):
+        response = self.post('/tasks', dict(description='Tưới cây', due_date='2027-01-01'))
+        self.assertEqual(response.status_code, 201)
+        path = '/api/farm/tasks/' + response.json['item']['id']
+        self.assertEqual(self.client.patch(path, headers=self.headers[1], json={'done': True}).status_code, 404)
+        for done in [True, True, False]:
+            self.assertIs(self.client.patch(path, headers=self.headers[0], json={'done': done}).json['item']['done'], done)
+            task = self.client.get('/api/farm/tasks', headers=self.headers[0]).json['items'][0]
+            self.assertEqual(task['due_date'], '2027-01-01')
+            self.assertIs(task['done'], done)
+        changes = dict(description='Bón phân', due_date='2027-01-02')
+        self.assertEqual(self.client.put(path, headers=self.headers[1], json=changes).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers=self.headers[1]).status_code, 404)
+        self.assertEqual(self.client.put(path, headers=self.headers[0], json=changes).json['item']['due_date'], changes['due_date'])
+        self.assertEqual(self.client.delete(path, headers=self.headers[0]).status_code, 204)
+        self.assertEqual(self.client.get('/api/farm/tasks', headers=self.headers[0]).json['items'], [])
+
     def test_farm_roundtrip_owner_and_device_uniqueness(self):
         plot,season,device = self.chain()
         for route,expected in [('/plots/'+plot['id'],plot),('/seasons/'+season['id'],season),('/devices/'+device['id'],device)]:
