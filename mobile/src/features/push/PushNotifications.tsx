@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useAuth } from '../../state/AuthContext';
 import { pushRegistry } from './pushClient';
 import { alertIdFrom, pushSetup } from './pushModel';
+import { useInAppAlerts } from './useInAppAlerts';
 
 // Alerts that arrive while the app is open still show as a banner.
 Notifications.setNotificationHandler({
@@ -18,13 +19,17 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function registerDevice(accessToken: string) {
-  const setup = pushSetup({
+function remotePush() {
+  return pushSetup({
     os: Platform.OS,
     isDevice: Device.isDevice,
     executionEnvironment: Constants.executionEnvironment,
     projectId: Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId,
   });
+}
+
+async function registerDevice(accessToken: string) {
+  const setup = remotePush();
   if (!setup.ok) {
     if (__DEV__) console.info('Push không bật:', setup.reason);
     return;
@@ -47,6 +52,8 @@ export function PushNotifications() {
   const { session } = useAuth();
   const accessToken = session?.access_token;
   const response = Notifications.useLastNotificationResponse();
+  // With remote push working the server sends these itself; announcing them here too would double them.
+  useInAppAlerts(remotePush().ok ? undefined : accessToken);
 
   useEffect(() => {
     if (!accessToken) return;
