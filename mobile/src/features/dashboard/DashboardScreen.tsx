@@ -300,7 +300,6 @@ function DashboardHome() {
               <Text key={d.id} style={s.homeUpdated}>
                 {d.device_name || d.device_code} ({d.device_code}) ·{' '}
                 {d.online ? 'Trực tuyến' : 'Ngoại tuyến'}
-                {d.is_simulated ? ' · Mô phỏng' : ''}
               </Text>
             ))}
           {sensorLabels.map((label, index) => {

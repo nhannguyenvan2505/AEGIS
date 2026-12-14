@@ -33,7 +33,6 @@ function CompanionSensorCard({ device }: { device: PlotSensorDevice }) {
           <Text style={s.flRowTitle}>{device.device_name || device.device_code}</Text>
           <Text style={s.flRowText}>
             {device.device_code} · {meta.label}
-            {device.is_simulated ? ' · Mô phỏng' : ''}
           </Text>
         </View>
       </View>

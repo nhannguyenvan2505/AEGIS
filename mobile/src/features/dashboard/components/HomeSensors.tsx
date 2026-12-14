@@ -7,7 +7,6 @@ import { forecastNumber } from '../../prediction/forecastFields';
 import type { PlotSensorDevice } from '../../prediction/iotClient';
 import { RAINFALL_RANGE, SOIL_PH_RANGE, type SimulatedSoilRain } from '../simulatedSensors';
 import { SENSOR_COLOR } from '../sensorLook';
-import { SimulatedTag } from './SimulatedTag';
 import { Sparkline } from './Sparkline';
 
 const SPARK_POINTS = 18;
@@ -38,7 +37,6 @@ function SensorCard({
   history,
   footer,
   online,
-  simulatedTag,
   onPress,
 }: {
   label: string;
@@ -49,7 +47,6 @@ function SensorCard({
   footer: string;
   /** Only device readings carry a connection dot. */
   online?: boolean;
-  simulatedTag?: boolean;
   onPress: () => void;
 }) {
   const shown = value === null ? 'Chưa có số đo' : `${forecastNumber(value)} ${unit}`;
@@ -57,7 +54,7 @@ function SensorCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${shown}. ${footer}${simulatedTag ? ', Mô phỏng' : ''}`}
+      accessibilityLabel={`${label}: ${shown}. ${footer}`}
       accessibilityHint="Xem chi tiết cảm biến"
       onPress={onPress}
       style={({ pressed }) => [
@@ -97,7 +94,6 @@ function SensorCard({
         >
           {footer}
         </Text>
-        {simulatedTag && <SimulatedTag />}
       </View>
     </Pressable>
   );
@@ -179,7 +175,6 @@ export function HomeSensors({
           `Phù hợp ${forecastNumber(SOIL_PH_RANGE.min)}–${forecastNumber(SOIL_PH_RANGE.max)}`
         }
         online={soilPhDev ? soilPhDev.online : undefined}
-        simulatedTag={soilPhDev?.is_simulated}
         onPress={onPress}
       />
       <SensorCard
@@ -197,7 +192,6 @@ export function HomeSensors({
           (rainfall === null ? 'Chưa có số đo' : rainfall < 6 ? 'Mưa nhẹ' : 'Mưa vừa')
         }
         online={rainDev ? rainDev.online : undefined}
-        simulatedTag={rainDev?.is_simulated}
         onPress={onPress}
       />
     </View>
