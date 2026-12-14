@@ -18,6 +18,8 @@ from pathlib import Path
 
 import numpy as np
 
+from far_guard import build_far_guard
+
 SCHEMA_VERSION = "2.0"
 MANIFEST_DIR = Path(__file__).resolve().parent
 
@@ -36,6 +38,7 @@ DEFAULTS = {
 # Three answers end with the scope note (the detector knows only these three diseases). The strings are
 # plain literals because the Backend test reads this dict with ast.literal_eval.
 MESSAGES = {
+    "too_far": "Ảnh chụp quá xa nên hệ thống chưa thể kiểm tra bệnh. Vui lòng chụp gần một lá lúa, vết bệnh chiếm rõ trong khung hình.",
     "rejected_poor_quality": "Ảnh chưa đủ chất lượng để phân tích ({issues}). Vui lòng chụp lại rõ nét, đủ sáng.",
     "rejected_non_rice": "Hệ thống chưa nhận ra cây lúa trong ảnh nên không chẩn đoán. Vui lòng chụp cận lá hoặc khóm lúa, đủ sáng, nền đơn giản.",
     "rejected_uncertain_scope": "Không đủ chắc chắn đây là cây lúa nên hệ thống từ chối chẩn đoán. Vui lòng chụp cận lá/khóm lúa, nền đơn giản hơn.",
@@ -47,6 +50,7 @@ MESSAGES = {
 ISSUE_LABELS_VI = {
     "blur": "ảnh mờ", "too_dark": "quá tối",
     "too_bright": "quá sáng", "no_clear_subject": "không có đối tượng rõ ràng",
+    "too_far": "chụp quá xa",
 }
 
 
@@ -198,8 +202,9 @@ def build_gatekeeper():
 
 # ---------------------------------------------------------------- pipeline
 class DiagnosisPipeline:
-    def __init__(self, detector, gatekeeper, thresholds=None):
+    def __init__(self, detector, gatekeeper, thresholds=None, far_guard=None):
         self.detector, self.gatekeeper = detector, gatekeeper
+        self.far_guard = far_guard if far_guard is not None else build_far_guard()
         own = getattr(detector, "thresholds", None)  # a detector with its own score scale brings its thresholds
         self.t = {**DEFAULTS, **(own if isinstance(own, dict) else {}), **(thresholds or {})}
 
@@ -238,6 +243,10 @@ class DiagnosisPipeline:
                     "confidence": round(max(p_rice, 1 - p_rice), 4), "message": MESSAGES["rejected_uncertain_scope"]}
 
         reliable, uncertain = self._detect(pixels, width, height)
+        # Only a would-be "no disease found" is replaced: whatever the detector did see is still reported.
+        if not reliable and not uncertain and self.far_guard is not None and self.far_guard.is_far(pixels):
+            return {**base, "status": "rejected_poor_quality", "is_rice": True, "confidence": None,
+                    "quality": {**quality, "ok": False, "issues": ["too_far"]}, "message": MESSAGES["too_far"]}
         if reliable:
             status, conf = "disease_detected", reliable[0]["confidence"]
         elif uncertain:
