@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../feedback/Feedback';
+import { SearchInput } from './SearchInput';
 
 export interface Column<T> {
   header: string;
@@ -97,7 +98,7 @@ export function FilterBar({ defs, values, onChange }: { defs: FilterDef[]; value
               ))}
             </select>
           ) : (
-            <input value={values[d.name] ?? ''} placeholder={d.placeholder} onChange={(e) => onChange(d.name, e.target.value)} />
+            <SearchInput value={values[d.name] ?? ''} placeholder={d.placeholder} onChange={(v) => onChange(d.name, v)} />
           )}
         </label>
       ))}
