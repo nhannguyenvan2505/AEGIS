@@ -83,7 +83,7 @@ function ConnectedNotifications({ token, userId }: { token: string; userId: stri
   useFocusEffect(
     useCallback(() => {
       void reload();
-      const timer = setInterval(() => void refreshQuietly(), 20 * 1000);
+      const timer = setInterval(() => void refreshQuietly(), 5 * 1000);
       return () => clearInterval(timer);
     }, [reload, refreshQuietly]),
   );

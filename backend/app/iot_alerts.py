@@ -10,6 +10,7 @@ notifications commit together.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
+import threading
 
 from .push import enqueue
 from .simulated_rainfall import evaluate_rainfall_humidity_alert
@@ -61,6 +62,26 @@ THRESHOLD_METRICS = {'temperature': ('Nhiệt độ', '°C'), 'humidity': ('Đ�
 THRESHOLD_TEXT = {'gt': '> {a}', 'gte': '>= {a}', 'lt': '< {a}', 'lte': '<= {a}', 'between': 'trong {a} đến {b}'}
 SILENT_SEVERITY = 'info'  # listed as an alert, never pushed
 MAX_THRESHOLDS_PER_READING = 50
+_STATE_LOCK = threading.Lock()
+_LAST_MICROCLIMATE_KEY = {}
+
+
+def _set_microclimate_key(plot_id, key):
+    with _STATE_LOCK:
+        _LAST_MICROCLIMATE_KEY[plot_id] = key
+
+
+def _esp32_transition_allowed(cur, field_id, plot_id, source_key):
+    """Allow immediate alert when a plot's microclimate disease state changes."""
+    with _STATE_LOCK:
+        has_seen = plot_id in _LAST_MICROCLIMATE_KEY
+        prev_key = _LAST_MICROCLIMATE_KEY.get(plot_id)
+    if has_seen:
+        return prev_key != source_key
+    cur.execute('''SELECT source_key FROM alerts WHERE field_id=%s AND source_key LIKE 'esp32:%%'
+                   ORDER BY alert_id DESC LIMIT 1 FOR UPDATE''', (field_id,))
+    row = cur.fetchone()
+    return row is not None and row.get('source_key') != source_key
 
 
 def _is_current(observed_at, now):
@@ -192,6 +213,7 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
         return []
     candidates = []
     severity = ALERT_SEVERITY.get(alert['level'])
+    current_esp32_key = 'esp32:' + (alert['disease'] or 'high_humidity') if severity is not None else None
     rain_val = reading.get('rainfall')
     rain_alert = (
         evaluate_rainfall_humidity_alert(
@@ -205,13 +227,14 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
     )
     if severity is not None:
         msg = f"{alert['message']} {rain_alert['message']}" if rain_alert is not None else alert['message']
-        candidates.append(dict(source_key='esp32:' + (alert['disease'] or 'high_humidity'), severity=severity,
+        candidates.append(dict(source_key=current_esp32_key, severity=severity,
                                title=alert['title'], message=msg))
     elif rain_alert is not None:
         candidates.append(dict(source_key=rain_alert['source_key'], severity=rain_alert['severity'],
                                title=rain_alert['title'], message=rain_alert['message']))
     candidates += _threshold_candidates(cur, plot_id, reading)
     if not candidates:
+        _set_microclimate_key(plot_id, current_esp32_key)
         return []
     # The field row lock serializes concurrent readings of one plot.
     cur.execute('SELECT field_id, user_id FROM farm_fields WHERE external_id=%s FOR UPDATE', (plot_id,))
@@ -221,20 +244,24 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
     created = []
     for item in candidates:
         # A locking read sees alerts committed while this transaction waited for the lock.
-        is_builtin = item['source_key'].startswith(('esp32:', 'esp32_rain:'))
-        cur.execute('''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
-                       AND generated_at > UTC_TIMESTAMP() - INTERVAL %s SECOND LIMIT 1 FOR UPDATE''',
-                    (field['field_id'], item['source_key'],
-                     MICROCLIMATE_COOLDOWN_SECONDS if is_builtin else COOLDOWN_SECONDS))
-        if cur.fetchone():
-            continue
+        source_key = item['source_key']
+        is_esp32 = source_key.startswith('esp32:')
+        is_builtin = source_key.startswith(('esp32:', 'esp32_rain:'))
+        if not (is_esp32 and _esp32_transition_allowed(cur, field['field_id'], plot_id, source_key)):
+            cur.execute('''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
+                           AND generated_at > UTC_TIMESTAMP() - INTERVAL %s SECOND LIMIT 1 FOR UPDATE''',
+                        (field['field_id'], source_key,
+                         MICROCLIMATE_COOLDOWN_SECONDS if is_builtin else COOLDOWN_SECONDS))
+            if cur.fetchone():
+                continue
         cur.execute('''INSERT INTO alerts(field_id,device_id,alert_type,severity,title,message,generated_at,source_key)
                        VALUES (%s,%s,'environment_anomaly',%s,%s,%s,UTC_TIMESTAMP(),%s)''',
                     (field['field_id'], device_id, item['severity'], item['title'][:200], item['message'],
-                     item['source_key']))
+                     source_key))
         created.append(cur.lastrowid)
         if item['severity'] != SILENT_SEVERITY:
             enqueue(cur, field['user_id'], created[-1], item['title'], item['message'])
+    _set_microclimate_key(plot_id, current_esp32_key)
     return created
 
 

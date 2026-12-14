@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { farmAlerts, type FarmAlert } from '../forecast-notifications/client';
 
-const POLL_MS = 20 * 1000;
+const POLL_MS = 5 * 1000;
 const MAX_BANNERS = 3;
 
 async function allowed() {
