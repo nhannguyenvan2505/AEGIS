@@ -44,6 +44,9 @@ def create_app(config=None):
         REGISTER_IP_LIMIT=5,
         DETECT_USER_LIMIT=12,
         BACKEND_MAX_INFLIGHT=2,
+        # The same photo scanned again by the same user is answered from memory; size 0 turns this off.
+        REPEAT_SCAN_CACHE_SIZE=int(os.environ.get('AEGIS_REPEAT_SCAN_CACHE_SIZE', '256')),
+        REPEAT_SCAN_TTL_SECONDS=int(os.environ.get('AEGIS_REPEAT_SCAN_TTL', '3600')),
         RATE_MAX_BUCKETS=10000,
         FARM_WRITE_LIMIT=60,
         OTP_TTL_SECONDS=int(os.environ.get('AEGIS_OTP_TTL_SECONDS', '300')),
@@ -76,6 +79,9 @@ def create_app(config=None):
     if hops:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=0, x_port=0, x_prefix=0)
     init_storage(app.config)
+    from .repeat_scan import RepeatScans
+    app.extensions['repeat_scans'] = RepeatScans(app.config['REPEAT_SCAN_CACHE_SIZE'],
+                                                 app.config['REPEAT_SCAN_TTL_SECONDS'])
     from .jwt_tokens import init_jwt
     init_jwt(app)
     init_observability(app)
