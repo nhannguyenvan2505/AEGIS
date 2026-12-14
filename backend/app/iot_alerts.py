@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 
 from .push import enqueue
+from .simulated_rainfall import evaluate_rainfall_humidity_alert
 
 OFFLINE_AFTER_SECONDS = 30  # same window as the mobile home screen and the Web Admin default
 _LOCAL_TZ = timezone(timedelta(hours=7))
@@ -191,9 +192,24 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
         return []
     candidates = []
     severity = ALERT_SEVERITY.get(alert['level'])
+    rain_val = reading.get('rainfall')
+    rain_alert = (
+        evaluate_rainfall_humidity_alert(
+            reading['temperature'],
+            reading['humidity'],
+            rain_val,
+            is_simulated=bool(reading.get('rainfall_simulated', True)),
+        )
+        if rain_val is not None
+        else None
+    )
     if severity is not None:
+        msg = f"{alert['message']} {rain_alert['message']}" if rain_alert is not None else alert['message']
         candidates.append(dict(source_key='esp32:' + (alert['disease'] or 'high_humidity'), severity=severity,
-                               title=alert['title'], message=alert['message']))
+                               title=alert['title'], message=msg))
+    elif rain_alert is not None:
+        candidates.append(dict(source_key=rain_alert['source_key'], severity=rain_alert['severity'],
+                               title=rain_alert['title'], message=rain_alert['message']))
     candidates += _threshold_candidates(cur, plot_id, reading)
     if not candidates:
         return []
@@ -205,10 +221,11 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
     created = []
     for item in candidates:
         # A locking read sees alerts committed while this transaction waited for the lock.
+        is_builtin = item['source_key'].startswith(('esp32:', 'esp32_rain:'))
         cur.execute('''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
                        AND generated_at > UTC_TIMESTAMP() - INTERVAL %s SECOND LIMIT 1 FOR UPDATE''',
                     (field['field_id'], item['source_key'],
-                     MICROCLIMATE_COOLDOWN_SECONDS if item['source_key'].startswith('esp32:') else COOLDOWN_SECONDS))
+                     MICROCLIMATE_COOLDOWN_SECONDS if is_builtin else COOLDOWN_SECONDS))
         if cur.fetchone():
             continue
         cur.execute('''INSERT INTO alerts(field_id,device_id,alert_type,severity,title,message,generated_at,source_key)
@@ -219,6 +236,33 @@ def raise_reading_alerts(cur, *, plot_id, device_id, alert, reading, now=None):
         if item['severity'] != SILENT_SEVERITY:
             enqueue(cur, field['user_id'], created[-1], item['title'], item['message'])
     return created
+
+
+def raise_rainfall_humidity_alerts(cur, *, plot_id, device_id, temperature, humidity, rainfall_mm,
+                                   observed_at, is_simulated=True, now=None):
+    """Evaluate and persist a combined rainfall + humidity disease alert on `cur`."""
+    if not plot_id or not _is_current(observed_at, now or datetime.now(timezone.utc)):
+        return []
+    rain_alert = evaluate_rainfall_humidity_alert(temperature, humidity, rainfall_mm, is_simulated=is_simulated)
+    if rain_alert is None:
+        return []
+    cur.execute('SELECT field_id, user_id FROM farm_fields WHERE external_id=%s FOR UPDATE', (plot_id,))
+    field = cur.fetchone()
+    if field is None:
+        return []
+    cur.execute('''SELECT alert_id FROM alerts WHERE field_id=%s AND source_key=%s
+                   AND generated_at > UTC_TIMESTAMP() - INTERVAL %s SECOND LIMIT 1 FOR UPDATE''',
+                (field['field_id'], rain_alert['source_key'], MICROCLIMATE_COOLDOWN_SECONDS))
+    if cur.fetchone():
+        return []
+    cur.execute('''INSERT INTO alerts(field_id,device_id,alert_type,severity,title,message,generated_at,source_key)
+                   VALUES (%s,%s,'environment_anomaly',%s,%s,%s,UTC_TIMESTAMP(),%s)''',
+                (field['field_id'], device_id, rain_alert['severity'], rain_alert['title'][:200],
+                 rain_alert['message'], rain_alert['source_key']))
+    alert_id = cur.lastrowid
+    if rain_alert['severity'] != SILENT_SEVERITY:
+        enqueue(cur, field['user_id'], alert_id, rain_alert['title'], rain_alert['message'])
+    return [alert_id]
 
 
 class _RepositoryCursor:
