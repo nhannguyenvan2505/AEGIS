@@ -60,6 +60,72 @@ async function all<T>(path: string, token: string): Promise<T[]> {
   }
 }
 const id = encodeURIComponent;
+export type PersonalTask = { id: string; description: string; due_date: string; done: boolean };
+export type TaskFilter = 'all' | 'open' | 'done' | 'late';
+
+export function taskDay(day: Date) {
+  return [day.getFullYear(), day.getMonth() + 1, day.getDate()]
+    .map(value => String(value).padStart(2, '0'))
+    .join('-');
+}
+
+export function filterTasks(
+  items: PersonalTask[],
+  status: TaskFilter,
+  from: Date | null,
+  to: Date | null,
+  today: Date,
+) {
+  const start = from && taskDay(from);
+  const end = to && taskDay(to);
+  const now = taskDay(today);
+  const result = items.filter(task => {
+    if ((start && task.due_date < start) || (end && task.due_date > end)) return false;
+    if (status === 'late') return !task.done && task.due_date < now;
+    return status === 'all' || task.done === (status === 'done');
+  });
+  return status === 'done' ? result.sort((a, b) => b.due_date.localeCompare(a.due_date)) : result;
+}
+
+export const tasks = {
+  list: (token: string) => all<PersonalTask>('/farm/tasks', token),
+  create: (token: string, description: string, day: Date) => {
+    // Keep the calendar date selected on the phone, even near UTC midnight.
+    const due_date = taskDay(day);
+    return request<{ item: PersonalTask }>(
+      '/farm/tasks',
+      { method: 'POST', body: JSON.stringify({ description, due_date }) },
+      token,
+      15000,
+      'Chưa rõ nhiệm vụ đã được lưu chưa. Hãy tải lại danh sách trước khi thử lại.',
+    );
+  },
+  edit: (token: string, taskId: string, description: string, day: Date) =>
+    request<{ item: PersonalTask }>(
+      `/farm/tasks/${id(taskId)}`,
+      { method: 'PUT', body: JSON.stringify({ description, due_date: taskDay(day) }) },
+      token,
+      15000,
+      'Chưa xác nhận thay đổi. Hãy tải lại danh sách.',
+    ),
+  remove: (token: string, taskId: string) =>
+    request<void>(
+      `/farm/tasks/${id(taskId)}`,
+      { method: 'DELETE' },
+      token,
+      15000,
+      'Chưa xác nhận xóa. Hãy tải lại danh sách.',
+    ),
+  setDone: (token: string, taskId: string, done: boolean) =>
+    request<{ item: PersonalTask }>(
+      `/farm/tasks/${id(taskId)}`,
+      { method: 'PATCH', body: JSON.stringify({ done }) },
+      token,
+      15000,
+      'Chưa nhận được phản hồi. Hãy tải lại danh sách.',
+    ),
+};
+
 export const farmClient = {
   farms: (token: string) => all<Farm>('/farm/farms', token),
   plots: (token: string, farmId: string) => all<FarmPlot>(`/farm/farms/${id(farmId)}/plots`, token),

@@ -22,6 +22,8 @@ export function Screen({
   form = false,
   backTo = '/',
   backDisabled = false,
+  showBadge = true,
+  scrollRef,
 }: {
   title: string;
   children: React.ReactNode;
@@ -30,6 +32,8 @@ export function Screen({
   form?: boolean;
   backTo?: Href;
   backDisabled?: boolean;
+  showBadge?: boolean;
+  scrollRef?: React.Ref<ScrollView>;
 }) {
   const { session } = useAuth();
   return (
@@ -77,6 +81,7 @@ export function Screen({
           )}
         </View>
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[
             s.content,
             form && s.authContent,
@@ -85,11 +90,13 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={form ? 'on-drag' : 'none'}
         >
-          <Text style={s.badge}>
-            {session
-              ? 'Phiên tài khoản · Dữ liệu môi trường giả lập'
-              : 'BẢN DEMO · Đăng nhập để dự báo và xem lịch sử'}
-          </Text>
+          {showBadge && (
+            <Text style={s.badge}>
+              {session
+                ? 'Phiên tài khoản · Dữ liệu môi trường giả lập'
+                : 'BẢN DEMO · Đăng nhập để dự báo và xem lịch sử'}
+            </Text>
+          )}
           <View key={session?.access_token ?? 'demo'}>{children}</View>
         </ScrollView>
       </KeyboardAvoidingView>

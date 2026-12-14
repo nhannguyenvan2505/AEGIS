@@ -17,9 +17,47 @@ const source = (await moduleText('../src/features/farms/client.ts')).replace(
   "'../../services/api'",
   JSON.stringify(apiUrl),
 );
-const { farmClient, searchText, validDay } = await import(
+const { farmClient, searchText, validDay, tasks, filterTasks } = await import(
   'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
 );
+
+test('filter tasks by status and inclusive local calendar dates', () => {
+  const items = [false, true, false, true].map((done, i) => ({ done, due_date: '2026-12-1' + i }));
+  const today = new Date(2026, 11, 12);
+  assert.deepEqual(
+    filterTasks(items, 'all', new Date(2026, 11, 11), today, today),
+    items.slice(1, 3),
+  );
+  assert.deepEqual(filterTasks(items, 'open', null, null, today), [items[0], items[2]]);
+  assert.deepEqual(filterTasks(items, 'late', null, null, today), [items[0]]);
+  assert.deepEqual(filterTasks(items, 'done', null, null, today), [items[3], items[1]]);
+  assert.deepEqual(filterTasks(items, 'open', today, today, today), [items[2]]);
+  assert.deepEqual(filterTasks(items, 'done', today, today, today), []);
+});
+
+test('personal tasks without a farm: calendar date, owner, check and uncheck', async () => {
+  assert.ok(process.env.EXPO_PUBLIC_API_URL, 'Run through backend/checks/mobile_http.py');
+  const email = `tasks-${Date.now()}@example.test`;
+  const password = 'Task-mobile-test-123';
+  await api.register(email, password);
+  const { access_token: token } = await api.login(email, password);
+  assert.deepEqual(await tasks.list(token), []);
+  const { item } = await tasks.create(token, 'Tưới ruộng', new Date(2028, 1, 29));
+  assert.equal(item.due_date, '2028-02-29');
+  assert.equal(item.done, false);
+  const { access_token: otherSession } = await api.login(email, password);
+  for (const done of [true, false]) {
+    await tasks.setDone(token, item.id, done);
+    assert.deepEqual(await tasks.list(otherSession), [{ ...item, done }]);
+  }
+  await tasks.setDone(token, item.id, true);
+  await tasks.edit(token, item.id, 'Kiểm tra lá', new Date(2028, 2, 1));
+  assert.deepEqual(await tasks.list(otherSession), [
+    { ...item, description: 'Kiểm tra lá', due_date: '2028-03-01', done: true },
+  ]);
+  await tasks.remove(otherSession, item.id);
+  assert.deepEqual(await tasks.list(token), []);
+});
 
 test('Vietnamese search and calendar validation', () => {
   assert.equal(searchText('  Nông trại Đông Bình  '), 'nong trai dong binh');
