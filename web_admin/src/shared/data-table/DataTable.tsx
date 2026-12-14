@@ -77,6 +77,8 @@ export interface FilterDef {
   type?: 'text' | 'select';
   options?: { value: string; label: string }[];
   placeholder?: string;
+  /** Ô chọn bắt buộc: không có mục "Tất cả". */
+  noAll?: boolean;
 }
 
 export function FilterBar({ defs, values, onChange }: { defs: FilterDef[]; values: Record<string, string>; onChange(name: string, value: string): void }) {
@@ -87,7 +89,7 @@ export function FilterBar({ defs, values, onChange }: { defs: FilterDef[]; value
           {d.label}
           {d.type === 'select' ? (
             <select value={values[d.name] ?? ''} onChange={(e) => onChange(d.name, e.target.value)}>
-              <option value="">Tất cả</option>
+              {!d.noAll && <option value="">Tất cả</option>}
               {d.options?.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
