@@ -14,7 +14,16 @@ import { Card } from '../../../shared/ui/Card';
 interface TrainingImage {
   id: string; created_at: string; disease: string | null; top_confidence: number | null;
   detection_count: number; decision: 'accepted' | 'rejected' | null; image_url: string;
-  user_answer: string | null;
+  user_answer: string | null; diagnosis_status: string | null;
+}
+interface Pending { total: number; reported: number; nothing_found: number; uncertain: number }
+
+/** Cùng thứ tự lý do với số đếm ở máy chủ; ảnh không thuộc lý do nào thì xếp theo độ tin cậy. */
+function priority(r: TrainingImage): [string, string] {
+  if (r.user_answer) return ['danger', 'Người dùng báo sai'];
+  if (!r.detection_count) return ['warn', 'Không thấy vùng bệnh'];
+  if (r.diagnosis_status === 'uncertain_lesion') return ['warn', 'Model không chắc'];
+  return ['neutral', 'Bình thường'];
 }
 
 const ANSWER_LABEL: Record<string, string> = { healthy: 'Lá khỏe', other: 'Bệnh khác', unsure: 'Không rõ' };
@@ -39,6 +48,7 @@ function Thumbnail({ path }: { path: string }) {
 export default function TrainingImagePage() {
   const { filters, page, setFilter, setPage } = useUrlFilters(['status']);
   const query = usePagedQuery<TrainingImage>('training-images', '/training-images', filters, page);
+  const pending = (query.data as { pending?: Pending } | undefined)?.pending;
   const { notify } = useToast();
   const review = useAction((v: { id: string; decision: 'accepted' | 'rejected' }) =>
     api(`/training-images/${v.id}`, { method: 'PUT', body: { decision: v.decision } }),
@@ -63,6 +73,10 @@ export default function TrainingImagePage() {
       <PageHeader title="Ảnh huấn luyện" subtitle="Ảnh người dùng đã đồng ý cho dùng. Giữ ảnh rõ, đúng lá lúa; khung bệnh được vẽ sau khi tải bộ ảnh về."
         actions={<button className="btn" onClick={() => void download()}>Tải bộ ảnh đã giữ (.zip)</button>} />
       <Card>
+        {pending && pending.total > 0 && <p className="small">
+          Chờ duyệt {pending.total} ảnh, trong đó nên xem trước: {pending.reported} bị người dùng báo sai,{' '}
+          {pending.nothing_found} không thấy vùng bệnh, {pending.uncertain} model không chắc. Danh sách đã xếp các ảnh này lên đầu.
+        </p>}
         <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'status', label: 'Trạng thái (mặc định: chờ duyệt)', type: 'select',
           options: [{ value: 'pending', label: 'Chờ duyệt' }, { value: 'accepted', label: 'Đã giữ' }, { value: 'rejected', label: 'Đã loại' }] }]} />
         <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} rowKey={(r) => r.id}
@@ -75,6 +89,7 @@ export default function TrainingImagePage() {
             { header: 'Người dùng báo', cell: (r) => r.user_answer
               ? <>Sai · {DISEASE_LABEL[r.user_answer] ?? ANSWER_LABEL[r.user_answer] ?? r.user_answer}</>
               : <span className="muted small">Chưa báo</span> },
+            { header: 'Ưu tiên', cell: (r) => <span className={`badge ${priority(r)[0]}`}>{priority(r)[1]}</span> },
             { header: 'Chụp lúc', cell: (r) => formatDateTime(r.created_at) },
             { header: '', cell: (r) => <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn small" disabled={r.decision === 'accepted'} onClick={() => void decide(r.id, 'accepted')}>Giữ</button>

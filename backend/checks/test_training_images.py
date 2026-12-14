@@ -114,6 +114,8 @@ if NATIVE:
             self.assertEqual(response.status_code, 200, response.json)
             items = self.client.get('/api/admin/training-images', headers=admin).json['items']
             self.assertEqual([(i['id'], i['user_answer']) for i in items], [(reported, 'healthy'), (other, None)])
+            pending = self.client.get('/api/admin/training-images', headers=admin).json['pending']
+            self.assertEqual((pending['total'], pending['reported']), (2, 1), pending)
 
         def test_only_consented_photos_reach_the_admin_and_the_export(self):
             before = self.scan('before-consent')
