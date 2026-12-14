@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { s } from '../../../styles/generated/styles';
-import { simulatedSensors } from '../../dashboard/simulatedSensors';
+import { simulatedSensors, type SimulatedSoilRain } from '../../dashboard/simulatedSensors';
 import type { Farm, FarmPlot, FarmSeason } from '../../farms/client';
 import type { FieldLevel } from '../../farms/fieldStatus';
 import type { FieldStatus } from '../forecastFields';
@@ -26,6 +26,7 @@ export function ForecastPlotCard({
   level,
   label,
   reading,
+  simulated: providedSimulated,
   online,
   measuredAt,
 }: {
@@ -38,10 +39,12 @@ export function ForecastPlotCard({
   level: FieldLevel;
   label: string;
   reading: Esp32Reading | null | undefined;
+  simulated?: SimulatedSoilRain | null;
   online: boolean;
   measuredAt?: string | null;
 }) {
-  const simulated = reading ? simulatedSensors.get(plot.id, reading.observed_at) : null;
+  const simulated =
+    providedSimulated ?? (reading ? simulatedSensors.get(plot.id, reading.observed_at) : null);
   const metrics = [
     { label: 'Nhiệt độ', value: reading?.temperature, digits: 1, unit: '°C' },
     { label: 'Độ ẩm', value: reading?.humidity, digits: 1, unit: '%' },
