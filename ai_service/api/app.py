@@ -17,7 +17,7 @@ from PIL.Image import open as pillow_open
 from werkzeug.exceptions import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from diagnosis import DiagnosisPipeline, build_gatekeeper, check_pin, file_sha256, pinned_sha256, read_manifest  # noqa: E402
+from diagnosis import DiagnosisPipeline, build_gatekeeper, calibrate_confidence, check_pin, file_sha256, pinned_sha256, read_manifest  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -189,7 +189,8 @@ def create_app(detector=None, max_inflight=None, gatekeeper=None):
                 top, bottom = np.clip([top, bottom], 0, height)
                 if right <= left or bottom <= top:
                     continue
-                detections.append({"class_id": class_id, "class_name": CLASS_NAMES[class_id], "confidence": round(float(confidence), 6), "bbox_xyxy": [round(float(value), 2) for value in [left, top, right, bottom]], "bbox_normalized_xyxy": [round(float(value), 6) for value in [left / width, top / height, right / width, bottom / height]]})
+                calibrated = round(calibrate_confidence(confidence), 6)
+                detections.append({"class_id": class_id, "class_name": CLASS_NAMES[class_id], "confidence": calibrated, "bbox_xyxy": [round(float(value), 2) for value in [left, top, right, bottom]], "bbox_normalized_xyxy": [round(float(value), 6) for value in [left / width, top / height, right / width, bottom / height]]})
         except Exception:
             logging.getLogger(__name__).exception('Inference failed request_id=%s', g.request_id)
             return error_response("inference_failed", "Không thể xử lý ảnh lúc này; vui lòng thử lại.", 503)
