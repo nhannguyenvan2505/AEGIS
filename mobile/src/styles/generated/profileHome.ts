@@ -40,6 +40,7 @@ export const profileHome = StyleSheet.create({
     "marginBottom": fitSpace(10)
   },
   pfName: {
+    "alignSelf": "stretch",
     "color": "#ffffff",
     "fontSize": fitText(22),
     "lineHeight": fitText(29),
@@ -47,6 +48,7 @@ export const profileHome = StyleSheet.create({
     "textAlign": "center"
   },
   pfEmail: {
+    "alignSelf": "stretch",
     "color": "#ffffff",
     "fontSize": fitText(13),
     "lineHeight": fitText(19),
