@@ -6,6 +6,7 @@ import { useAuth } from '../../state/AuthContext';
 import { useDemo } from '../../state/DemoContext';
 import { s } from '../../styles/generated/styles';
 import { useProfile } from './ProfileContext';
+import { ImageConsentToggle } from './components/ImageConsentToggle';
 import { ProfileBanner, ProfileTotals } from './components/ProfileHome';
 import {
   ProfileButton,
@@ -20,7 +21,7 @@ export function ProfileScreen() {
   const { session, ready, signOut } = useAuth();
   const { profile, loading, error, reload } = useProfile();
   const { reset } = useDemo();
-  const [sheet, setSheet] = useState<'notifications' | 'help'>();
+  const [sheet, setSheet] = useState<'notifications' | 'consent' | 'help'>();
   const [notifications, setNotifications] = useState(true);
   const [reminders, setReminders] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -86,6 +87,15 @@ export function ProfileScreen() {
           icon="notifications"
           onPress={() => setSheet('notifications')}
         />
+        {!!session && (
+          <ProfileSetting
+            title="Góp ảnh cải thiện AI"
+            subtitle="Cho phép dùng ảnh quét để huấn luyện"
+            icon="camera"
+            testID="profile-image-consent"
+            onPress={() => setSheet('consent')}
+          />
+        )}
         <ProfileSetting
           title="Hỗ trợ & giới thiệu"
           subtitle="Góp ý và thông tin về AEGIS"
@@ -106,7 +116,13 @@ export function ProfileScreen() {
 
       {sheet && (
         <ProfileSheet
-          title={sheet === 'notifications' ? 'Cài đặt thông báo' : 'Hỗ trợ & giới thiệu'}
+          title={
+            sheet === 'notifications'
+              ? 'Cài đặt thông báo'
+              : sheet === 'consent'
+                ? 'Góp ảnh cải thiện AI'
+                : 'Hỗ trợ & giới thiệu'
+          }
           onClose={() => setSheet(undefined)}
         >
           {sheet === 'notifications' && (
@@ -136,6 +152,7 @@ export function ProfileScreen() {
               </View>
             </>
           )}
+          {sheet === 'consent' && session && <ImageConsentToggle token={session.access_token} />}
           {sheet === 'help' && (
             <>
               <View style={s.profileAbout}>

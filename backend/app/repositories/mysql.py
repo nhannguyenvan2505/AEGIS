@@ -62,7 +62,7 @@ def mysql_repository(config):
             connection.close()
 
 
-REQUIRED_SCHEMA_VERSIONS = range(2, 25)
+REQUIRED_SCHEMA_VERSIONS = range(2, 26)
 
 
 def check_schema(config):
@@ -187,6 +187,17 @@ class MySQLRepository:
 
     def set_user_profile(self, identifier, full_name, phone):
         self.execute('UPDATE users SET full_name=%s,phone=%s WHERE external_id=%s', (full_name, phone, identifier))
+
+    def image_consent(self, identifier):
+        row = self.one('SELECT consented_at FROM user_image_consents WHERE user_external_id=%s', (identifier,))
+        return None if row is None else row['consented_at']
+
+    def set_image_consent(self, identifier, consented_at):
+        """consented_at None withdraws. Giving consent again keeps the first moment."""
+        if consented_at is None:
+            self.execute('DELETE FROM user_image_consents WHERE user_external_id=%s', (identifier,))
+        else:
+            self.execute('INSERT IGNORE INTO user_image_consents VALUES (%s,%s)', (identifier, consented_at))
 
     def user_password_hash(self, identifier):
         row = self.one("SELECT password_hash FROM users WHERE external_id=%s AND status='active'", (identifier,))

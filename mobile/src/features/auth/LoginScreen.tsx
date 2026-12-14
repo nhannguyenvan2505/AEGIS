@@ -25,15 +25,15 @@ import { validateLogin, type LoginValues } from './validation';
 const initialValues: LoginValues = { email: '', password: '' };
 const linkColor = '#033d28';
 
-export function LoginScreen({ onDemo }: { onDemo: () => void }) {
+export function LoginScreen() {
   const passwordRef = useRef<TextInput>(null);
   const { signIn, ready, error: restoreError } = useAuth();
   const { values, errors, setField, submit, busy, error } = useAuthForm(
     initialValues,
     validateLogin,
     async values => {
+      // The route guard opens the app once the session is set.
       await signIn(values.email, values.password);
-      router.replace('/');
     },
   );
   const disabled = busy || !ready;
@@ -149,17 +149,6 @@ export function LoginScreen({ onDemo }: { onDemo: () => void }) {
                 <Icon name="user-plus" size={20} color={linkColor} />
                 <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginTonalText}>
                   Tạo tài khoản
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityHint="Xem ruộng mẫu và thử quét lá mà không cần đăng nhập"
-                onPress={onDemo}
-                style={({ pressed }) => [s.loginGuest, pressed && s.loginPressed]}
-              >
-                <Icon name="arrow-right" size={20} color={linkColor} />
-                <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.loginLinkText}>
-                  Tiếp tục với tư cách khách
                 </Text>
               </Pressable>
             </View>

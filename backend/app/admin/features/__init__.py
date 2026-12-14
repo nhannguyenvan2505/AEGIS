@@ -5,7 +5,8 @@ Thêm feature mới: tạo thư mục có routes.py định nghĩa `bp`, rồi t
 from importlib import import_module
 
 FEATURES = ('auth', 'stats', 'users', 'farms', 'devices', 'detections', 'alerts', 'notifications',
-            'thresholds', 'knowledge', 'models', 'system', 'iot')
+            'thresholds', 'knowledge', 'models', 'system', 'iot',
+            'training_images')
 
 
 def register_features(app):

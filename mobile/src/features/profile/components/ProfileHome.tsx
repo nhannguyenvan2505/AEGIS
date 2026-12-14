@@ -48,10 +48,16 @@ export function ProfileBanner({
         <View style={s.pfAvatarRing}>
           <ProfileAvatar profile={profile} large />
         </View>
-        <Text numberOfLines={1} style={s.pfName}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={s.pfName}>
           {signedIn ? profileName(profile) : 'Chào bạn!'}
         </Text>
-        <Text numberOfLines={1} style={s.pfEmail}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          ellipsizeMode="middle"
+          style={s.pfEmail}
+        >
           {signedIn ? profile.email : 'Đăng nhập để quản lý tài khoản'}
         </Text>
         <View style={s.pfBadge}>
