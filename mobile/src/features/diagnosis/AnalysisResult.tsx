@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../../components/Design';
 import { s } from '../../styles/generated/styles';
 import type { Analysis } from '../../types/domain';
 import { DiseaseGuide } from './components/LensUI';
+import { RecommendationCard } from './components/RecommendationCard';
 import { ResultFeedback } from './components/ResultFeedback';
 import { ScanImagePlaceholder } from './components/ScanImagePlaceholder';
 import { confirmedName, diseaseName, resultSummary, scanDate } from './scanHelpers';
@@ -274,6 +275,7 @@ export function AnalysisResult({
           text={`${current.confidence_label ? `${current.confidence_label}. ` : ''}Độ tin cậy thấp, cần ra ruộng kiểm tra trước khi xử lý.`}
         />
       )}
+      {current && <RecommendationCard disease={current.disease} />}
       {detections.some(detection => detection.disease === 'brown_spot') && (
         <Note tone="info" icon="clock" text={BROWN_SPOT_FOLLOW_UP} />
       )}
