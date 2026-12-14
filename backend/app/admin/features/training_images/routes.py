@@ -8,6 +8,7 @@ from flask import Blueprint, current_app, g, request, send_file
 from PIL import Image, ImageOps
 
 from app.admin.core.security import ApiError, audit, body, ok, optional_text, require_role
+from app.confirmed_photos import LABELS, fingerprint
 
 from . import repository as repo
 
@@ -73,10 +74,26 @@ def review(identifier):
     if decision not in ('accepted', 'rejected'):
         raise ApiError('invalid_field', 'decision là accepted hoặc rejected.', 422)
     note = optional_text(data, 'note', 200)
-    if repo.image_path(identifier) is None:  # không tồn tại, hoặc chủ ảnh đã rút đồng ý
+    # Không gửi label thì giữ nguyên xác nhận cũ; gửi null thì bỏ xác nhận.
+    label = data.get('label')
+    if label is not None and label not in LABELS:
+        raise ApiError('invalid_field', 'label là ' + ', '.join(LABELS) + ' hoặc null.', 422)
+    relative = repo.image_path(identifier)
+    if relative is None:  # không tồn tại, hoặc chủ ảnh đã rút đồng ý
         raise ApiError('not_found', 'Không tìm thấy ảnh được phép dùng.', 404)
-    repo.review(identifier, decision, note, g.user['id'], datetime.now(timezone.utc).isoformat())
-    audit('training_image.review', 'analysis', identifier, {'decision': decision})
+    print_ = None
+    if label is not None and decision == 'accepted':
+        path = _file(relative)
+        print_ = fingerprint(path) if path else None
+        if print_ is None:
+            raise ApiError('not_found', 'Không đọc được ảnh để ghi nhớ.', 404)
+    moment = datetime.now(timezone.utc).isoformat()
+    repo.review(identifier, decision, note, g.user['id'], moment)
+    if print_ is not None:
+        repo.confirm(identifier, label, *print_, g.user['id'], moment)
+    elif decision == 'rejected' or 'label' in data:
+        repo.unconfirm(identifier)
+    audit('training_image.review', 'analysis', identifier, {'decision': decision, 'label': label})
     return ok()
 
 
@@ -96,7 +113,7 @@ def export():
             zipped.writestr(name, cleaned.getvalue())
             manifest.append({'file': name, 'captured_on': str(row['created_at'])[:10],
                              'model_version': row['model_version'], 'note': row['note'],
-                             'user_answer': row['user_answer'],
+                             'user_answer': row['user_answer'], 'confirmed_label': row['confirmed_label'],
                              'model_suggestions': repo.detections(row['id'])})
         zipped.writestr('manifest.json', json.dumps(
             {'images': manifest, 'truncated': len(rows) > EXPORT_LIMIT}, ensure_ascii=False, indent=1, default=str))

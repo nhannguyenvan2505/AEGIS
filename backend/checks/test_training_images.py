@@ -117,6 +117,35 @@ if NATIVE:
             pending = self.client.get('/api/admin/training-images', headers=admin).json['pending']
             self.assertEqual((pending['total'], pending['reported']), (2, 1), pending)
 
+        def test_a_confirmed_photo_is_recognised_until_consent_is_withdrawn(self):
+            self.consent(True)
+            self.addCleanup(self.consent, False)
+            first = self.scan('confirm-first')
+            admin = self.admin_session(1)
+            url = '/api/admin/training-images/' + first
+            refused = self.client.put(url, headers=admin, json={'decision': 'accepted', 'label': 'tungro'})
+            self.assertEqual(refused.status_code, 422, refused.json)
+            saved = self.client.put(url, headers=admin, json={'decision': 'accepted', 'label': 'brown_spot'})
+            self.assertEqual(saved.status_code, 200, saved.json)
+
+            def confirmed(key, owner):
+                with patch('app.routes.predict_image', side_effect=core.MySQLCoreTests.result):
+                    response = self.detect(key, payload=photo_with_exif(), owner=owner)
+                return (response.json.get('confirmed') or {}).get('label')
+
+            self.assertEqual(confirmed('confirm-other-user', 1), 'brown_spot')  # everyone gets it
+            detail = self.client.get('/api/disease/analyses/' + first, headers=self.headers[0]).json
+            self.assertEqual(detail['confirmed']['label'], 'brown_spot')
+            listed = self.client.get('/api/admin/training-images?status=accepted', headers=admin).json['items']
+            self.assertEqual([i['confirmed_label'] for i in listed], ['brown_spot'])
+            self.client.put(url, headers=admin, json={'decision': 'accepted'})  # no label: kept
+            self.assertEqual(confirmed('confirm-kept', 1), 'brown_spot')
+            self.consent(False)
+            self.assertIsNone(confirmed('confirm-withdrawn', 1))
+            self.consent(True)
+            self.client.put(url, headers=admin, json={'decision': 'rejected'})
+            self.assertIsNone(confirmed('confirm-rejected', 1))
+
         def test_only_consented_photos_reach_the_admin_and_the_export(self):
             before = self.scan('before-consent')
             self.consent(True)

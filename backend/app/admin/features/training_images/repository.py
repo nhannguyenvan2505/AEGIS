@@ -7,14 +7,15 @@ SOURCE = '''analysis_runs a
     JOIN user_image_consents c ON c.user_external_id=u.external_id AND a.created_at>=c.consented_at
     JOIN crop_images i ON i.image_id=a.image_id
     LEFT JOIN training_image_reviews r ON r.analysis_external_id=a.external_id
-    LEFT JOIN analysis_feedback f ON f.analysis_external_id=a.external_id'''
+    LEFT JOIN analysis_feedback f ON f.analysis_external_id=a.external_id
+    LEFT JOIN confirmed_photos p ON p.analysis_external_id=a.external_id'''
 TOP = '(SELECT MAX(d.confidence) FROM disease_detections d WHERE d.analysis_id=a.analysis_id)'
 SELECT = f'''a.external_id id, a.created_at, a.diagnosis_status, a.model_version, i.image_width, i.image_height,
     (SELECT d.disease_label FROM disease_detections d WHERE d.analysis_id=a.analysis_id
      ORDER BY d.confidence DESC LIMIT 1) disease,
     {TOP} top_confidence,
     (SELECT COUNT(*) FROM disease_detections d WHERE d.analysis_id=a.analysis_id) detection_count,
-    r.decision, r.note, r.reviewed_at, f.answer user_answer'''
+    r.decision, r.note, r.reviewed_at, f.answer user_answer, p.label confirmed_label'''
 
 
 def list_page(status):
@@ -44,6 +45,17 @@ def review(identifier, decision, note, reviewer, moment):
                   ON DUPLICATE KEY UPDATE decision=new.decision, note=new.note,
                   reviewed_by=new.reviewed_by, reviewed_at=new.reviewed_at''',
                (identifier, decision, note, reviewer, moment))
+
+
+def confirm(identifier, label, thumbnail, aspect_ratio, reviewer, moment):
+    db.execute('''INSERT INTO confirmed_photos VALUES (%s,%s,%s,%s,%s,%s) AS new
+                  ON DUPLICATE KEY UPDATE label=new.label, thumbnail=new.thumbnail, aspect_ratio=new.aspect_ratio,
+                  confirmed_by=new.confirmed_by, confirmed_at=new.confirmed_at''',
+               (identifier, label, thumbnail, aspect_ratio, reviewer, moment))
+
+
+def unconfirm(identifier):
+    db.execute('DELETE FROM confirmed_photos WHERE analysis_external_id=%s', (identifier,))
 
 
 def accepted(limit):

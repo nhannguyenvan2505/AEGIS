@@ -6,7 +6,7 @@ import type { Analysis } from '../../types/domain';
 import { DiseaseGuide } from './components/LensUI';
 import { ResultFeedback } from './components/ResultFeedback';
 import { ScanImagePlaceholder } from './components/ScanImagePlaceholder';
-import { diseaseName, resultSummary, scanDate } from './scanHelpers';
+import { confirmedName, diseaseName, resultSummary, scanDate } from './scanHelpers';
 import { useAuthenticatedImage, type ResolvedImageState } from './useAuthenticatedImage';
 
 const rejectionTitles: Record<string, string> = {
@@ -122,6 +122,32 @@ function Note({ tone, icon, text }: { tone: 'info' | 'warn'; icon: IconName; tex
   );
 }
 
+/** An administrator already named this very photo: their answer replaces the AI's. */
+function ConfirmedResult({ result, image }: { result: Analysis; image?: ImageURISource }) {
+  const resolvedImage = useAuthenticatedImage(image);
+  return (
+    <View style={s.lensResult} accessibilityLiveRegion="polite">
+      {image && (
+        <BoxedPhoto imageState={resolvedImage} detections={[]} selected={0} onSelect={() => {}} />
+      )}
+      <View style={s.lensScore}>
+        <Icon name="check-circle" size={34} color="#0e9a5f" />
+        <View style={s.lensScoreBody}>
+          <Text accessibilityRole="header" style={s.lensScoreTitle}>
+            {confirmedName(result.confirmed!.label)}
+          </Text>
+          <Text style={s.lensScoreText}>Quản trị viên đã xác nhận cho đúng ảnh này</Text>
+        </View>
+      </View>
+      <Note
+        tone="info"
+        icon="info"
+        text="Đây không phải kết quả AI tự đoán. Vẫn nên ra ruộng kiểm tra trước khi quyết định dùng thuốc."
+      />
+    </View>
+  );
+}
+
 function RejectionResult({ result }: { result: Analysis }) {
   return (
     <View style={s.lensResult} accessibilityLiveRegion="polite">
@@ -165,6 +191,7 @@ export function AnalysisResult({
     [knownWidth, knownHeight],
   );
   const size = useImageSize(resolvedImage.source, knownSize);
+  if (result.confirmed) return <ConfirmedResult result={result} image={image} />;
   if (result.rejected) return <RejectionResult result={result} />;
   const { needsCheck, title, body } = resultSummary(result);
   const detections = [...result.detections].sort((a, b) => b.confidence - a.confidence);

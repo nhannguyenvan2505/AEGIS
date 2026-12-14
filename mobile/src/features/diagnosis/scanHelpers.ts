@@ -43,6 +43,14 @@ export function summarizeDetections(result: Analysis) {
   }
   return [...grouped.values()].sort((a, b) => b.confidence - a.confidence);
 }
+const CONFIRMED_NAMES: Record<string, string> = {
+  healthy: 'Lá không có bệnh',
+  other: 'Bệnh khác, ngoài ba bệnh hệ thống nhận diện',
+};
+export function confirmedName(label: string) {
+  return CONFIRMED_NAMES[label] ?? diseaseName(label);
+}
+
 export function resultSummary(result: Analysis) {
   const groups = summarizeDetections(result);
   if (groups.length)
@@ -84,6 +92,13 @@ export const MAX_SHOTS = 3;
  */
 export function combineShots(shots: Analysis[]) {
   const total = shots.length;
+  // A confirmed photo outranks what the AI saw in the others.
+  const confirmed = shots.find(shot => shot.confirmed)?.confirmed;
+  if (confirmed)
+    return {
+      title: `Quản trị viên đã xác nhận: ${confirmedName(confirmed.label)}`,
+      body: `Một trong ${total} ảnh trùng với ảnh đã được xác nhận.`,
+    };
   const seen = new Map<string, { name: string; photos: number; confidence: number }>();
   for (const shot of shots)
     for (const group of summarizeDetections(shot)) {

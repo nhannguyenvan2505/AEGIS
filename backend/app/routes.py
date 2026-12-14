@@ -12,6 +12,7 @@ from .ai_service import AIServiceError, known_quality_issues, predict_image
 from .storage import save_analysis, get_analysis, list_analyses, get_image_record
 from .repeat_scan import same_model
 from .repositories import repository
+from . import confirmed_photos
 
 api = Blueprint('api', __name__)
 
@@ -44,7 +45,7 @@ def detect():
         repeats = current_app.extensions['repeat_scans']
         repeat_key = None if key is not None else repeats.key(g.user['id'], payload)
         if repeat_key is not None:
-            answered = answer_again(repeats, repeat_key)
+            answered = answer_again(repeats, repeat_key, payload)
             if answered is not None:
                 return answered
         if key is not None:
@@ -52,7 +53,7 @@ def detect():
             if state == 'completed':
                 stored = get_analysis(analysis_id, current_app.config, g.user['id'])
                 g.analysis_id, g.model_sha256 = stored['analysis_id'], stored['model_sha256']
-                response = jsonify(stored)
+                response = jsonify(with_confirmation(stored, payload))
                 response.headers['Idempotency-Replayed'] = 'true'
                 return response
             if state != 'new':
@@ -74,7 +75,7 @@ def detect():
                 gate = result.get('gatekeeper')
                 repeats.put(repeat_key, result['model_sha256'],
                             gate.get('sha256') if isinstance(gate, dict) else None, rejection=result)
-            return jsonify(result)
+            return jsonify(with_confirmation(result, payload))
         if key_hash is None:
             stored = save_analysis(payload, result, current_app.config, g.user['id'], diagnosis=diagnosis)
         else:
@@ -88,7 +89,7 @@ def detect():
         if repeat_key is not None:
             repeats.put(repeat_key, stored['model_sha256'], (diagnosis or {}).get('gatekeeper_sha256'),
                         analysis_id=stored['analysis_id'], first=stored)
-        return jsonify(stored)
+        return jsonify(with_confirmation(stored, payload))
     except AIServiceError as error:
         if key_hash is not None:
             # Give the key back only when inference certainly did not run; anything unclear stays locked.
@@ -111,7 +112,13 @@ def detect():
         return jsonify(success=False, error={'code': 'storage_error', 'message': 'Không thể lưu kết quả phân tích. Vui lòng thử lại.'}), 500
 
 
-def answer_again(repeats, repeat_key):
+def with_confirmation(body, payload):
+    """Thêm nhãn quản trị viên đã xác nhận cho đúng ảnh này; không lưu vào bản ghi hay bộ nhớ quét lại."""
+    confirmed = confirmed_photos.find(current_app.config, payload)
+    return body if confirmed is None else {**body, 'confirmed': confirmed}
+
+
+def answer_again(repeats, repeat_key, payload):
     """The earlier answer for this photo, or None when the AI has to run."""
     entry = repeats.get(repeat_key)
     if entry is None or not same_model(current_app.config, entry):
@@ -126,7 +133,7 @@ def answer_again(repeats, repeat_key):
         body = entry['first']
         g.analysis_id = entry['analysis_id']
     g.model_sha256 = entry['model_sha256']
-    response = jsonify(body)
+    response = jsonify(with_confirmation(body, payload))
     response.headers['X-Cached-Result'] = 'true'
     return response
 
@@ -141,7 +148,17 @@ def analysis_detail(analysis_id):
         return jsonify(success=False, error={'code': 'storage_error', 'message': 'Không thể đọc kết quả phân tích.'}), 500
     if result is None:
         return jsonify(success=False, error={'code': 'analysis_not_found', 'message': 'Không tìm thấy kết quả phân tích.'}), 404
-    return jsonify(result)
+    return jsonify(with_confirmation(result, stored_photo(str(analysis_id))))
+
+
+def stored_photo(analysis_id):
+    """Đường dẫn ảnh đã lưu của lượt phân tích, để tra nhãn xác nhận khi mở lại lịch sử."""
+    record = get_image_record(analysis_id, g.user['id'], current_app.config)
+    if record is None:
+        return None
+    root = Path(current_app.config['UPLOAD_DIR']).resolve()
+    path = (root / record['image_path']).resolve()
+    return path if path.is_relative_to(root) and path.is_file() else None
 
 
 FEEDBACK_ANSWERS = ('rice_blast', 'brown_spot', 'sheath_blight', 'healthy', 'other', 'unsure')
