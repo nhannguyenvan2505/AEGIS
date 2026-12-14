@@ -4,6 +4,7 @@ import re
 import sqlite3
 import time
 import uuid
+from datetime import datetime, timezone
 from functools import wraps
 
 from flask import Blueprint, current_app, g, jsonify, request
@@ -173,6 +174,21 @@ def update_profile():
         db.set_user_profile(g.user['id'], *values)
         row = db.user_profile(g.user['id'])
     return jsonify(success=True, profile=profile_body(row))
+
+
+@auth.route('/image-consent', methods=['GET', 'PUT'])
+@require_auth
+def image_consent():
+    """Off unless the user turns it on; only photos taken from then on may be used to improve the model."""
+    if request.method == 'PUT':
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or set(data) != {'consented'} or not isinstance(data['consented'], bool):
+            return error('invalid_consent', 'consented phải là true hoặc false.', 400)
+        with connect(current_app.config) as db:
+            db.set_image_consent(g.user['id'], datetime.now(timezone.utc).isoformat() if data['consented'] else None)
+    with connect(current_app.config) as db:
+        since = db.image_consent(g.user['id'])
+    return jsonify(success=True, consented=since is not None, consented_at=since)
 
 
 @auth.post('/logout')

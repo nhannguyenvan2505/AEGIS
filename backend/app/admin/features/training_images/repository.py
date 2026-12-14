@@ -1,0 +1,44 @@
+"""Ảnh quét được chủ ảnh cho phép dùng để huấn luyện, và quyết định giữ/loại của quản trị viên."""
+from app.admin.core import db
+
+# Chỉ ảnh của người đang đồng ý và chụp từ lúc đồng ý. Không trả danh tính người chụp.
+SOURCE = '''analysis_runs a
+    JOIN users u ON u.user_id=a.user_id
+    JOIN user_image_consents c ON c.user_external_id=u.external_id AND a.created_at>=c.consented_at
+    JOIN crop_images i ON i.image_id=a.image_id
+    LEFT JOIN training_image_reviews r ON r.analysis_external_id=a.external_id'''
+TOP = '(SELECT MAX(d.confidence) FROM disease_detections d WHERE d.analysis_id=a.analysis_id)'
+SELECT = f'''a.external_id id, a.created_at, a.diagnosis_status, a.model_version, i.image_width, i.image_height,
+    (SELECT d.disease_label FROM disease_detections d WHERE d.analysis_id=a.analysis_id
+     ORDER BY d.confidence DESC LIMIT 1) disease,
+    {TOP} top_confidence,
+    (SELECT COUNT(*) FROM disease_detections d WHERE d.analysis_id=a.analysis_id) detection_count,
+    r.decision, r.note, r.reviewed_at'''
+
+
+def list_page(status):
+    where, params = (['r.analysis_external_id IS NULL'], []) if status == 'pending' else (['r.decision=%s'], [status])
+    # Ảnh không phát hiện được gì hoặc kém chắc chắn lên đầu: đó là chỗ model cần học.
+    return db.paged(SELECT, SOURCE, where, params, f'COALESCE({TOP},0), a.created_at DESC, a.analysis_id DESC')
+
+
+def image_path(identifier):
+    row = db.one(f'SELECT i.image_url path FROM {SOURCE} WHERE a.external_id=%s', (identifier,))
+    return row['path'] if row else None
+
+
+def review(identifier, decision, note, reviewer, moment):
+    db.execute('''INSERT INTO training_image_reviews VALUES (%s,%s,%s,%s,%s) AS new
+                  ON DUPLICATE KEY UPDATE decision=new.decision, note=new.note,
+                  reviewed_by=new.reviewed_by, reviewed_at=new.reviewed_at''',
+               (identifier, decision, note, reviewer, moment))
+
+
+def accepted(limit):
+    return db.query(f'''SELECT {SELECT}, i.image_url path FROM {SOURCE} WHERE r.decision='accepted'
+                        ORDER BY a.created_at, a.analysis_id LIMIT %s''', (limit,))
+
+
+def detections(identifier):
+    return db.query('''SELECT d.disease_label disease, d.confidence, d.source_bbox bbox FROM disease_detections d
+                       JOIN analysis_runs a ON a.analysis_id=d.analysis_id WHERE a.external_id=%s''', (identifier,))

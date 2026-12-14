@@ -47,6 +47,16 @@ class SQLiteRepository:
     def set_user_profile(self, identifier, full_name, phone):
         self.db.execute('UPDATE users SET full_name=?,phone=? WHERE id=?', (full_name, phone, identifier))
 
+    def image_consent(self, identifier):
+        row = self.db.execute('SELECT consented_at FROM user_image_consents WHERE user_external_id=?', (identifier,)).fetchone()
+        return None if row is None else row['consented_at']
+
+    def set_image_consent(self, identifier, consented_at):
+        if consented_at is None:
+            self.db.execute('DELETE FROM user_image_consents WHERE user_external_id=?', (identifier,))
+        else:
+            self.db.execute('INSERT OR IGNORE INTO user_image_consents VALUES (?,?)', (identifier, consented_at))
+
     def user_password_hash(self, identifier):
         row = self.db.execute("SELECT password_hash FROM users WHERE id=? AND status='active'", (identifier,)).fetchone()
         return None if row is None else row['password_hash']
