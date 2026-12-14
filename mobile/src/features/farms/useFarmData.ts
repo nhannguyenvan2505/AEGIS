@@ -53,5 +53,14 @@ export function useFarmData<T>(loader: () => Promise<T>) {
       };
     }, [reload]),
   );
-  return { ...state, reload };
+  const updateData = useCallback((update: (data: T) => T) => {
+    // A read started before the write must not undo a confirmed change.
+    sequence.current++;
+    setState(current =>
+      current.data === undefined
+        ? current
+        : { data: update(current.data), loading: false, error: '' },
+    );
+  }, []);
+  return { ...state, reload, updateData };
 }
