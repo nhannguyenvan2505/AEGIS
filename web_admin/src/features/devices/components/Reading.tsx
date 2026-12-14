@@ -6,7 +6,14 @@ import type { Device } from '../types';
 export function Reading({ device }: { device: Device }) {
   const measures = sensorType(device.sensor_type)?.measures ?? [];
   const present = measures.map((m) => ({ m, value: latestValue(device, m) })).filter((x): x is { m: typeof x.m; value: number } => x.value !== null);
-  if (present.length === 0) return <span className="muted small">Chưa có số đo</span>;
+  if (present.length === 0) {
+    return (
+      <span className="row" style={{ gap: 6 }}>
+        <span className="muted small">Chưa có số đo</span>
+        {(device.is_simulated || measures.some(isSimulatedMeasure)) && <SimulatedTag />}
+      </span>
+    );
+  }
   return (
     <div className="reading">
       {present.map(({ m, value }) => {
