@@ -176,17 +176,19 @@ function ConnectedForecastList({ token }: { token: string }) {
   const groups = resource.data;
   const plotIds = groups?.flatMap(group => group.fields.map(field => field.plot.id)) ?? [];
   const readings = useFieldReadings(token, plotIds);
+  const waitingInitialReadings = Boolean(groups && plotIds.length > 0 && !readings.fields);
+  const initialLoading = (resource.loading && !groups && !resource.error) || waitingInitialReadings;
   const levelOf = (data?: FieldReading) =>
     fieldStatus(data?.reading ?? null, readings.loadedAt).level;
   return (
     <ForecastPage
-      refreshing={resource.loading && !!groups}
+      refreshing={resource.loading && !!groups && !waitingInitialReadings}
       onRefresh={() => {
         resource.reload();
         readings.reload();
       }}
     >
-      {resource.loading && !groups && (
+      {initialLoading && (
         <View style={s.forecastLoading}>
           <ActivityIndicator color={theme.primary} />
           <Text style={s.forecastSubtitle}>Đang tải các ruộng của bạn…</Text>
@@ -201,16 +203,17 @@ function ConnectedForecastList({ token }: { token: string }) {
           onPress={resource.reload}
         />
       )}
-      {groups?.length === 0 && (
+      {!initialLoading && groups?.length === 0 && (
         <ForecastMessage
           title="Chưa có ruộng để dự báo"
           description="Các ruộng trong nông trại của bạn sẽ xuất hiện tại đây khi có dữ liệu."
         />
       )}
-      {!!plotIds.length && readings.fields && (
+      {!initialLoading && !!plotIds.length && readings.fields && (
         <Overview levels={plotIds.map(id => levelOf(readings.fields![id]))} />
       )}
-      {groups?.map(group => (
+      {!initialLoading &&
+        groups?.map(group => (
         <View key={group.farm.id} testID={`forecast-farm-${group.farm.id}`}>
           <View style={[s.fcFarm, compact && s.fcFarmCompact]}>
             <Icon name="map-pin" size={compact ? 15 : 17} color="#0a7544" />
@@ -253,7 +256,7 @@ function ConnectedForecastList({ token }: { token: string }) {
           )}
         </View>
       ))}
-      {!!groups?.length && (
+      {!initialLoading && !!groups?.length && (
         <View style={s.pdNote}>
           <Icon name="shield" size={18} color="#0b6a99" />
           <Text style={s.pdNoteText}>
