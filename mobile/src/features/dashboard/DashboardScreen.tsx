@@ -293,15 +293,18 @@ function DashboardHome() {
           </View>
           {!!highRisk && <Text style={s.homeSensorAdvice}>{highRisk.message}</Text>}
           <Text style={s.homePlotChoiceTitle}>{plot?.name ?? 'Ruộng đang xem'}</Text>
-          {!!liveIot && <Text style={s.homeUpdated}>Thiết bị ESP32 · {liveIot.deviceUid}</Text>}
-          {sensorDevices
-            .filter(d => d.sensor_type === 'soil_ph' || d.sensor_type === 'rainfall')
-            .map(d => (
-              <Text key={d.id} style={s.homeUpdated}>
-                {d.device_name || d.device_code} ({d.device_code}) ·{' '}
-                {d.online ? 'Trực tuyến' : 'Ngoại tuyến'}
-              </Text>
-            ))}
+          {sensorDevices.length > 0
+            ? [...sensorDevices].reverse().map(d => (
+                <Text key={d.id} style={s.homeUpdated}>
+                  {d.device_name || d.device_code} ({d.device_code}) ·{' '}
+                  {d.status === 'maintenance'
+                    ? 'Bảo trì'
+                    : d.online || (!!liveIot && d.device_uid.toUpperCase() === liveIot.deviceUid.toUpperCase() && online)
+                      ? 'Trực tuyến'
+                      : 'Ngoại tuyến'}
+                </Text>
+              ))
+            : !!liveIot && <Text style={s.homeUpdated}>Thiết bị ESP32 · {liveIot.deviceUid}</Text>}
           {sensorLabels.map((label, index) => {
             const value = [
               readings.temperature,
