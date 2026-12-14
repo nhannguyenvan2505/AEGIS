@@ -5,6 +5,7 @@ from flask import Blueprint, current_app, request, send_file
 
 from app.admin.core.filters import time_arg
 from app.admin.core.security import ApiError, ok, require_role
+from app.admin.features.training_images import repository as training_images
 
 from . import repository as repo
 
@@ -42,6 +43,8 @@ def get_detection(identifier):
     if row is None:
         raise ApiError('not_found', 'Không tìm thấy kết quả chẩn đoán.', 404)
     row['image_url'] = f'/api/admin/detections/{identifier}/image'
+    # Chỉ ảnh được phép dùng (chủ ảnh đồng ý, chưa bị loại vĩnh viễn) mới xác nhận bệnh được.
+    row['can_confirm'] = training_images.image_path(row['analysis_id']) is not None
     return ok(detection=row)
 
 
