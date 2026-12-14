@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from PIL import Image
 from app import create_app
 from app.repositories import repository
 from app.storage import connect, save_analysis
@@ -1116,7 +1117,7 @@ class MySQLCoreTests(unittest.TestCase):
                 path.write_bytes(b'earlier-test')
         admin = dict(self.mysql)
         record = backup(work/'backup',self.config['UPLOAD_DIR'],mysql=admin)
-        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,24))
+        self.assertEqual((record['mongo_database'],record['schema_versions'][-1]),(None,25))
         target = 'aegis_test_'+uuid.uuid4().hex
         self.root_sql(f"CREATE DATABASE `{target}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; "
                       f"GRANT ALL ON `{target}`.* TO '{admin['user']}'@'{self.grant_host}';")
@@ -1233,9 +1234,13 @@ class MySQLCoreTests(unittest.TestCase):
         plot,season,device = self.chain()
         response = self.post('/farms',dict(name='Trại thử',address='Cần Thơ'))
         self.assertEqual(response.status_code,201,response.json)
+        response = self.client.put('/api/auth/image-consent',headers=self.headers[0],json={'consented':True})
+        self.assertEqual(response.status_code,200,response.json)
+        picture = io.BytesIO()
+        Image.new('RGB',(32,32)).save(picture,'PNG')
         with patch('app.routes.predict_image',side_effect=lambda payload,config,request_id:
                    dict(self.result(),request_id=request_id)):
-            response = self.detect(key='admin-smoke')
+            response = self.detect(key='admin-smoke',payload=picture.getvalue())
         self.assertEqual(response.status_code,200,response.json)
         analysis = response.json
         result = self.app.test_cli_runner().invoke(args=[
@@ -1252,7 +1257,8 @@ class MySQLCoreTests(unittest.TestCase):
                 '/api/admin/detections/':analysis['detections'][0]['detection_id'],
                 '/api/admin/devices/':device['id'],'/api/admin/farms/':farm['items'][0]['id'],
                 '/api/admin/plots/':plot['id'],'/api/admin/seasons/':season['id'],
-                '/api/admin/users/':self.identifiers[1]}
+                '/api/admin/users/':self.identifiers[1],
+                '/api/admin/training-images/':analysis['analysis_id']}
             with repository(self.config) as repo:
                 repo.execute("""INSERT INTO notifications(user_id,channel,title,message)
                     SELECT user_id,'in_app','Smoke','Smoke' FROM users WHERE external_id=%s""",(self.identifiers[0],))

@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react';
+import { api, apiBlobUrl } from '../../../core/api/client';
+import { ApiError } from '../../../core/api/errors';
+import { formatDateTime, formatPercent } from '../../../core/utils/format';
+import { DataTable, FilterBar, Pagination } from '../../../shared/data-table/DataTable';
+import { useToast } from '../../../shared/feedback/Toast';
+import { useAction } from '../../../shared/hooks/useAction';
+import { usePagedQuery } from '../../../shared/hooks/usePagedQuery';
+import { useUrlFilters } from '../../../shared/hooks/useUrlFilters';
+import { PageHeader } from '../../../shared/layout/PageHeader';
+import { DISEASE_LABEL } from '../../../shared/status/Badges';
+import { Card } from '../../../shared/ui/Card';
+
+interface TrainingImage {
+  id: string; created_at: string; disease: string | null; top_confidence: number | null;
+  detection_count: number; decision: 'accepted' | 'rejected' | null; image_url: string;
+}
+
+/** Ảnh cần Bearer nên tải qua fetch rồi mở bằng blob URL; bấm vào để xem cỡ lớn. */
+function Thumbnail({ path }: { path: string }) {
+  const [url, setUrl] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    let made: string | undefined;
+    apiBlobUrl(path.replace(/^\/api\/admin/, ''), controller.signal)
+      .then((value) => { made = value; setUrl(value); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => { controller.abort(); if (made) URL.revokeObjectURL(made); };
+  }, [path]);
+  if (failed) return <span className="muted small">Không tải được ảnh</span>;
+  if (!url) return <span className="muted small">Đang tải…</span>;
+  return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Ảnh quét của người dùng" style={{ width: 160, height: 160, objectFit: 'contain' }} /></a>;
+}
+
+export default function TrainingImagePage() {
+  const { filters, page, setFilter, setPage } = useUrlFilters(['status']);
+  const query = usePagedQuery<TrainingImage>('training-images', '/training-images', filters, page);
+  const { notify } = useToast();
+  const review = useAction((v: { id: string; decision: 'accepted' | 'rejected' }) =>
+    api(`/training-images/${v.id}`, { method: 'PUT', body: { decision: v.decision } }),
+    { invalidate: ['training-images'], success: 'Đã lưu quyết định.' });
+
+  async function decide(id: string, decision: 'accepted' | 'rejected') {
+    try { await review({ id, decision }); } catch (error) { notify((error as ApiError).message, 'error'); }
+  }
+  async function download() {
+    try {
+      const url = await apiBlobUrl('/training-images/export');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'aegis-anh-huan-luyen.zip';
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) { notify((error as ApiError).message, 'error'); }
+  }
+
+  return (
+    <>
+      <PageHeader title="Ảnh huấn luyện" subtitle="Ảnh người dùng đã đồng ý cho dùng. Giữ ảnh rõ, đúng lá lúa; khung bệnh được vẽ sau khi tải bộ ảnh về."
+        actions={<button className="btn" onClick={() => void download()}>Tải bộ ảnh đã giữ (.zip)</button>} />
+      <Card>
+        <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'status', label: 'Trạng thái (mặc định: chờ duyệt)', type: 'select',
+          options: [{ value: 'pending', label: 'Chờ duyệt' }, { value: 'accepted', label: 'Đã giữ' }, { value: 'rejected', label: 'Đã loại' }] }]} />
+        <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} rowKey={(r) => r.id}
+          empty="Không có ảnh nào."
+          columns={[
+            { header: 'Ảnh', cell: (r) => <Thumbnail path={r.image_url} /> },
+            { header: 'Model trả lời', cell: (r) => r.disease
+              ? <>{DISEASE_LABEL[r.disease] ?? r.disease} · {formatPercent(r.top_confidence ?? 0)}<div className="small muted">{r.detection_count} vùng</div></>
+              : 'Không phát hiện vùng bệnh' },
+            { header: 'Chụp lúc', cell: (r) => formatDateTime(r.created_at) },
+            { header: '', cell: (r) => <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn small" disabled={r.decision === 'accepted'} onClick={() => void decide(r.id, 'accepted')}>Giữ</button>
+              <button className="btn secondary small" disabled={r.decision === 'rejected'} onClick={() => void decide(r.id, 'rejected')}>Loại</button>
+            </div> },
+          ]} />
+        {query.data && <Pagination page={query.data.page} pageSize={query.data.page_size} total={query.data.total} onPage={setPage} />}
+      </Card>
+    </>
+  );
+}
