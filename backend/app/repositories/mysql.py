@@ -62,7 +62,7 @@ def mysql_repository(config):
             connection.close()
 
 
-REQUIRED_SCHEMA_VERSIONS = range(2, 29)
+REQUIRED_SCHEMA_VERSIONS = range(2, 30)
 
 
 def check_schema(config):
@@ -418,8 +418,12 @@ class MySQLRepository:
         field = self.pk('farm_plots',identifier,user_id)
         owner = self.uid(user_id)
         self.one('SELECT field_id FROM farm_fields WHERE field_id=%s AND user_id=%s FOR UPDATE', (field,owner))
-        if self.one('SELECT crop_cycle_id FROM crop_cycles WHERE field_id=%s LIMIT 1 FOR UPDATE', (field,)):
+        if self.one('SELECT crop_cycle_id FROM crop_cycles WHERE field_id=%s AND deleted_at IS NULL LIMIT 1 FOR UPDATE', (field,)):
             return False
+        # Detach devices before changing the composite cycle/field key. Keep
+        # the deleted cycles for device history and cultivation revisions.
+        self.execute('UPDATE iot_devices SET field_id=NULL WHERE field_id=%s', (field,))
+        self.execute('UPDATE crop_cycles SET field_id=NULL WHERE field_id=%s AND deleted_at IS NOT NULL', (field,))
         self.execute('DELETE FROM farm_fields WHERE field_id=%s AND user_id=%s', (field,owner))
         return True
 
