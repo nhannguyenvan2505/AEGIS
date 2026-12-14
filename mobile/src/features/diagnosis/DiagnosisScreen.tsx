@@ -19,7 +19,7 @@ import { ApiError, detect } from '../../services/api';
 import type { Analysis } from '../../types/domain';
 import { AnalysisResult } from './AnalysisResult';
 import { LensCorners, LensGuide, LensHeader, LensProgress, LensRound } from './components/LensUI';
-import { validateScanImage } from './scanHelpers';
+import { combineShots, MAX_SHOTS, validateScanImage } from './scanHelpers';
 import { s } from '../../styles/generated/styles';
 import { keepSize } from '../../styles/scale';
 
@@ -34,6 +34,8 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
   const { expireSession } = useAuth();
   const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset>();
   const [result, setResult] = useState<Analysis>();
+  // Accepted photos of the leaf being checked; rejected ones never count.
+  const [shots, setShots] = useState<Analysis[]>([]);
   const [error, setError] = useState('');
   const [operation, setOperation] = useState<'camera' | 'library' | 'scan'>();
   const [settingsNeeded, setSettingsNeeded] = useState(false);
@@ -113,7 +115,15 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
       if (Platform.OS === 'web' && asset.file) body.append('image', asset.file);
       else body.append('image', new File(asset.uri));
       const response = await detect(token, body);
-      if (active.current) setResult(response);
+      if (active.current) {
+        setResult(response);
+        if (!response.rejected)
+          // The same file scanned twice comes back as the same record: count it once.
+          setShots(previous => [
+            ...previous.filter(shot => shot.analysis_id !== response.analysis_id),
+            response,
+          ]);
+      }
     } catch (err) {
       if (!active.current) return;
       if (err instanceof ApiError && err.status === 401) {
@@ -142,21 +152,41 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
     setError('');
     setSettingsNeeded(false);
   }
+  function newLeaf() {
+    setShots([]);
+    reset();
+  }
   const preview = asset ? { uri: asset.uri } : undefined;
+  const combined = shots.length > 1 ? combineShots(shots) : undefined;
 
   if (done)
     return (
       <SafeAreaView style={s.lensPage} edges={['top', 'bottom']}>
         <LensHeader eyebrow="QUÉT LÁ" title="Kết quả quét" />
         <ScrollView contentContainerStyle={s.lensResultScroll}>
+          {combined && (
+            <View style={s.lensCard} accessibilityLiveRegion="polite">
+              <Text style={s.lensCardTitle}>Gộp {shots.length} ảnh của lá này</Text>
+              <Text style={s.lensCardTitle}>{combined.title}</Text>
+              <Text style={s.lensCardText}>{combined.body}</Text>
+            </View>
+          )}
           <AnalysisResult
             result={result}
             image={preview}
             imageSize={asset && { width: asset.width, height: asset.height }}
           />
+          {shots.length < MAX_SHOTS && (
+            <Pressable accessibilityRole="button" onPress={reset} style={s.lensSecondary}>
+              <Icon name="plus" size={18} color="#0a7544" />
+              <Text style={s.lensSecondaryText}>
+                Chụp thêm ảnh lá này ({shots.length}/{MAX_SHOTS})
+              </Text>
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
-            onPress={reset}
+            onPress={newLeaf}
             style={({ pressed }) => [s.lensResultButton, pressed && s.lensPressed]}
           >
             <Icon name="camera" size={20} color="#ffffff" />
@@ -205,6 +235,13 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
           </Pressable>
         </View>
         {scanning && <LensProgress />}
+        {!scanning && shots.length > 0 && (
+          <Pressable accessibilityRole="button" onPress={newLeaf} style={s.lensResultLink}>
+            <Text style={s.lensResultLinkText}>
+              Đang chụp thêm cho một lá (đã có {shots.length} ảnh). Bấm để bắt đầu lá mới.
+            </Text>
+          </Pressable>
+        )}
         {!asset && !scanning && !rejected ? (
           <LensGuide />
         ) : (

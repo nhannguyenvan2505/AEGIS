@@ -103,6 +103,18 @@ if NATIVE:
             self.assertEqual(response.status_code, 200, response.json)
             return [item['id'] for item in response.json['items']]
 
+        def test_a_reported_photo_is_reviewed_first_and_carries_the_answer(self):
+            self.consent(True)
+            self.addCleanup(self.consent, False)  # withdrawn photos leave the queue for the next test
+            reported, other = self.scan('reported'), self.scan('later')
+            admin = self.admin_session(1)
+            self.assertEqual(self.listed(admin), [other, reported])  # newest first until someone reports one
+            response = self.client.put(f'/api/disease/analyses/{reported}/feedback',
+                                       headers=self.headers[0], json={'answer': 'healthy'})
+            self.assertEqual(response.status_code, 200, response.json)
+            items = self.client.get('/api/admin/training-images', headers=admin).json['items']
+            self.assertEqual([(i['id'], i['user_answer']) for i in items], [(reported, 'healthy'), (other, None)])
+
         def test_only_consented_photos_reach_the_admin_and_the_export(self):
             before = self.scan('before-consent')
             self.consent(True)

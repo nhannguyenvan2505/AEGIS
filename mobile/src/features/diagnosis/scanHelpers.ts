@@ -76,6 +76,42 @@ export function resultSummary(result: Analysis) {
     body: 'Không có vùng bệnh nào đạt ngưỡng tin cậy. Kết quả không xác nhận cây khỏe; hãy chụp lại cận cảnh nếu thấy dấu hiệu bất thường.',
   };
 }
+export const MAX_SHOTS = 3;
+
+/**
+ * Several photos of one leaf, read together: a disease seen in any photo is reported, with the
+ * number of photos that saw it.
+ */
+export function combineShots(shots: Analysis[]) {
+  const total = shots.length;
+  const seen = new Map<string, { name: string; photos: number; confidence: number }>();
+  for (const shot of shots)
+    for (const group of summarizeDetections(shot)) {
+      const previous = seen.get(group.name);
+      seen.set(group.name, {
+        name: group.name,
+        photos: (previous?.photos ?? 0) + 1,
+        confidence: Math.max(previous?.confidence ?? 0, group.confidence),
+      });
+    }
+  const found = [...seen.values()].sort(
+    (a, b) => b.photos - a.photos || b.confidence - a.confidence,
+  );
+  if (found.length)
+    return {
+      title: `Có dấu hiệu giống ${found.map(item => item.name.toLocaleLowerCase('vi-VN')).join(', ')}`,
+      body: found.map(item => `${item.name}: thấy ở ${item.photos}/${total} ảnh.`).join(' '),
+    };
+  if (shots.some(shot => shot.diagnosis?.status === 'uncertain_lesion'))
+    return {
+      title: 'Có dấu hiệu bất thường, cần kiểm tra thêm',
+      body: `Đã xem ${total} ảnh nhưng chưa đủ tin cậy để kết luận bệnh.`,
+    };
+  return {
+    title: 'Chưa phát hiện dấu hiệu bệnh',
+    body: `Không thấy vùng bệnh trong ${total} ảnh. Kết quả không xác nhận cây khỏe.`,
+  };
+}
 export function validateScanImage(image: {
   width: number;
   height: number;

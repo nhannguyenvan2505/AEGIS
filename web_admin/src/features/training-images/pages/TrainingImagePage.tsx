@@ -14,7 +14,10 @@ import { Card } from '../../../shared/ui/Card';
 interface TrainingImage {
   id: string; created_at: string; disease: string | null; top_confidence: number | null;
   detection_count: number; decision: 'accepted' | 'rejected' | null; image_url: string;
+  user_answer: string | null;
 }
+
+const ANSWER_LABEL: Record<string, string> = { healthy: 'Lá khỏe', other: 'Bệnh khác', unsure: 'Không rõ' };
 
 /** Ảnh cần Bearer nên tải qua fetch rồi mở bằng blob URL; bấm vào để xem cỡ lớn. */
 function Thumbnail({ path }: { path: string }) {
@@ -69,6 +72,9 @@ export default function TrainingImagePage() {
             { header: 'Model trả lời', cell: (r) => r.disease
               ? <>{DISEASE_LABEL[r.disease] ?? r.disease} · {formatPercent(r.top_confidence ?? 0)}<div className="small muted">{r.detection_count} vùng</div></>
               : 'Không phát hiện vùng bệnh' },
+            { header: 'Người dùng báo', cell: (r) => r.user_answer
+              ? <>Sai · {DISEASE_LABEL[r.user_answer] ?? ANSWER_LABEL[r.user_answer] ?? r.user_answer}</>
+              : <span className="muted small">Chưa báo</span> },
             { header: 'Chụp lúc', cell: (r) => formatDateTime(r.created_at) },
             { header: '', cell: (r) => <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn small" disabled={r.decision === 'accepted'} onClick={() => void decide(r.id, 'accepted')}>Giữ</button>
