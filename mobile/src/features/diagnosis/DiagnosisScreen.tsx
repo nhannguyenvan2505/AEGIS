@@ -226,7 +226,7 @@ function ScanSession({ token, ready }: { token?: string; ready: boolean }) {
                 </View>
                 <View style={s.lensFinderLabel}>
                   <Text maxFontSizeMultiplier={keepSize(1.2)} style={s.lensFinderLabelText}>
-                    Chạm để chụp lá lúa
+                    Chụp gần một lá, rõ vết bệnh
                   </Text>
                 </View>
               </>
