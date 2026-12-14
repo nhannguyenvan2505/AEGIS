@@ -13,6 +13,7 @@ import { useDemo } from '../../state/DemoContext';
 import { ApiError } from '../../services/api';
 import { initialPlots } from '../dashboard/mock';
 import { localToday } from './seasonProgress';
+import { invalidateFarmPlotsCache, prefetchFarmPlots } from './useFarmPlots';
 import {
   farmClient,
   isOpenSeason,
@@ -105,6 +106,7 @@ function ScopedWorkspace({ token, children }: { token?: string; children: ReactN
     active.current = true;
     return () => {
       active.current = false;
+      invalidateFarmPlotsCache();
     };
   }, []);
 
@@ -176,13 +178,26 @@ function ScopedWorkspace({ token, children }: { token?: string; children: ReactN
     [token, demoSeasons, failure],
   );
 
+  useEffect(() => {
+    if (!loaded || !selectedFarmId) return;
+    void prefetchFarmPlots({
+      farmId: selectedFarmId,
+      token,
+      loadPlots,
+      loadSeasons,
+      expireSession,
+    }).catch(() => {});
+  }, [loaded, selectedFarmId, token, loadPlots, loadSeasons, expireSession]);
+
   async function mutate<T>(action: () => Promise<T>): Promise<T> {
     if (writing.current) throw new Error('Đang lưu dữ liệu. Vui lòng đợi.');
     writing.current = true;
     setBusy(true);
     readSequence.current++;
     try {
-      return await action();
+      const result = await action();
+      invalidateFarmPlotsCache();
+      return result;
     } catch (error) {
       failure(error);
       throw error;

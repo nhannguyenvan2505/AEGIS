@@ -66,6 +66,7 @@ export function FarmExtras({ farms }: { farms: Farm[] }) {
       <View style={s.flTip}>
         <Image
           source={require('../../../../assets/images/farm/canh-dong.jpg')}
+          fadeDuration={0}
           resizeMode="cover"
           style={s.flTipImage}
           accessible={false}
