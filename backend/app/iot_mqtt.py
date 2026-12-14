@@ -16,9 +16,13 @@ from .auth import require_auth
 from .esp32_hourly_forecast import (
     DEFAULT_WINDOW_HOURS,
     MAX_WINDOW_HOURS,
+    _floor_hour,
+    _parse_utc,
     aggregate_esp32_hourly,
     assess_hourly_disease_risk,
+    attach_simulated_rainfall,
 )
+from .simulated_rainfall import simulate_rainfall_mm
 from .esp32_infection_risk import DISEASES as INFECTION_DISEASES, assess_infection_risk, compare_with_observations
 from .esp32_projection import (
     DEFAULT_HISTORY_HOURS,
@@ -411,6 +415,26 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
             reading_id, created_at = stored['reading_id'], _iso(stored['created_at'])
         if is_mysql:
             device_id = device['device_id'] if device else None
+            if plot_id:
+                obs_dt = _parse_utc(normalized['observed_at'])
+                hour_dt = _floor_hour(obs_dt).replace(tzinfo=None)
+                cur.execute('''SELECT value, source FROM iot_sensor_readings
+                               WHERE plot_id=%s AND metric='rainfall' AND source<>'simulated_from_rh'
+                                 AND observed_at >= %s - INTERVAL 1 HOUR
+                               ORDER BY observed_at DESC LIMIT 1''', (plot_id, obs_dt.replace(tzinfo=None)))
+                real_rain = cur.fetchone()
+                if real_rain is not None:
+                    normalized['rainfall'] = round(float(real_rain['value']), 1)
+                    normalized['rainfall_simulated'] = False
+                else:
+                    sim_rain = simulate_rainfall_mm(plot_id, normalized['observed_at'], normalized['humidity'])
+                    normalized['rainfall'] = sim_rain
+                    normalized['rainfall_simulated'] = True
+                    cur.execute('''INSERT INTO iot_sensor_readings
+                                   (device_uid, plot_id, metric, value, topic, source, observed_at, created_at)
+                                   VALUES (%s,%s,'rainfall',%s,%s,'simulated_from_rh',%s,UTC_TIMESTAMP(6))
+                                   ON DUPLICATE KEY UPDATE value=VALUES(value)''',
+                                (normalized['device_uid'], plot_id, sim_rain, topic[:200], hour_dt))
             if device is None or device['status'] != 'maintenance':
                 # Listed before the reading's own warnings, so those stay on top.
                 raise_reconnect_alerts(cur, plot_id=plot_id, device_id=device_id,
@@ -645,11 +669,31 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
     }
 
 
+def _sensor_rainfall_by_hour(config, *, plot_id, hours):
+    """Return {hour_iso: avg_mm} of non-simulated rainfall rows in `iot_sensor_readings` on MySQL."""
+    if not plot_id or not _is_mysql(config):
+        return {}
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=int(hours) + 1)).replace(tzinfo=None)
+    with _db_cursor(config) as (cur, _):
+        cur.execute('''SELECT value, observed_at FROM iot_sensor_readings
+                       WHERE plot_id=%s AND metric='rainfall' AND source<>'simulated_from_rh'
+                         AND observed_at >= %s ORDER BY observed_at ASC''', (plot_id, cutoff))
+        rows = cur.fetchall()
+    buckets = {}
+    for r in rows:
+        dt = r['observed_at'].replace(tzinfo=timezone.utc)
+        key = _floor_hour(dt).isoformat()
+        buckets.setdefault(key, []).append(float(r['value']))
+    return {k: round(sum(vals) / len(vals), 2) for k, vals in buckets.items()}
+
+
 def query_esp32_hourly_forecast(config, *, plot_ids, plot_id=None, hours=DEFAULT_WINDOW_HOURS):
     """Aggregate real ESP32 readings into hourly buckets and score the disease risk of the hours just past."""
     safe_hours = max(1, min(int(hours), MAX_WINDOW_HOURS))
+    hourly = _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=safe_hours)
+    sensor_rain = _sensor_rainfall_by_hour(config, plot_id=plot_id, hours=safe_hours)
     return assess_hourly_disease_risk(
-        _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=safe_hours))
+        attach_simulated_rainfall(hourly, plot_id=plot_id, sensor_rainfall=sensor_rain))
 
 
 def query_esp32_projection(config, *, plot_ids, plot_id=None, history_hours=DEFAULT_HISTORY_HOURS):
@@ -664,6 +708,39 @@ def query_esp32_projection(config, *, plot_ids, plot_id=None, history_hours=DEFA
     record = projection_record(result) if plot_id else None
     if record is not None:
         save_projection_record(config, plot_id, record)
+    if result.get('status') == 'forecast_ready' and result.get('projected_series'):
+        enriched_proj = []
+        proj_slots = []
+        for item in result['projected_series']:
+            sim_mm = simulate_rainfall_mm(plot_id, item['start_at'], item['humidity_pct'])
+            enriched_proj.append(dict(item, simulated_rainfall_mm=sim_mm))
+            proj_slots.append({
+                'start_at': item['start_at'],
+                'status': 'complete',
+                'sample_count': 1,
+                'avg_temperature_c': item['temperature_c'],
+                'min_temperature_c': item['temperature_c'],
+                'max_temperature_c': item['temperature_c'],
+                'avg_humidity_pct': item['humidity_pct'],
+                'avg_rainfall_mm': sim_mm,
+                'rainfall_simulated': True,
+            })
+        win = result['forecast_window']
+        scored = assess_hourly_disease_risk({
+            'window_start': win['start'],
+            'window_end': win['end'],
+            'window_hours': win['hours'],
+            'complete_hours': len(proj_slots),
+            'missing_hours': 0,
+            'coverage_ratio': 1.0,
+            'hourly_series': proj_slots,
+        })
+        result = dict(
+            result,
+            projected_series=enriched_proj,
+            diseases=scored['diseases'],
+            rainfall_summary=scored.get('rainfall_summary'),
+        )
     return result
 
 
