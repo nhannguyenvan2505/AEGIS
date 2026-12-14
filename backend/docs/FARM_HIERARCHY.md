@@ -19,7 +19,7 @@ Runtime MySQL hỗ trợ đầy đủ các endpoint này qua migration
 | `GET /api/farm/plots/{id}` | Chi tiết ruộng, gồm nông trại và diện tích |
 | `GET /api/farm/plots/{id}/report?from=&to=` | Dữ liệu báo cáo ruộng theo kỳ; xem [API.md](API.md#báo-cáo-ruộng) |
 | `PUT /api/farm/plots/{id}` | Sửa `name`, `area_ha`; tùy chọn `location_text` |
-| `DELETE /api/farm/plots/{id}` | Xóa ruộng chưa có mùa vụ; gửi JSON rỗng |
+| `DELETE /api/farm/plots/{id}` | Xóa ruộng khi không còn mùa vụ, kể cả sau khi đã xóa hết mùa vụ. Gửi JSON rỗng. |
 | `POST /api/farm/plots/{id}/deactivate` | Ngừng sử dụng ruộng, giữ nguyên lịch sử; JSON rỗng. 409 `season_still_open` nếu còn mùa vụ chưa kết thúc |
 | `POST /api/farm/plots/{id}/activate` | Dùng lại ruộng; JSON rỗng. Ruộng trả về có `status`: `active` hoặc `inactive`; ruộng `inactive` không thêm được mùa vụ (409 `plot_inactive`). Thiết bị IoT đã gắn vẫn gửi số đo và cảnh báo |
 
@@ -28,7 +28,8 @@ xuống dòng. Diện tích là số hữu hạn lớn hơn 0 và không quá 1.
 chưa có diện tích trả `null`, không được diễn giải thành 0 ha.
 
 Sửa/xóa nông trại dùng `version` để chặn ghi đè bản đã thay đổi (`409 farm_version_conflict`).
-Xóa nông trại có ruộng trả `409 farm_not_empty`; xóa ruộng có mùa vụ trả
+Xóa nông trại có ruộng trả `409 farm_not_empty`. Mùa vụ đã xóa không chặn xóa ruộng.
+Nếu còn mùa vụ chưa xóa, kể cả mùa đã kết thúc, API trả
 `409 plot_not_empty`. Kiểm tra và ghi nằm trong cùng transaction; MySQL dùng khóa
 runtime InnoDB hiện có, SQLite fixture dùng `BEGIN IMMEDIATE`. Khóa ngoại ghép
 kiểm tra cả tài khoản và quan hệ.
