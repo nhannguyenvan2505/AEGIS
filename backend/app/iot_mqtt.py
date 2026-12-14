@@ -22,7 +22,11 @@ from .esp32_hourly_forecast import (
     assess_hourly_disease_risk,
     attach_simulated_rainfall,
 )
-from .simulated_rainfall import simulate_rainfall_mm
+from .simulated_rainfall import (
+    query_plot_sensor_devices,
+    simulate_rainfall_mm,
+    sync_simulated_plot_sensors,
+)
 from .esp32_infection_risk import DISEASES as INFECTION_DISEASES, assess_infection_risk, compare_with_observations
 from .esp32_projection import (
     DEFAULT_HISTORY_HOURS,
@@ -418,6 +422,12 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
             if plot_id:
                 obs_dt = _parse_utc(normalized['observed_at'])
                 hour_dt = _floor_hour(obs_dt).replace(tzinfo=None)
+                synced_sensors = sync_simulated_plot_sensors(
+                    cur,
+                    plot_ids=[plot_id],
+                    humidity_pct=normalized['humidity'],
+                    observed_at=obs_dt,
+                )
                 cur.execute('''SELECT value, source FROM iot_sensor_readings
                                WHERE plot_id=%s AND metric='rainfall' AND source<>'simulated_from_rh'
                                  AND observed_at >= %s - INTERVAL 1 HOUR
@@ -426,6 +436,10 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
                 if real_rain is not None:
                     normalized['rainfall'] = round(float(real_rain['value']), 1)
                     normalized['rainfall_simulated'] = False
+                elif (plot_id, 'rainfall') in synced_sensors:
+                    rain_info = synced_sensors[(plot_id, 'rainfall')]
+                    normalized['rainfall'] = rain_info['value']
+                    normalized['rainfall_simulated'] = rain_info['is_simulated']
                 else:
                     sim_rain = simulate_rainfall_mm(plot_id, normalized['observed_at'], normalized['humidity'])
                     normalized['rainfall'] = sim_rain
@@ -597,7 +611,7 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
     else:
         plot_ids = list(plot_ids)
         if not plot_ids:
-            return {'item': None, 'items': [], 'devices': [], 'binding_scope': None}
+            return {'item': None, 'items': [], 'devices': [], 'sensor_devices': [], 'binding_scope': None}
         marks = _in_clause(plot_ids)
         visible, scope_params = f'r.plot_id IN ({marks})', tuple(plot_ids)
         # A device name belongs to whoever holds the binding now.
@@ -609,7 +623,13 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
     elif plot_id:
         scope, filters = 'plot', ' AND r.plot_id=%s'
         params.append(plot_id)
+    sensor_devices = []
     with _db_cursor(config) as (cur, is_mysql):
+        if is_mysql:
+            target_plots = [plot_id] if plot_id else (plot_ids if plot_ids and len(plot_ids) <= _PER_PLOT_LIMIT else None)
+            if target_plots is not None:
+                sync_simulated_plot_sensors(cur, plot_ids=target_plots)
+                sensor_devices = query_plot_sensor_devices(cur, plot_ids=target_plots)
         sql, values = _latest_readings_sql(plot_ids, scope, visible + filters,
                                            (*scope_params, *params), safe_limit)
         cur.execute(_param(sql, is_mysql), values)
@@ -665,6 +685,7 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
         'item': items[0] if items else None,
         'items': items,
         'devices': devices,
+        'sensor_devices': sensor_devices,
         'binding_scope': scope if items else None,
     }
 

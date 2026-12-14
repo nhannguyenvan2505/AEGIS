@@ -52,8 +52,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (err) {
+        // An old token that the server no longer accepts is dropped quietly: the user simply
+        // lands on the login screen. Only other failures (such as no network) are shown.
         if (err instanceof ApiError && err.status === 401) await tokenStorage.clear();
-        if (active) setError(err instanceof Error ? err.message : 'Không thể khôi phục phiên.');
+        else if (active)
+          setError(err instanceof Error ? err.message : 'Không thể khôi phục phiên.');
       } finally {
         if (active) setReady(true);
       }

@@ -20,10 +20,26 @@ export type Esp32Reading = {
   created_at: string;
 };
 
+export type PlotSensorDevice = {
+  id: string;
+  device_uid: string;
+  device_code: string;
+  device_name: string | null;
+  plot_id: string;
+  sensor_type: 'air_climate' | 'temperature' | 'humidity' | 'soil_ph' | 'rainfall';
+  status: string;
+  source: string;
+  is_simulated: boolean;
+  online: boolean;
+  last_value: number | null;
+  observed_at: string | null;
+};
+
 export type Esp32TelemetryResponse = {
   success: boolean;
   item: Esp32Reading | null;
   items: Esp32Reading[];
+  sensor_devices?: PlotSensorDevice[];
   binding_scope: 'plot' | 'device' | 'global' | null;
   mqtt: {
     enabled: boolean;

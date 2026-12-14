@@ -18,8 +18,13 @@ from app.iot_alerts import raise_rainfall_humidity_alerts, raise_reading_alerts 
 from app.iot_mqtt import evaluate_microclimate, save_esp32_reading  # noqa: E402
 from app.simulated_rainfall import (  # noqa: E402
     RAINFALL_MAX_MM,
+    SOIL_PH_MAX,
+    SOIL_PH_MIN,
     evaluate_rainfall_humidity_alert,
+    query_plot_sensor_devices,
     simulate_rainfall_mm,
+    simulate_soil_ph,
+    sync_simulated_plot_sensors,
 )
 
 
@@ -201,6 +206,134 @@ class SimulatedRainfallApiTests(unittest.TestCase):
         self.assertEqual(proj['status'], 'forecast_ready')
         self.assertIn('simulated_rainfall_mm', proj['projected_series'][0])
         self.assertIn('rainfall_summary', proj)
+
+
+class _FakeSensorSyncCursor:
+    """In-memory MySQL cursor stub for testing companion soil_ph and rainfall device sync."""
+
+    def __init__(self, plot_id='plot-demo-1'):
+        self.plot_id = plot_id
+        self.devices = [
+            {
+                'device_id': 1,
+                'external_id': 'dev-ph-1',
+                'device_uid': 'PH-SE21',
+                'device_code': 'ES-21',
+                'device_name': 'cảm biến ph',
+                'sensor_type': 'soil_ph',
+                'status': 'offline',
+                'source': 'synthetic',
+                'last_seen_at': None,
+                'plot_id': plot_id,
+            },
+            {
+                'device_id': 2,
+                'external_id': 'dev-rain-1',
+                'device_uid': 'LM-21',
+                'device_code': 'LM-21',
+                'device_name': 'cảm biến lượng mưa',
+                'sensor_type': 'rainfall',
+                'status': 'offline',
+                'source': 'field',
+                'last_seen_at': None,
+                'plot_id': plot_id,
+            },
+        ]
+        self.sensor_readings = {}
+        self._rows = []
+
+    def execute(self, sql, params=()):
+        norm = ' '.join(sql.split())
+        if "FROM iot_devices d JOIN farm_fields f" in norm and "d.sensor_type IN ('soil_ph', 'rainfall')" in norm:
+            self._rows = [dict(d) for d in self.devices]
+        elif 'AND source NOT IN' in norm:
+            self._rows = []
+        elif 'SELECT humidity FROM esp32_telemetry_readings' in norm:
+            self._rows = [{'humidity': 88.0}]
+        elif 'SELECT 1 x FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s LIMIT 1' in norm:
+            uid, metric = params
+            has = any(k[0] == uid and k[1] == metric for k in self.sensor_readings)
+            self._rows = [{'x': 1}] if has else []
+        elif 'INSERT INTO iot_sensor_readings' in norm:
+            if "'soil_ph'" in norm:
+                uid, plot_id, val, slot = params
+                metric = 'soil_ph'
+            elif "'rainfall'" in norm:
+                uid, plot_id, val, slot = params
+                metric = 'rainfall'
+            else:
+                uid, plot_id, metric, val, slot = params
+            self.sensor_readings[(uid, metric, slot)] = {
+                'device_uid': uid,
+                'plot_id': plot_id,
+                'metric': metric,
+                'value': float(val),
+                'observed_at': slot,
+                'source': 'simulated_from_rh',
+            }
+            self._rows = []
+        elif "UPDATE iot_devices SET status = 'online'" in norm:
+            (dev_id,) = params
+            now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+            for d in self.devices:
+                if d['device_id'] == dev_id:
+                    d['status'] = 'online'
+                    d['last_seen_at'] = now_utc
+            self._rows = []
+        elif 'TIMESTAMPDIFF(SECOND, d.last_seen_at, UTC_TIMESTAMP()) age_seconds' in norm:
+            out = []
+            for d in self.devices:
+                row = dict(d, id=d['external_id'])
+                row['age_seconds'] = 0 if d['last_seen_at'] is not None else None
+                out.append(row)
+            self._rows = out
+        elif 'SELECT value, observed_at, source FROM iot_sensor_readings' in norm:
+            uid, metric = params
+            matching = [v for (u, m, _), v in self.sensor_readings.items() if u == uid and m == metric]
+            matching.sort(key=lambda r: r['observed_at'], reverse=True)
+            self._rows = [matching[0]] if matching else []
+        elif 'SELECT SUM(value) total FROM iot_sensor_readings' in norm:
+            (uid,) = params
+            total = sum(v['value'] for (u, m, _), v in self.sensor_readings.items() if u == uid and m == 'rainfall')
+            self._rows = [{'total': total}]
+        else:
+            self._rows = []
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+    def fetchall(self):
+        return list(self._rows)
+
+
+class CompanionSimulatedDevicesTests(unittest.TestCase):
+    def test_simulate_soil_ph_stays_within_agronomic_range(self):
+        for i in range(48):
+            ts = datetime(2026, 12, 14, i % 24, (i * 5) % 60, tzinfo=timezone.utc)
+            ph = simulate_soil_ph(f'plot-{i % 5}', ts)
+            self.assertGreaterEqual(ph, SOIL_PH_MIN)
+            self.assertLessEqual(ph, SOIL_PH_MAX)
+
+    def test_sync_populates_readings_and_marks_registered_soil_ph_and_rainfall_online(self):
+        cur = _FakeSensorSyncCursor('plot-aegis-demo-1')
+        synced = sync_simulated_plot_sensors(
+            cur,
+            plot_ids=['plot-aegis-demo-1'],
+            humidity_pct=90.0,
+            observed_at='2026-12-14T18:30:00Z',
+        )
+        self.assertIn(('plot-aegis-demo-1', 'soil_ph'), synced)
+        self.assertIn(('plot-aegis-demo-1', 'rainfall'), synced)
+
+        devices = query_plot_sensor_devices(cur, plot_ids=['plot-aegis-demo-1'])
+        by_type = {d['sensor_type']: d for d in devices}
+        self.assertTrue(by_type['soil_ph']['online'])
+        self.assertTrue(by_type['soil_ph']['is_simulated'])
+        self.assertIsNotNone(by_type['soil_ph']['last_value'])
+
+        self.assertTrue(by_type['rainfall']['online'])
+        self.assertTrue(by_type['rainfall']['is_simulated'])
+        self.assertIsNotNone(by_type['rainfall']['last_value'])
 
 
 if __name__ == '__main__':
