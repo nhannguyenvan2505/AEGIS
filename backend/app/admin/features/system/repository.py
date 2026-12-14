@@ -44,5 +44,6 @@ def audit_page(filters):
         if filters.get(key):
             where.append(f'l.created_at{op}%s'); params.append(filters[key])
     return db.paged('''l.audit_id id, l.action, l.entity_type, l.entity_id, l.ip_address, l.user_agent,
-                       l.details_json details, l.created_at, u.email user_email''',
-                    'audit_logs l LEFT JOIN users u ON u.user_id=l.user_id', where, params, 'l.audit_id DESC')
+                       l.details_json details, l.created_at, u.email user_email, t.email target_email''',
+                    '''audit_logs l LEFT JOIN users u ON u.user_id=l.user_id
+                       LEFT JOIN users t ON l.entity_type='user' AND t.external_id=l.entity_id''', where, params, 'l.audit_id DESC')
