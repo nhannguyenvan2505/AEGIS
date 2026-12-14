@@ -297,7 +297,7 @@ function ScopedWorkspace({ token, children }: { token?: string; children: ReactN
   function deletePlot(plot: FarmPlot) {
     return mutate(async () => {
       if (!token && demoSeasons.some(season => season.plot_id === plot.id))
-        throw new Error('Chỉ có thể xóa ruộng khi chưa có mùa vụ.');
+        throw new Error('Hãy xóa hết mùa vụ trước khi xóa ruộng.');
       if (token) await farmClient.removePlot(token, plot.id);
       if (active.current) {
         if (!token) setDemoPlots(current => current.filter(item => item.id !== plot.id));
