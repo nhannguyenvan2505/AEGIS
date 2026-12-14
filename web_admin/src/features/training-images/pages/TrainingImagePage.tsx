@@ -15,6 +15,7 @@ interface TrainingImage {
   id: string; created_at: string; disease: string | null; top_confidence: number | null;
   detection_count: number; decision: 'accepted' | 'rejected' | null; image_url: string;
   user_answer: string | null; diagnosis_status: string | null; confirmed_label: string | null;
+  expires_at: string | null;
 }
 interface Pending { total: number; reported: number; nothing_found: number; uncertain: number }
 
@@ -71,14 +72,14 @@ export default function TrainingImagePage() {
 
   return (
     <>
-      <PageHeader title="Ảnh huấn luyện" subtitle="Ảnh người dùng đã đồng ý cho dùng. Giữ ảnh rõ, đúng lá lúa; khung bệnh được vẽ sau khi tải bộ ảnh về. Chọn bệnh đã xác nhận thì quét lại đúng ảnh đó sẽ được trả nhãn này."
+      <PageHeader title="Ảnh huấn luyện" subtitle="Ảnh người dùng đã đồng ý cho dùng. Giữ ảnh rõ, đúng lá lúa; khung bệnh được vẽ sau khi tải bộ ảnh về. Chọn bệnh đã xác nhận thì quét lại đúng ảnh đó sẽ được trả nhãn này. Ảnh đã loại quá 7 ngày bị loại vĩnh viễn khỏi huấn luyện."
         actions={<button className="btn" onClick={() => void download()}>Tải bộ ảnh đã giữ (.zip)</button>} />
       <Card>
         {pending && pending.total > 0 && <p className="small">
           Chờ duyệt {pending.total} ảnh, trong đó nên xem trước: {pending.reported} bị người dùng báo sai,{' '}
           {pending.nothing_found} không thấy vùng bệnh, {pending.uncertain} model không chắc. Danh sách đã xếp các ảnh này lên đầu.
         </p>}
-        <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'status', label: 'Trạng thái (mặc định: chờ duyệt)', type: 'select',
+        <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'status', label: 'Trạng thái', type: 'select', noAll: true,
           options: [{ value: 'pending', label: 'Chờ duyệt' }, { value: 'accepted', label: 'Đã giữ' }, { value: 'rejected', label: 'Đã loại' }] }]} />
         <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} rowKey={(r) => r.id}
           empty="Không có ảnh nào."
@@ -96,7 +97,8 @@ export default function TrainingImagePage() {
               {CONFIRMABLE.map((key) => <option key={key} value={key}>{DISEASE_LABEL[key] ?? ANSWER_LABEL[key]}</option>)}
             </select> },
             { header: 'Ưu tiên', cell: (r) => <span className={`badge ${priority(r)[0]}`}>{priority(r)[1]}</span> },
-            { header: 'Chụp lúc', cell: (r) => formatDateTime(r.created_at) },
+            { header: 'Chụp lúc', cell: (r) => <>{formatDateTime(r.created_at)}
+              {r.expires_at && <div className="small muted">Loại vĩnh viễn: {formatDateTime(r.expires_at)}</div>}</> },
             { header: '', cell: (r) => <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn small" disabled={r.decision === 'accepted'} onClick={() => void decide(r.id, 'accepted')}>Giữ</button>
               <button className="btn secondary small" disabled={r.decision === 'rejected'} onClick={() => void decide(r.id, 'rejected')}>Loại</button>

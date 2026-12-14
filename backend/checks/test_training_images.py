@@ -118,6 +118,29 @@ if NATIVE:
             pending = self.client.get('/api/admin/training-images', headers=admin).json['pending']
             self.assertEqual((pending['total'], pending['reported']), (2, 1), pending)
 
+        def test_a_wrong_diagnosis_can_be_confirmed_and_rejections_expire(self):
+            self.consent(True)
+            self.addCleanup(self.consent, False)
+            photo = self.scan('wrong-diagnosis')
+            admin = self.admin_session(1)
+            url = '/api/admin/training-images/' + photo
+            listed = self.client.get('/api/admin/detections', headers=admin).json['items']
+            found = next(i for i in listed if i['analysis_id'] == photo)
+            detail = '/api/admin/detections/' + found['id']
+            self.assertTrue(self.client.get(detail, headers=admin).json['detection']['can_confirm'])
+            self.client.put(url, headers=admin, json={'decision': 'accepted', 'label': 'brown_spot'})
+            self.assertEqual(self.client.get(detail, headers=admin).json['detection']['confirmed_label'], 'brown_spot')
+
+            self.client.put(url, headers=admin, json={'decision': 'rejected'})
+            rejected = self.client.get('/api/admin/training-images?status=rejected', headers=admin).json['items']
+            self.assertEqual([(i['id'], bool(i['expires_at'])) for i in rejected], [(photo, True)])
+            with repository(self.config) as repo:
+                repo.execute('UPDATE training_image_reviews SET reviewed_at=%s WHERE analysis_external_id=%s',
+                             ('2020-01-01T00:00:00+00:00', photo))
+            self.assertEqual(self.client.get('/api/admin/training-images?status=rejected', headers=admin).json['total'], 0)
+            self.assertEqual(self.client.put(url, headers=admin, json={'decision': 'accepted'}).status_code, 404)
+            self.assertFalse(self.client.get(detail, headers=admin).json['detection']['can_confirm'])
+
         def test_a_confirmed_photo_is_recognised_until_consent_is_withdrawn(self):
             self.consent(True)
             self.addCleanup(self.consent, False)

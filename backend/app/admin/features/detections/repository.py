@@ -4,9 +4,10 @@ from app.admin.core.filters import like as _user_like, user_clause
 # Kết quả do AI tự dự đoán; admin chỉ xem, không xác minh hay sửa.
 SELECT = '''d.external_id id, a.external_id analysis_id, d.class_id, d.disease_label disease, d.confidence,
             d.created_at, a.model_version, a.ai_processing_ms, a.request_id,
-            u.external_id user_id, u.email user_email, u.full_name user_name'''
+            u.external_id user_id, u.email user_email, u.full_name user_name, p.label confirmed_label'''
 SOURCE = '''disease_detections d JOIN analysis_runs a ON a.analysis_id=d.analysis_id
-            JOIN users u ON u.user_id=a.user_id'''
+            JOIN users u ON u.user_id=a.user_id
+            LEFT JOIN confirmed_photos p ON p.analysis_external_id=a.external_id'''
 
 
 def list_page(disease=None, user_id=None, min_conf=None, max_conf=None, start=None, end=None, user=None):
