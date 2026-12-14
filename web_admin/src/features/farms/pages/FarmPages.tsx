@@ -37,7 +37,7 @@ export function FarmListPage() {
         actions={can('admin') && <><Link className="btn secondary" to="/plots">Danh sách ruộng</Link><button className="btn" onClick={() => setCreating(true)}>Thêm nông trại</button></>} />
       <Card>
         <FilterBar values={filters} onChange={setFilter} defs={[{ name: 'user', label: 'Người dùng', placeholder: 'Tên hoặc email' }, { name: 'q', label: 'Tìm kiếm', placeholder: 'Tên hoặc địa chỉ' }]} />
-        <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()}
+        <DataTable keepFrame empty="Không có nông trại nào khớp." rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()}
           rowKey={(f) => f.id} onRowClick={(f) => navigate(`/farms/${f.id}`)}
           columns={[
             { header: 'Nông trại', cell: (f) => <strong>{f.name}</strong> },
