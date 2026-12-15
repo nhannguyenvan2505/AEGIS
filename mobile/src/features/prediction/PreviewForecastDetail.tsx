@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { router } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import { Icon } from '../../components/Design';
@@ -9,14 +9,19 @@ import type { Farm, FarmPlot, FarmSeason } from '../farms/client';
 import { useFarmData } from '../farms/useFarmData';
 import { usePlotLive } from '../farms/usePlotLive';
 import { currentSeason } from './forecastFields';
-import { forecastHistory } from './client';
-import { fetchEsp32InfectionRisk } from './iotClient';
-import { ExperimentalAiCard } from './components/ExperimentalAiCard';
+import { buildDemoForecastSnapshot, isDemoForecastPlot } from './demoForecast72h';
+import {
+  fetchEsp32HourlyProjection,
+  fetchEsp32InfectionHistory,
+  fetchEsp32InfectionRisk,
+} from './iotClient';
 import { ForecastDetailPage } from './components/ForecastDetailUI';
 import { ForecastAdvice } from './components/ForecastAdvice';
 import { ForecastPlotCard } from './components/ForecastPlotCard';
+import { Projection72hCard } from './components/Projection72hCard';
+import { RealForecastHistoryCard } from './components/RealForecastHistoryCard';
 
-// Looks forward only; today's readings live on the home screen.
+// Real ESP32 72-hour forward projection & infection risk flow.
 export function PreviewForecastDetail({
   token,
   farm,
@@ -43,25 +48,43 @@ export function PreviewForecastDetail({
     [token, expireSession],
   );
   const season = currentSeason(seasons);
-  const infection = useFarmData(
-    useCallback(() => guard(fetchEsp32InfectionRisk(token, plot.id)), [guard, token, plot.id]),
+  const isDemo = isDemoForecastPlot(plot.name);
+  const demo = useMemo(
+    () => (isDemo ? buildDemoForecastSnapshot(plot.id) : null),
+    [isDemo, plot.id],
   );
-  const experimental = useFarmData(
+  const infection = useFarmData(
     useCallback(
-      async () => (season ? (await guard(forecastHistory(season.id, token, 1))).items[0] ?? null : null),
-      [guard, season, token],
+      async () => (demo ? demo.infectionRisk : guard(fetchEsp32InfectionRisk(token, plot.id))),
+      [demo, guard, token, plot.id],
+    ),
+  );
+  const projection = useFarmData(
+    useCallback(
+      async () => (demo ? demo.projection : guard(fetchEsp32HourlyProjection(token, plot.id))),
+      [demo, guard, token, plot.id],
+    ),
+  );
+  const history = useFarmData(
+    useCallback(
+      async () =>
+        demo ? demo.history : guard(fetchEsp32InfectionHistory(token, plot.id, 72)),
+      [demo, guard, token, plot.id],
     ),
   );
   const refreshAll = () => {
     refresh();
     infection.reload();
-    experimental.reload();
+    projection.reload();
+    history.reload();
   };
 
   return (
     <ForecastDetailPage
-      title="Dự báo ruộng"
-      refreshing={infection.loading && !!infection.data}
+      title="Dự báo 72h ruộng"
+      refreshing={
+        (infection.loading && !!infection.data) || (projection.loading && !!projection.data)
+      }
       onRefresh={refreshAll}
     >
       <ForecastPlotCard
@@ -70,22 +93,31 @@ export function PreviewForecastDetail({
         season={season}
         risk={infection.data}
         failed={!!infection.error}
-        level={status.level}
-        label={status.label}
-        reading={reading}
-        simulated={simulated}
-        online={online}
-        measuredAt={measuredAt}
+        level={demo ? 'danger' : status.level}
+        label={demo ? 'Nguy cơ cao' : status.label}
+        reading={demo ? demo.reading : reading}
+        simulated={demo ? demo.simulated : simulated}
+        online={demo ? true : online}
+        measuredAt={demo ? 'Cập nhật gần nhất' : measuredAt}
+      />
+
+      <Projection72hCard
+        risk={infection.data}
+        projection={projection.data}
+        loading={projection.loading || infection.loading}
+        failed={!!projection.error}
       />
 
       <ForecastAdvice risk={infection.data} />
       <Text style={s.forecastDetailFootnote}>
-        Ước lượng từ nhiệt độ và độ ẩm không khí, chưa kiểm chứng ngoài đồng.
+        Dự báo 72 giờ tính trực tiếp từ lịch sử nhiệt độ và độ ẩm không khí của ruộng, chưa kiểm
+        chứng bằng nhãn bệnh ngoài đồng.
       </Text>
-      <ExperimentalAiCard
-        forecast={experimental.data}
-        hasSeason={!!season}
-        failed={!!experimental.error}
+
+      <RealForecastHistoryCard
+        history={history.data}
+        loading={history.loading}
+        failed={!!history.error}
       />
 
       <Pressable

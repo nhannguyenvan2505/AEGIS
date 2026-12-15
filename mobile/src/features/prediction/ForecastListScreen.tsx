@@ -15,7 +15,11 @@ import { useFarmData } from '../farms/useFarmData';
 import { s } from '../../styles/generated/styles';
 import { keepSize } from '../../styles/scale';
 import { loadForecastFarms } from './forecastFields';
-import { useFieldReadings, type FieldReading } from './useFieldReadings';
+import {
+  summarizeField72hStatus,
+  useFieldReadings,
+  type FieldReading,
+} from './useFieldReadings';
 import { ForecastFieldCard } from './components/ForecastFieldCard';
 
 // Plots that need attention come first.
@@ -179,7 +183,7 @@ function ConnectedForecastList({ token }: { token: string }) {
   const waitingInitialReadings = Boolean(groups && plotIds.length > 0 && !readings.fields);
   const initialLoading = (resource.loading && !groups && !resource.error) || waitingInitialReadings;
   const levelOf = (data?: FieldReading) =>
-    fieldStatus(data?.reading ?? null, readings.loadedAt).level;
+    summarizeField72hStatus(data, readings.loadedAt).level;
   return (
     <ForecastPage
       refreshing={resource.loading && !!groups && !waitingInitialReadings}

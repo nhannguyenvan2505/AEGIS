@@ -5,8 +5,9 @@ import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { simulatedSensors } from '../../dashboard/simulatedSensors';
 import { fieldLooks, fieldStatus } from '../../farms/fieldStatus';
+import { buildDemoForecastSnapshot, isDemoForecastPlot } from '../demoForecast72h';
 import { forecastNumber, type ForecastField } from '../forecastFields';
-import type { FieldReading } from '../useFieldReadings';
+import { summarizeField72hStatus, type FieldReading } from '../useFieldReadings';
 
 // A soft ring and glow in the level's colour around the card.
 const glows = {
@@ -59,11 +60,20 @@ export function ForecastFieldCard({
   loadedAt: number;
 }) {
   const { plot, season } = field;
-  const reading = data?.reading ?? null;
+  const demo = isDemoForecastPlot(plot.name) ? buildDemoForecastSnapshot(plot.id) : null;
+  const effectiveData: FieldReading | undefined = demo
+    ? { reading: demo.reading, infectionRisk: demo.infectionRisk, sensorDevices: data?.sensorDevices, failed: false }
+    : data;
+  const reading = effectiveData?.reading ?? null;
   const status = fieldStatus(reading, loadedAt);
-  const level = status.level;
+  const summary72h = summarizeField72hStatus(effectiveData, loadedAt);
+  const level = summary72h.level;
   const look = fieldLooks[level];
-  const label = !data ? 'Đang tải số đo…' : data.failed ? 'Chưa tải được số đo' : status.label;
+  const label = !effectiveData
+    ? 'Đang tải dự báo…'
+    : effectiveData.failed
+      ? 'Chưa tải được dữ liệu'
+      : summary72h.label;
   const area =
     plot.area_ha === null ? 'Chưa nhập diện tích' : `${forecastNumber(plot.area_ha, 2)} ha`;
   const measured = reading ? new Date(reading.observed_at) : null;
@@ -147,6 +157,7 @@ export function ForecastFieldCard({
       {reading ? (
         <Text style={s.fcCardMeta}>
           {status.stale ? `Số đo cũ lúc ${stamp}, thiết bị ngoại tuyến` : `Cập nhật lúc ${stamp}`}
+          {summary72h.forecastNote ? ` · ${summary72h.forecastNote}` : ''}
         </Text>
       ) : (
         data && !data.failed && <Text style={s.fcCardMeta}>Chưa nhận được số đo từ thiết bị.</Text>

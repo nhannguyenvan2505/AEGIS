@@ -2,8 +2,9 @@ from datetime import datetime, timedelta, timezone
 
 from app.admin.core import db
 from app.admin.core.iot_status import threshold_seconds
-from app.esp32_hourly_forecast import (DEFAULT_WINDOW_HOURS, MIN_COMPLETE_HOURS, aggregate_esp32_hourly,
-                                       assess_hourly_disease_risk)
+from app.esp32_hourly_forecast import (DEFAULT_WINDOW_HOURS, MIN_COMPLETE_HOURS, aggregate_esp32_hourly)
+from app.esp32_infection_risk import MIN_OBSERVED_HOURS, assess_infection_risk
+from app.esp32_projection import DEFAULT_HISTORY_HOURS, HORIZON_HOURS, assess_projected_disease_risk, last_hours
 
 VN = timezone(timedelta(hours=7))
 RISK_LEVELS = ('low', 'medium', 'high', 'critical')
@@ -65,12 +66,12 @@ def users_by_week(days):
                        WHERE created_at>=UTC_TIMESTAMP()-INTERVAL %s DAY GROUP BY week ORDER BY week''', (days,))
 
 
-def hourly_by_field(end_at):
+def hourly_by_field(end_at, window_hours=DEFAULT_WINDOW_HOURS):
     """Gộp số đo ESP32 theo (ruộng, giờ) ngay trong MySQL để không phải tải số đo thô về backend.
 
     Trả {plot_id: kết quả cùng dạng aggregate_esp32_hourly}; cùng cửa sổ giờ và cùng bộ lọc giá trị.
     """
-    window = aggregate_esp32_hourly([], end_at=end_at)
+    window = aggregate_esp32_hourly([], end_at=end_at, window_hours=window_hours)
     start, end = (datetime.fromisoformat(window[k]).replace(tzinfo=None) for k in ('window_start', 'window_end'))
     rows = db.query('''SELECT plot_id, DATE_FORMAT(observed_at,'%%Y-%%m-%%dT%%H:00:00+00:00') hour, COUNT(*) samples,
                        AVG(temperature) avg_t, MIN(temperature) min_t, MAX(temperature) max_t, AVG(humidity) avg_h
@@ -94,22 +95,31 @@ def hourly_by_field(end_at):
     return result
 
 
+INFECTION_WINDOW_HOURS = 168
+
+
 def risk_distribution():
-    """Đếm ruộng đang hoạt động theo mức nguy cơ cao nhất, tính từ số đo ESP32 thật (cùng cách tính với app).
+    """Đếm ruộng đang hoạt động theo mức nguy cơ dự báo 72h cao nhất từ số đo ESP32 thật (đồng nhất với Mobile & trang Dự báo 72h).
 
     Ruộng chưa đủ số giờ đo không được xếp mức, chỉ đếm vào insufficient_fields.
     """
     fields = db.query("SELECT external_id FROM farm_fields WHERE status='active'")
-    hourly = hourly_by_field(datetime.now(timezone.utc))
+    hourly = hourly_by_field(datetime.now(timezone.utc), window_hours=INFECTION_WINDOW_HOURS)
     counts = dict.fromkeys(RISK_LEVELS, 0)
+    projected_fields = 0
     for field in fields:
-        if field['external_id'] not in hourly:
+        plot_hourly = hourly.get(field['external_id'])
+        if not plot_hourly:
             continue
-        result = assess_hourly_disease_risk(hourly[field['external_id']])
+        projection = assess_projected_disease_risk(last_hours(plot_hourly, DEFAULT_HISTORY_HOURS))
+        result = assess_infection_risk(plot_hourly, projection)
         if result['status'] == 'forecast_ready':
-            worst = max(result['diseases'].values(), key=lambda d: d['risk_score'])
+            if projection['status'] == 'forecast_ready':
+                projected_fields += 1
+            worst = max(result['diseases'].values(), key=lambda d: (RISK_LEVELS.index(d['risk_level']), d['score']))
             counts[worst['risk_level']] += 1
     assessed = sum(counts.values())
     items = [{'risk_level': k, 'label': RISK_LABELS[k], 'count': counts[k]} for k in RISK_LEVELS]
-    return {'items': items, 'assessed_fields': assessed, 'insufficient_fields': len(fields) - assessed,
-            'window_hours': DEFAULT_WINDOW_HOURS, 'min_hours': MIN_COMPLETE_HOURS}
+    return {'items': items, 'assessed_fields': assessed, 'projected_fields': projected_fields,
+            'insufficient_fields': len(fields) - assessed,
+            'window_hours': HORIZON_HOURS, 'horizon_hours': HORIZON_HOURS, 'min_hours': MIN_OBSERVED_HOURS}

@@ -8,4 +8,12 @@ export interface Overview {
 }
 
 export interface RiskItem { risk_level: string; label: string; count: number }
-export interface RiskDistribution { items: RiskItem[]; assessed_fields: number; insufficient_fields: number; window_hours: number; min_hours: number }
+export interface RiskDistribution {
+  items: RiskItem[];
+  assessed_fields: number;
+  projected_fields?: number;
+  insufficient_fields: number;
+  window_hours: number;
+  horizon_hours?: number;
+  min_hours: number;
+}
