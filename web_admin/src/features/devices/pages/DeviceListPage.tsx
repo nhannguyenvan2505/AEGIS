@@ -6,6 +6,7 @@ import { formatDateTime } from '../../../core/utils/format';
 import { ErrorState, LoadingState } from '../../../shared/feedback/Feedback';
 import { useAction } from '../../../shared/hooks/useAction';
 import { useUrlFilters } from '../../../shared/hooks/useUrlFilters';
+import { SearchInput } from '../../../shared/data-table/SearchInput';
 import { PageHeader } from '../../../shared/layout/PageHeader';
 import { Card } from '../../../shared/ui/Card';
 import { Icon } from '../../../shared/ui/Icon';
@@ -95,7 +96,7 @@ export function DeviceListPage() {
           <Card>
             <div className="filters">
               <label className="field">Tìm kiếm
-                <input value={filters.q} placeholder="Tên, mã, ruộng, chủ sở hữu" onChange={(e) => setFilter('q', e.target.value)} />
+                <SearchInput value={filters.q} placeholder="Tên, mã, ruộng, chủ sở hữu" onChange={(v) => setFilter('q', v)} />
               </label>
               <label className="field">Ruộng
                 <select value={filters.plot} onChange={(e) => setFilter('plot', e.target.value)}>
