@@ -99,6 +99,17 @@ try {
         }
     }
 
+    # Shorten :app CMake staging path on Windows so Ninja object paths stay under MAX_PATH (260 chars).
+    $appBuildGradle = Join-Path $projectRoot 'android\app\build.gradle'
+    if (Test-Path -LiteralPath $appBuildGradle) {
+        $gradleText = [IO.File]::ReadAllText($appBuildGradle)
+        if ($gradleText -notmatch 'buildStagingDirectory') {
+            $stagingBlock = "    externalNativeBuild {`n        cmake {`n            buildStagingDirectory = file(`"D:/.cxx`")`n        }`n    }`n    androidResources {"
+            $gradleText = $gradleText.Replace('    androidResources {', $stagingBlock)
+            [IO.File]::WriteAllText($appBuildGradle, $gradleText, (New-Object Text.UTF8Encoding($false)))
+        }
+    }
+
     Push-Location (Join-Path $projectRoot 'android')
     try {
         $gradleArgs = @(
