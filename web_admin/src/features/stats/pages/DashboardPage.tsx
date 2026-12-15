@@ -91,15 +91,15 @@ export default function DashboardPage() {
             <SimpleBar data={users.data?.items ?? []} x="week" y="count" label="Người dùng mới theo tuần" />
           )}
         </Card>
-        <Card title="Mức nguy cơ theo ruộng (72 giờ gần nhất)">
+        <Card title="Mức nguy cơ dự báo 72h theo ruộng">
           {risk.isLoading && <LoadingState rows={2} />}
           {risk.isError && <ErrorState error={risk.error} onRetry={() => void risk.refetch()} />}
           {risk.data && (
             <>
               <p className="small muted">
-                Tính từ số đo ESP32, chưa kiểm chứng ngoài đồng. Đã đánh giá {risk.data.assessed_fields} ruộng; {risk.data.insufficient_fields} ruộng chưa đủ {risk.data.min_hours} giờ có số đo.
+                Tính từ số đo ESP32 và dự phóng 72h tới, chưa kiểm chứng ngoài đồng. Đã đánh giá {risk.data.assessed_fields} ruộng{risk.data.projected_fields !== undefined ? ` (${risk.data.projected_fields} ruộng đủ 48h dự phóng)` : ''}; {risk.data.insufficient_fields} ruộng chưa đủ {risk.data.min_hours} giờ có số đo.
               </p>
-              <RiskBar data={risk.data.items} label="Phân bố mức rủi ro" />
+              <RiskBar data={risk.data.items} label="Phân bố mức rủi ro 72h" />
             </>
           )}
         </Card>
