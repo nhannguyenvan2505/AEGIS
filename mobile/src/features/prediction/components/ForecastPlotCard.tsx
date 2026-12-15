@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { s } from '../../../styles/generated/styles';
-import { simulatedSensors, type SimulatedSoilRain } from '../../dashboard/simulatedSensors';
+import type { ConfiguredPlotSensors } from '../../dashboard/simulatedSensors';
 import type { Farm, FarmPlot, FarmSeason } from '../../farms/client';
 import type { FieldLevel } from '../../farms/fieldStatus';
 import type { FieldStatus } from '../forecastFields';
@@ -26,7 +26,7 @@ export function ForecastPlotCard({
   level,
   label,
   reading,
-  simulated: providedSimulated,
+  configuredSensors,
   online,
   measuredAt,
 }: {
@@ -39,17 +39,19 @@ export function ForecastPlotCard({
   level: FieldLevel;
   label: string;
   reading: Esp32Reading | null | undefined;
-  simulated?: SimulatedSoilRain | null;
+  configuredSensors?: ConfiguredPlotSensors;
   online: boolean;
   measuredAt?: string | null;
 }) {
-  const simulated =
-    providedSimulated ?? (reading ? simulatedSensors.get(plot.id, reading.observed_at) : null);
   const metrics = [
     { label: 'Nhiệt độ', value: reading?.temperature, digits: 1, unit: '°C' },
     { label: 'Độ ẩm', value: reading?.humidity, digits: 1, unit: '%' },
-    { label: 'pH đất', value: simulated?.soilPh, digits: 1, unit: '' },
-    { label: 'Mưa', value: simulated?.rainfall, digits: 1, unit: ' mm' },
+    ...(configuredSensors?.soilPhDevice
+      ? [{ label: 'pH đất', value: configuredSensors.soilPh ?? undefined, digits: 1, unit: '' }]
+      : []),
+    ...(configuredSensors?.rainfallDevice
+      ? [{ label: 'Mưa', value: configuredSensors.rainfall ?? undefined, digits: 1, unit: ' mm' }]
+      : []),
   ];
   const alerting = level === 'warning' || level === 'danger';
   return (

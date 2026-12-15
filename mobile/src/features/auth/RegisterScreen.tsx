@@ -101,7 +101,6 @@ export function RegisterScreen() {
         label="Họ và tên"
         icon="user"
         placeholder="Nhập họ và tên"
-        autoCapitalize="words"
         autoComplete="name"
         value={values.fullName}
         error={errors.fullName}

@@ -146,7 +146,8 @@ def hourly():
     metrics = {'temperature': metric('temperature', '°C', 't'), 'humidity': metric('humidity', '%', 'h')}
     sensor_rows = repo.sensor_rows(since, plot_id=plot_id, device_uid=device_uid, bucket=bucket)
     for name, unit in zip(repo.SENSOR_METRICS, ('pH', 'mm')):
-        by_slot = {int(r['slot']): r for r in sensor_rows if r['metric'] == name}
+        configured = not plot_id or name in installed
+        by_slot = {int(r['slot']): r for r in sensor_rows if r['metric'] == name} if configured else {}
         points = []
         for start in starts:
             row = by_slot.get(repo.bucket_key(start, bucket))
@@ -156,6 +157,6 @@ def hourly():
                            **{key: round(float(row[column]), 2) if row else None
                               for key, column in (('avg', main), ('min', 'v_min'), ('max', 'v_max'))},
                            'n': int(row['n']) if row else 0})
-        status = 'ok' if by_slot else 'no_device' if plot_id and name not in installed else 'no_data'
+        status = 'no_device' if not configured else ('ok' if by_slot else 'no_data')
         metrics[name] = {'unit': unit, 'status': status, 'points': points}
     return ok(hours=hours, metrics=metrics)

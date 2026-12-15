@@ -33,7 +33,7 @@ def plot_exists(plot_external_id):
 
 def plot_sensor_types(plot_external_id):
     rows = db.query('''SELECT DISTINCT d.sensor_type FROM iot_devices d JOIN farm_fields p ON p.field_id=d.field_id
-                       WHERE p.external_id=%s AND d.sensor_type IS NOT NULL''', (plot_external_id,))
+                       WHERE p.external_id=%s AND d.sensor_type IS NOT NULL AND d.status<>'inactive' ''', (plot_external_id,))
     return {m for r in rows for m in measures_of(r['sensor_type'])}  # thiết bị tích hợp tính cho cả nhiệt độ và độ ẩm
 
 
@@ -57,7 +57,13 @@ def sensor_rows(since, plot_id=None, device_uid=None, bucket=60):
     bucket = BUCKETS[BUCKETS.index(bucket)]
     where, params = ['r.observed_at>=%s'], [since]
     if plot_id:
-        where.append('r.plot_id=%s'); params.append(plot_id)
+        where.append('r.plot_id=%s')
+        where.append(
+            '''EXISTS (SELECT 1 FROM iot_devices d JOIN farm_fields p ON p.field_id=d.field_id
+                       WHERE p.external_id=%s AND UPPER(d.device_uid)=UPPER(r.device_uid)
+                         AND d.sensor_type=r.metric AND d.status<>'inactive')'''
+        )
+        params.extend([plot_id, plot_id])
     if device_uid:
         where.append('r.device_uid=%s'); params.append(device_uid)
     return db.query(f'''SELECT r.metric, TIMESTAMPDIFF(MINUTE,'1970-01-01',r.observed_at) DIV {bucket} slot, COUNT(*) n,
@@ -66,17 +72,18 @@ def sensor_rows(since, plot_id=None, device_uid=None, bucket=60):
                         GROUP BY r.metric, slot ORDER BY slot''', params)
 
 
-def latest_sensor(device_uid, metric):
+def latest_sensor(device_uid, metric, plot_id=None):
     """Số đo mới nhất: pH là giá trị tức thời; lượng mưa là tổng 24 giờ qua (None nếu 24 giờ qua không có bản tin).
 
     Trả (giá trị, thời điểm UTC của bản tin cuối) hoặc (None, None) nếu thiết bị chưa gửi gì.
     """
-    last = db.one('''SELECT value, observed_at FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s
-                     ORDER BY observed_at DESC LIMIT 1''', (device_uid, metric))
+    where = 'device_uid=%s AND metric=%s' + (' AND plot_id=%s' if plot_id else '')
+    params = (device_uid, metric, plot_id) if plot_id else (device_uid, metric)
+    last = db.one(f'SELECT value, observed_at FROM iot_sensor_readings WHERE {where} ORDER BY observed_at DESC LIMIT 1', params)
     if last is None:
         return None, None
     value = last['value']
     if metric == 'rainfall':
-        value = db.one('''SELECT SUM(value) total FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s
-                          AND observed_at>=UTC_TIMESTAMP()-INTERVAL 24 HOUR''', (device_uid, metric))['total']
+        value = db.one(f'''SELECT SUM(value) total FROM iot_sensor_readings WHERE {where}
+                           AND observed_at>=UTC_TIMESTAMP()-INTERVAL 24 HOUR''', params)['total']
     return (None if value is None else round(float(value), 2)), last['observed_at']

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePlotIot } from '../prediction/IotPreviewContext';
-import { simulatedSensors } from '../dashboard/simulatedSensors';
+import { resolveConfiguredPlotSensors } from '../dashboard/simulatedSensors';
 import { fieldStatus } from './fieldStatus';
 
 const time = (date: Date) =>
@@ -27,17 +27,7 @@ export function usePlotLive(plotId: string) {
   const connection = !measured
     ? 'Chưa có số đo'
     : `${online ? 'Trực tuyến' : 'Ngoại tuyến'} · ${time(measured)}`;
-  // pH đất và lượng mưa: ưu tiên thiết bị đã đăng ký trên Web Admin, dự phòng số mô phỏng trang chủ.
-  const fallback = reading ? simulatedSensors.get(plotId, reading.observed_at) : null;
-  const soilPhDev = sensorDevices.find(d => d.sensor_type === 'soil_ph' && d.plot_id === plotId);
-  const rainDev = sensorDevices.find(d => d.sensor_type === 'rainfall' && d.plot_id === plotId);
-  const simulated =
-    fallback || soilPhDev?.last_value != null || rainDev?.last_value != null
-      ? {
-          soilPh: soilPhDev?.last_value ?? fallback?.soilPh ?? 6.2,
-          rainfall: rainDev?.last_value ?? fallback?.rainfall ?? 0,
-        }
-      : null;
+  const configured = resolveConfiguredPlotSensors(plotId, sensorDevices);
   return {
     live,
     reading,
@@ -45,8 +35,8 @@ export function usePlotLive(plotId: string) {
     online,
     connection,
     measuredAt,
-    simulated,
-    sensorDevices: sensorDevices.filter(d => d.plot_id === plotId),
+    configuredSensors: configured,
+    sensorDevices: configured.devices,
     refresh,
     /** Plain-language explanation of the latest reading. */
     forecast: live ? forecast : undefined,

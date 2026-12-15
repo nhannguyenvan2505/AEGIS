@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
@@ -22,7 +22,6 @@ import { forecastNumber, type FieldStatus } from '../forecastFields';
 import type { IotReadings } from '../iotPreview';
 import { riskColors, riskLevel } from '../riskLevel';
 import { HomeMetric } from '../../dashboard/components/HomeUI';
-import { simulatedSensors } from '../../dashboard/simulatedSensors';
 import { type CultivationSummary } from '../forecastDetail';
 import type { Farm, FarmPlot, FarmSeason } from '../../farms/client';
 
@@ -185,15 +184,9 @@ export function DetailMeta({ label, value }: { label: string; value: string }) {
 }
 
 // Same tiles as the home screen, so a reading looks identical on both.
-export function DetailReadings({ readings, plotId }: { readings: IotReadings; plotId?: string }) {
+export function DetailReadings({ readings }: { readings: IotReadings; plotId?: string }) {
   const { fontScale, width } = useWindowDimensions();
   const single = fontScale > 1.8 || width < 300;
-  const simulated = useMemo(
-    () => (plotId ? simulatedSensors.get(plotId, readings.observedAt ?? 'none') : null),
-    [plotId, readings.observedAt],
-  );
-  const soilPh = readings.soilPh ?? simulated?.soilPh ?? null;
-  const rainfall = readings.rainfall ?? simulated?.rainfall ?? null;
   return (
     <View style={s.homeMetrics}>
       <HomeMetric
@@ -214,24 +207,28 @@ export function DetailReadings({ readings, plotId }: { readings: IotReadings; pl
         min={0}
         max={100}
       />
-      <HomeMetric
-        label="pH đất"
-        value={soilPh}
-        unit="pH"
-        icon="activity"
-        single={single}
-        min={4}
-        max={9}
-      />
-      <HomeMetric
-        label="Lượng mưa"
-        value={rainfall}
-        unit="mm"
-        icon="cloud-rain"
-        single={single}
-        min={0}
-        max={50}
-      />
+      {readings.soilPh !== null && (
+        <HomeMetric
+          label="pH đất"
+          value={readings.soilPh}
+          unit="pH"
+          icon="activity"
+          single={single}
+          min={4}
+          max={9}
+        />
+      )}
+      {readings.rainfall !== null && (
+        <HomeMetric
+          label="Lượng mưa"
+          value={readings.rainfall}
+          unit="mm"
+          icon="cloud-rain"
+          single={single}
+          min={0}
+          max={50}
+        />
+      )}
     </View>
   );
 }

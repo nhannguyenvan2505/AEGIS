@@ -210,11 +210,11 @@ def sync_simulated_plot_sensors(cur, *, plot_ids=None, humidity_pct=None, observ
 
         cur.execute(
             '''SELECT value FROM iot_sensor_readings
-               WHERE device_uid=%s AND metric=%s
+               WHERE device_uid=%s AND plot_id=%s AND metric=%s
                  AND source NOT IN ('simulated_from_rh', 'synthetic', 'mock')
                  AND observed_at >= %s - INTERVAL 1 HOUR
                ORDER BY observed_at DESC LIMIT 1''',
-            (uid, metric, obs_naive),
+            (uid, plot_id, metric, obs_naive),
         )
         real_row = cur.fetchone()
         if real_row is not None:
@@ -232,8 +232,8 @@ def sync_simulated_plot_sensors(cur, *, plot_ids=None, humidity_pct=None, observ
         rh = rh_cache[plot_id]
 
         cur.execute(
-            'SELECT 1 x FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s LIMIT 1',
-            (uid, metric),
+            'SELECT 1 x FROM iot_sensor_readings WHERE device_uid=%s AND plot_id=%s AND metric=%s LIMIT 1',
+            (uid, plot_id, metric),
         )
         has_history = cur.fetchone() is not None
         if not has_history:
@@ -327,9 +327,9 @@ def query_plot_sensor_devices(cur, *, plot_ids, online_seconds=60):
         if metric in ('soil_ph', 'rainfall'):
             cur.execute(
                 '''SELECT value, observed_at, source FROM iot_sensor_readings
-                   WHERE device_uid=%s AND metric=%s
+                   WHERE device_uid=%s AND plot_id=%s AND metric=%s
                    ORDER BY observed_at DESC LIMIT 1''',
-                (uid, metric),
+                (uid, row['plot_id'], metric),
             )
             last = cur.fetchone()
             if last is not None:
@@ -338,9 +338,9 @@ def query_plot_sensor_devices(cur, *, plot_ids, online_seconds=60):
                 if metric == 'rainfall':
                     cur.execute(
                         '''SELECT SUM(value) total FROM iot_sensor_readings
-                           WHERE device_uid=%s AND metric='rainfall'
+                           WHERE device_uid=%s AND plot_id=%s AND metric='rainfall'
                              AND observed_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR''',
-                        (uid,),
+                        (uid, row['plot_id']),
                     )
                     sum_row = cur.fetchone()
                     total = sum_row['total'] if sum_row else None

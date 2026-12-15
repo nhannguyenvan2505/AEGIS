@@ -32,7 +32,9 @@ def _present(row):
         row['source'] in ('mock', 'synthetic') or row['sensor_type'] in iot_repo.SENSOR_METRICS
     )  # để giao diện gắn nhãn "dữ liệu mô phỏng"
     if row['sensor_type'] in iot_repo.SENSOR_METRICS:
-        row['last_value'], row['last_reading_at'] = iot_repo.latest_sensor(row['device_uid'], row['sensor_type'])
+        row['last_value'], row['last_reading_at'] = iot_repo.latest_sensor(
+            row['device_uid'], row['sensor_type'], row.get('plot_id')
+        )
     return row
 
 

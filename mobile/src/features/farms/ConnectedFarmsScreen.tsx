@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, TextInput } from 'react-native';
+import { Text } from 'react-native';
 import { Button, Card } from '../../components/UI';
+import { VietnameseTextInput } from '../../components/VietnameseTextInput';
 import { ApiError, request } from '../../services/api';
 import { useAuth } from '../../state/AuthContext';
 import { s } from '../../styles/generated/styles';
@@ -122,7 +123,7 @@ function SeasonManager({ farm, token }: { farm: Farm; token: string }) {
         </>
       )}
       <Text style={s.heading}>Thêm mùa vụ</Text>
-      <TextInput
+      <VietnameseTextInput
         style={s.input}
         accessibilityLabel="Tên mùa vụ"
         placeholder="Tên mùa vụ"
@@ -133,7 +134,7 @@ function SeasonManager({ farm, token }: { farm: Farm; token: string }) {
         maxLength={120}
         editable={!busy}
       />
-      <TextInput
+      <VietnameseTextInput
         style={s.input}
         accessibilityLabel="Ngày bắt đầu mùa vụ"
         placeholder="Bắt đầu YYYY-MM-DD"
@@ -142,7 +143,7 @@ function SeasonManager({ farm, token }: { farm: Farm; token: string }) {
         maxLength={10}
         editable={!busy}
       />
-      <TextInput
+      <VietnameseTextInput
         style={s.input}
         accessibilityLabel="Ngày kết thúc mùa vụ"
         placeholder="Kết thúc YYYY-MM-DD nếu có"
@@ -258,7 +259,7 @@ export function ConnectedFarmsScreen() {
         </>
       )}
       <Card title="Thêm ruộng">
-        <TextInput
+        <VietnameseTextInput
           style={s.input}
           accessibilityLabel="Tên ruộng"
           placeholder="Tên ruộng"
@@ -268,7 +269,7 @@ export function ConnectedFarmsScreen() {
           autoCorrect={false}
           autoCapitalize="none"
         />
-        <TextInput
+        <VietnameseTextInput
           style={s.input}
           accessibilityLabel="Vị trí"
           placeholder="Vị trí (tùy chọn)"

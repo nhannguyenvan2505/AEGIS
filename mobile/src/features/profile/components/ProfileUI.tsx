@@ -20,6 +20,7 @@ import { colors } from '../../../constants/theme';
 import { AppHeader, HeaderIconButton } from '../../../components/AppHeader';
 import { PageBackdrop } from '../../../components/PageBackdrop';
 import { Icon, type IconName } from '../../../components/Design';
+import { VietnameseTextInput } from '../../../components/VietnameseTextInput';
 import { SENSOR_COLOR } from '../../dashboard/sensorLook';
 import { s } from '../../../styles/generated/styles';
 import { profileInitial, profilePhone, type PersonalProfile } from '../profileModel';
@@ -334,7 +335,7 @@ export const ProfileField = forwardRef<
             {props.value}
           </Text>
         ) : (
-          <TextInput
+          <VietnameseTextInput
             {...props}
             ref={ref}
             accessibilityLabel={label}

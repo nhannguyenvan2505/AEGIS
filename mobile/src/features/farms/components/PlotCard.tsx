@@ -5,7 +5,7 @@ import { useCompactLayout } from '../../../components/useCompactLayout';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { SENSOR_COLOR } from '../../dashboard/sensorLook';
-import { simulatedSensors } from '../../dashboard/simulatedSensors';
+import { resolveConfiguredPlotSensors } from '../../dashboard/simulatedSensors';
 import { fieldLooks, fieldStatus } from '../fieldStatus';
 import type { FieldItem } from '../useFarmPlots';
 import { hectares } from './FarmUI';
@@ -74,21 +74,10 @@ export function PlotCard({
     ? `${measured.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ngày ${measured.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`
     : '';
   const open = () => router.push(`/farms/${farmId}/plots/${plot.id}`);
-  // pH đất và lượng mưa: ưu tiên số đo đồng bộ từ thiết bị đăng ký trên Web Admin, dự phòng simulatedSensors.
-  const fallbackSim = reading ? simulatedSensors.get(plot.id, reading.observed_at) : null;
-  const soilPhDev = item.sensorDevices?.find(
-    d => d.sensor_type === 'soil_ph' && d.plot_id === plot.id,
-  );
-  const rainDev = item.sensorDevices?.find(
-    d => d.sensor_type === 'rainfall' && d.plot_id === plot.id,
-  );
-  const simulated =
-    fallbackSim || soilPhDev?.last_value != null || rainDev?.last_value != null
-      ? {
-          soilPh: soilPhDev?.last_value ?? fallbackSim?.soilPh ?? 6.2,
-          rainfall: rainDev?.last_value ?? fallbackSim?.rainfall ?? 0,
-        }
-      : null;
+  const configured = resolveConfiguredPlotSensors(plot.id, item.sensorDevices);
+  const soilPhDev = configured.soilPhDevice;
+  const rainDev = configured.rainfallDevice;
+  const hasCompanionSensors = Boolean(soilPhDev || rainDev);
 
   return (
     <View
@@ -139,37 +128,51 @@ export function PlotCard({
         </Text>
       </View>
 
-      {reading && simulated ? (
+      {reading || hasCompanionSensors ? (
         <>
-          <View style={[s.flReadings, compact && s.flReadingsCompact]}>
-            <Reading
-              icon="thermometer"
-              label="Nhiệt độ"
-              value={`${number(reading.temperature)}°C`}
-            />
-            <Reading
-              icon="droplet"
-              label="Độ ẩm"
-              value={`${number(reading.humidity)}%`}
-            />
-          </View>
-          <View style={[s.flReadings, compact && s.flReadingsCompact]}>
-            <Reading
-              icon="activity"
-              label="pH đất"
-              value={simulated.soilPh.toFixed(1).replace('.', ',')}
-            />
-            <Reading
-              icon="cloud-rain"
-              label="Lượng mưa"
-              value={`${number(simulated.rainfall)} mm`}
-            />
-          </View>
-          <Text style={s.flStale}>
-            {status.stale
-              ? `Số đo cũ lúc ${measuredAt}, thiết bị đang ngoại tuyến`
-              : `Cập nhật lúc ${measuredAt}`}
-          </Text>
+          {reading && (
+            <View style={[s.flReadings, compact && s.flReadingsCompact]}>
+              <Reading
+                icon="thermometer"
+                label="Nhiệt độ"
+                value={`${number(reading.temperature)}°C`}
+              />
+              <Reading
+                icon="droplet"
+                label="Độ ẩm"
+                value={`${number(reading.humidity)}%`}
+              />
+            </View>
+          )}
+          {hasCompanionSensors && (
+            <View style={[s.flReadings, compact && s.flReadingsCompact]}>
+              {soilPhDev && (
+                <Reading
+                  icon="activity"
+                  label="pH đất"
+                  value={
+                    configured.soilPh !== null
+                      ? configured.soilPh.toFixed(1).replace('.', ',')
+                      : '—'
+                  }
+                />
+              )}
+              {rainDev && (
+                <Reading
+                  icon="cloud-rain"
+                  label="Lượng mưa"
+                  value={configured.rainfall !== null ? `${number(configured.rainfall)} mm` : '—'}
+                />
+              )}
+            </View>
+          )}
+          {!!measuredAt && (
+            <Text style={s.flStale}>
+              {status.stale
+                ? `Số đo cũ lúc ${measuredAt}, thiết bị đang ngoại tuyến`
+                : `Cập nhật lúc ${measuredAt}`}
+            </Text>
+          )}
         </>
       ) : (
         !item.readingFailed && (

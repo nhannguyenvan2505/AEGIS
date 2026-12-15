@@ -10,7 +10,6 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   View,
   type TextInputProps,
 } from 'react-native';
@@ -20,6 +19,7 @@ import { colors } from '../../../constants/theme';
 import { AppHeader } from '../../../components/AppHeader';
 import { PageBackdrop } from '../../../components/PageBackdrop';
 import { Icon, type IconName } from '../../../components/Design';
+import { VietnameseTextInput } from '../../../components/VietnameseTextInput';
 import { s } from '../../../styles/generated/styles';
 
 export { DeleteFarmDialog, DeletePlotDialog, SeasonConfirmDialog } from './FarmDialogs';
@@ -176,7 +176,7 @@ export function FarmField({
   return (
     <View style={s.farmField}>
       <Text style={s.farmFieldLabel}>{label}</Text>
-      <TextInput
+      <VietnameseTextInput
         accessibilityLabel={label.replace(' *', '')}
         accessibilityHint={error || (label.endsWith('*') ? 'Bắt buộc' : undefined)}
         placeholderTextColor={farmColors.muted}

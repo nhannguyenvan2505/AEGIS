@@ -1,6 +1,7 @@
 import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { VietnameseTextInput } from '../../../components/VietnameseTextInput';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 import { authThemes, type AuthVariant } from '../authTheme';
@@ -47,7 +48,7 @@ export function AuthField({
         ]}
       >
         <Icon name={icon} size={19} color={iconColor} />
-        <TextInput
+        <VietnameseTextInput
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={error || hint}
