@@ -30,6 +30,7 @@ from .simulated_rainfall import (
 from .esp32_infection_risk import DISEASES as INFECTION_DISEASES, assess_infection_risk, compare_with_observations
 from .esp32_projection import (
     DEFAULT_HISTORY_HOURS,
+    HORIZON_HOURS,
     last_hours,
     MIN_HISTORY_HOURS,
     assess_projected_disease_risk,
@@ -724,8 +725,9 @@ def query_esp32_projection(config, *, plot_ids, plot_id=None, history_hours=DEFA
     against the readings that follow.
     """
     safe_hours = max(MIN_HISTORY_HOURS, min(int(history_hours), MAX_WINDOW_HOURS))
-    result = assess_projected_disease_risk(
-        _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=safe_hours))
+    hourly = _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=safe_hours)
+    result = assess_projected_disease_risk(hourly)
+    result['observed_hours_72h'] = last_hours(hourly, HORIZON_HOURS)['complete_hours']
     record = projection_record(result) if plot_id else None
     if record is not None:
         save_projection_record(config, plot_id, record)
@@ -734,7 +736,7 @@ def query_esp32_projection(config, *, plot_ids, plot_id=None, history_hours=DEFA
         proj_slots = []
         for item in result['projected_series']:
             sim_mm = simulate_rainfall_mm(plot_id, item['start_at'], item['humidity_pct'])
-            enriched_proj.append(dict(item, simulated_rainfall_mm=sim_mm))
+            enriched_proj.append(dict(item, simulated_rainfall_mm=sim_mm, rainfall_simulated=True))
             proj_slots.append({
                 'start_at': item['start_at'],
                 'status': 'complete',
@@ -776,7 +778,12 @@ def query_esp32_infection_risk(config, *, plot_ids, plot_id=None):
     hourly = _esp32_hourly_window(config, plot_ids=plot_ids, plot_id=plot_id, safe_hours=INFECTION_HISTORY_HOURS)
     projection = assess_projected_disease_risk(last_hours(hourly, DEFAULT_HISTORY_HOURS))
     result = assess_infection_risk(hourly, projection)
+    result['horizon_hours'] = HORIZON_HOURS
+    result['observed_hours_72h'] = last_hours(hourly, HORIZON_HOURS)['complete_hours']
+    result['forecast_window'] = projection.get('forecast_window')
     result['projection_status'] = projection['status']
+    result['projection_reason'] = projection.get('reason')
+    result['projection_message'] = projection.get('message')
     if plot_id:
         record = projection_record(projection)
         if record is not None:

@@ -27,7 +27,8 @@ def enable_mobile_contract(app):
             controlled_experiment_raw_write=bool(current_app.config.get('MOBILE_CONTROLLED_RAW_WRITE', False)),
             mock_automation_process_enabled=bool(runner and runner.enabled),
             image_detection=dict(api_available=True, service_status='not_checked'),
-            forecast=dict(api_available=pilot, source='synthetic', horizon_hours=72,
-                service_status='not_checked', field_validated=False))
+            forecast=dict(api_available=True, source='synthetic' if pilot else 'esp32_infection_risk',
+                esp32_72h_available=True, esp32_source='esp32_infection_risk',
+                horizon_hours=72, service_status='not_checked', field_validated=False))
 
     app.register_blueprint(bp)
