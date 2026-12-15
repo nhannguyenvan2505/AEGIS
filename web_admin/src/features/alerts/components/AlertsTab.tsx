@@ -25,7 +25,7 @@ export function AlertsTab() {
         { name: 'severity', label: 'Mức độ', type: 'select', options: options(SEVERITY) },
         { name: 'status', label: 'Trạng thái', type: 'select', options: options(STATUS) },
       ]} />
-      <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} rowKey={(a) => a.id} empty="Không có cảnh báo nào."
+      <DataTable keepFrame rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} rowKey={(a) => a.id} empty="Không có cảnh báo nào."
         columns={[
           { header: 'Mức độ', cell: (a) => <SeverityBadge value={a.severity} /> },
           { header: 'Cảnh báo', cell: (a) => <><strong>{a.title}</strong><div className="small muted">{a.message}</div></> },

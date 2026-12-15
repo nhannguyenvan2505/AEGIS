@@ -32,7 +32,7 @@ export default function UserListPage() {
           { name: 'role', label: 'Vai trò', type: 'select', options: ['farmer', 'admin'].map((v) => ({ value: v, label: v })) },
           { name: 'status', label: 'Trạng thái', type: 'select', options: [{ value: 'active', label: 'Hoạt động' }, { value: 'inactive', label: 'Vô hiệu hóa' }, { value: 'locked', label: 'Bị khóa' }] },
         ]} />
-        <DataTable rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()}
+        <DataTable keepFrame empty="Không có người dùng nào khớp." rows={query.data?.items} loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()}
           rowKey={(u) => u.id} onRowClick={(u) => navigate(`/users/${u.id}`)}
           columns={[
             { header: 'Email', cell: (u) => <strong>{u.email}</strong> },
