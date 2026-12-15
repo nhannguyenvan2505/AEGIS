@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { router } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import { Icon } from '../../components/Design';
@@ -49,7 +49,10 @@ export function PreviewForecastDetail({
   );
   const season = currentSeason(seasons);
   const isDemo = isDemoForecastPlot(plot.name);
-  const demo = isDemo ? buildDemoForecastSnapshot(plot.id) : null;
+  const demo = useMemo(
+    () => (isDemo ? buildDemoForecastSnapshot(plot.id) : null),
+    [isDemo, plot.id],
+  );
   const infection = useFarmData(
     useCallback(
       async () => (demo ? demo.infectionRisk : guard(fetchEsp32InfectionRisk(token, plot.id))),
