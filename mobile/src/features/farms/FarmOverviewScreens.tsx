@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Icon } from '../../components/Design';
+import { VietnameseTextInput } from '../../components/VietnameseTextInput';
 import { useAuth } from '../../state/AuthContext';
 import { s } from '../../styles/generated/styles';
 import { searchText } from './client';
@@ -92,7 +93,7 @@ export function FarmListScreen() {
         )}
         <View style={s.flSearch}>
           <Icon name="search" size={20} color="#0a7544" />
-          <TextInput
+          <VietnameseTextInput
             accessibilityLabel="Tìm kiếm nông trại"
             placeholder="Tìm nông trại"
             placeholderTextColor={farmColors.muted}

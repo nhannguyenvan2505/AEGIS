@@ -245,14 +245,18 @@ class _FakeSensorSyncCursor:
     def execute(self, sql, params=()):
         norm = ' '.join(sql.split())
         if "FROM iot_devices d JOIN farm_fields f" in norm and "d.sensor_type IN ('soil_ph', 'rainfall')" in norm:
-            self._rows = [dict(d) for d in self.devices]
+            scoped = set(params) if params else None
+            self._rows = [dict(d) for d in self.devices if scoped is None or d['plot_id'] in scoped]
         elif 'AND source NOT IN' in norm:
             self._rows = []
         elif 'SELECT humidity FROM esp32_telemetry_readings' in norm:
             self._rows = [{'humidity': 88.0}]
-        elif 'SELECT 1 x FROM iot_sensor_readings WHERE device_uid=%s AND metric=%s LIMIT 1' in norm:
-            uid, metric = params
-            has = any(k[0] == uid and k[1] == metric for k in self.sensor_readings)
+        elif 'SELECT 1 x FROM iot_sensor_readings WHERE device_uid=%s AND plot_id=%s AND metric=%s LIMIT 1' in norm:
+            uid, plot_id, metric = params
+            has = any(
+                k[0] == uid and k[1] == metric and v['plot_id'] == plot_id
+                for k, v in self.sensor_readings.items()
+            )
             self._rows = [{'x': 1}] if has else []
         elif 'INSERT INTO iot_sensor_readings' in norm:
             if "'soil_ph'" in norm:
@@ -281,20 +285,29 @@ class _FakeSensorSyncCursor:
                     d['last_seen_at'] = now_utc
             self._rows = []
         elif 'TIMESTAMPDIFF(SECOND, d.last_seen_at, UTC_TIMESTAMP()) age_seconds' in norm:
+            scoped = set(params) if params else None
             out = []
             for d in self.devices:
+                if scoped is not None and d['plot_id'] not in scoped:
+                    continue
                 row = dict(d, id=d['external_id'])
                 row['age_seconds'] = 0 if d['last_seen_at'] is not None else None
                 out.append(row)
             self._rows = out
         elif 'SELECT value, observed_at, source FROM iot_sensor_readings' in norm:
-            uid, metric = params
-            matching = [v for (u, m, _), v in self.sensor_readings.items() if u == uid and m == metric]
+            uid, plot_id, metric = params
+            matching = [
+                v for (u, m, _), v in self.sensor_readings.items()
+                if u == uid and m == metric and v['plot_id'] == plot_id
+            ]
             matching.sort(key=lambda r: r['observed_at'], reverse=True)
             self._rows = [matching[0]] if matching else []
         elif 'SELECT SUM(value) total FROM iot_sensor_readings' in norm:
-            (uid,) = params
-            total = sum(v['value'] for (u, m, _), v in self.sensor_readings.items() if u == uid and m == 'rainfall')
+            uid, plot_id = params
+            total = sum(
+                v['value'] for (u, m, _), v in self.sensor_readings.items()
+                if u == uid and m == 'rainfall' and v['plot_id'] == plot_id
+            )
             self._rows = [{'total': total}]
         else:
             self._rows = []
@@ -334,6 +347,16 @@ class CompanionSimulatedDevicesTests(unittest.TestCase):
         self.assertTrue(by_type['rainfall']['online'])
         self.assertTrue(by_type['rainfall']['is_simulated'])
         self.assertIsNotNone(by_type['rainfall']['last_value'])
+
+        # Plot without configured soil_ph / rainfall devices must not receive another plot's devices
+        other_synced = sync_simulated_plot_sensors(
+            cur,
+            plot_ids=['plot-unconfigured-2'],
+            humidity_pct=90.0,
+            observed_at='2026-12-14T18:30:00Z',
+        )
+        self.assertEqual(other_synced, {})
+        self.assertEqual(query_plot_sensor_devices(cur, plot_ids=['plot-unconfigured-2']), [])
 
 
 if __name__ == '__main__':

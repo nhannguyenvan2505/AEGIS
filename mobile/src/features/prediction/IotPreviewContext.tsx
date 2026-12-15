@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '../../state/AuthContext';
 import { useDemo } from '../../state/DemoContext';
+import { resolveConfiguredPlotSensors } from '../dashboard/simulatedSensors';
 import type { ForecastSource } from './client';
 import { fieldReadings, forecastNumber } from './forecastFields';
 import {
@@ -109,20 +110,15 @@ export function usePlotIot(plotId?: string, source: ForecastSource | null = null
 
   const liveData =
     liveResponse && plotId && liveResponse.plotId === plotId ? liveResponse.data : null;
-  const sensorDevices = liveData?.sensor_devices ?? [];
-  const soilPhDev = sensorDevices.find(
-    d => d.sensor_type === 'soil_ph' && (!plotId || d.plot_id === plotId),
-  );
-  const rainDev = sensorDevices.find(
-    d => d.sensor_type === 'rainfall' && (!plotId || d.plot_id === plotId),
-  );
+  const configured = resolveConfiguredPlotSensors(plotId, liveData?.sensor_devices);
+  const sensorDevices = configured.devices;
   const liveItem = liveData?.item ?? null;
   if (liveItem && liveData) {
     const readings: IotReadings = {
       temperature: liveItem.temperature,
       humidity: liveItem.humidity,
-      soilPh: soilPhDev?.last_value ?? null,
-      rainfall: rainDev?.last_value ?? null,
+      soilPh: configured.soilPh,
+      rainfall: configured.rainfall,
       observedAt: liveItem.observed_at,
     };
     const liveIot: LiveIotMeta = {
@@ -142,8 +138,8 @@ export function usePlotIot(plotId?: string, source: ForecastSource | null = null
   return {
     readings: {
       ...baseReadings,
-      soilPh: soilPhDev?.last_value ?? baseReadings.soilPh,
-      rainfall: rainDev?.last_value ?? baseReadings.rainfall,
+      soilPh: configured.soilPh,
+      rainfall: configured.rainfall,
     },
     forecast: undefined,
     refresh,

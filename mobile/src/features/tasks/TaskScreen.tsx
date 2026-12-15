@@ -7,12 +7,12 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { Icon } from '../../components/Design';
 import { Screen } from '../../components/Screen';
 import { Button, Card } from '../../components/UI';
+import { VietnameseTextInput } from '../../components/VietnameseTextInput';
 import { colors } from '../../constants/theme';
 import { ApiError } from '../../services/api';
 import { useAuth } from '../../state/AuthContext';
@@ -119,7 +119,7 @@ export function TaskScreen({ token }: { token: string }) {
   return (
     <Screen title="Nhiệm vụ" form showBadge={false} scrollRef={scroll}>
       <Card title={editing ? 'Sửa nhiệm vụ' : 'Thêm nhiệm vụ'}>
-        <TextInput
+        <VietnameseTextInput
           accessibilityLabel="Mô tả nhiệm vụ"
           placeholder="Ví dụ: Kiểm tra lá lúa ở ruộng số 1"
           placeholderTextColor={colors.textSecondary}

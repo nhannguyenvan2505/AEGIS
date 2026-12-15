@@ -1,6 +1,7 @@
 import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
+import { VietnameseTextInput } from '../../../components/VietnameseTextInput';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
 
@@ -36,7 +37,7 @@ export function LoginField({
       <View
         style={[s.loginInputRow, focused && s.loginInputFocused, !!error && s.loginInputInvalid]}
       >
-        <TextInput
+        <VietnameseTextInput
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={error}

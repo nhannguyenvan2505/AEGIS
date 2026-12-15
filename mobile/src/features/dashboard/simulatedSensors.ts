@@ -1,7 +1,35 @@
+import type { PlotSensorDevice } from '../prediction/iotClient';
+
 // pH đất và lượng mưa: ESP32 chỉ đo nhiệt độ và độ ẩm, nên hai số này là SỐ MÔ PHỎNG
-// (theo yêu cầu họp mentor 06/12/2026). Mỗi ruộng có một chuỗi ngẫu nhiên trôi nhẹ, trong khoảng hợp lý
-// cho ruộng lúa. Không gửi lên API và không dùng làm đầu vào dự báo.
+// chỉ hiển thị khi quản trị viên đã cấu hình thiết bị `soil_ph` / `rainfall` cho đúng ruộng đó.
 export type SimulatedSoilRain = { soilPh: number; rainfall: number };
+
+export type ConfiguredPlotSensors = {
+  devices: PlotSensorDevice[];
+  soilPhDevice?: PlotSensorDevice;
+  rainfallDevice?: PlotSensorDevice;
+  soilPh: number | null;
+  rainfall: number | null;
+};
+
+export function resolveConfiguredPlotSensors(
+  plotId: string | undefined,
+  sensorDevices: PlotSensorDevice[] | undefined,
+): ConfiguredPlotSensors {
+  if (!plotId || !sensorDevices?.length) {
+    return { devices: [], soilPh: null, rainfall: null };
+  }
+  const devices = sensorDevices.filter(d => d.plot_id === plotId && d.status !== 'inactive');
+  const soilPhDevice = devices.find(d => d.sensor_type === 'soil_ph');
+  const rainfallDevice = devices.find(d => d.sensor_type === 'rainfall');
+  return {
+    devices,
+    soilPhDevice,
+    rainfallDevice,
+    soilPh: soilPhDevice?.last_value ?? null,
+    rainfall: rainfallDevice?.last_value ?? null,
+  };
+}
 
 export const SOIL_PH_RANGE = { min: 5.5, max: 7.0 } as const;
 export const RAINFALL_RANGE = { min: 0, max: 15 } as const;

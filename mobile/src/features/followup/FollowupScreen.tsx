@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, Text, TextInput, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 import { uuid } from 'expo-modules-core';
 import { Stack } from 'expo-router';
 import { Screen } from '../../components/Screen';
 import { Button, Card } from '../../components/UI';
+import { VietnameseTextInput } from '../../components/VietnameseTextInput';
 import { useAuth } from '../../state/AuthContext';
 import { s } from '../../styles/generated/styles';
 import { eligibleObservation, projection, type Page, type State, type Version } from './client';
@@ -256,7 +257,7 @@ export function FollowupScreen({ token }: { token: string }) {
                       ? 'Có thể chuẩn bị'
                       : p.actions.check.disabled_reasons.join(', ')}
                   </Text>
-                  <TextInput
+                  <VietnameseTextInput
                     accessibilityLabel="Lý do thao tác"
                     placeholder="Nhập lý do thao tác"
                     multiline

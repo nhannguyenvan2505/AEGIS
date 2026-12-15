@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../../../components/Design';
 import { s } from '../../../styles/generated/styles';
 import { keepSize } from '../../../styles/scale';
-import { simulatedSensors } from '../../dashboard/simulatedSensors';
+import { resolveConfiguredPlotSensors } from '../../dashboard/simulatedSensors';
 import { fieldLooks, fieldStatus } from '../../farms/fieldStatus';
 import { buildDemoForecastSnapshot, isDemoForecastPlot } from '../demoForecast72h';
 import { forecastNumber, type ForecastField } from '../forecastFields';
@@ -80,35 +80,31 @@ export function ForecastFieldCard({
   const stamp = measured
     ? `${measured.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ngày ${measured.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`
     : '';
-  // pH đất và lượng mưa: ưu tiên số đo từ thiết bị đăng ký trên Web Admin, dự phòng simulatedSensors.
-  const fallbackSim = reading ? simulatedSensors.get(plot.id, reading.observed_at) : null;
-  const soilPhDev = data?.sensorDevices?.find(
-    d => d.sensor_type === 'soil_ph' && d.plot_id === plot.id,
-  );
-  const rainDev = data?.sensorDevices?.find(
-    d => d.sensor_type === 'rainfall' && d.plot_id === plot.id,
-  );
-  const simulated =
-    fallbackSim || soilPhDev?.last_value != null || rainDev?.last_value != null
-      ? {
-          soilPh: soilPhDev?.last_value ?? fallbackSim?.soilPh ?? 6.2,
-          rainfall: rainDev?.last_value ?? fallbackSim?.rainfall ?? 0,
-        }
-      : null;
+  const configured = resolveConfiguredPlotSensors(plot.id, effectiveData?.sensorDevices);
   const values = [
     {
       metric: 'temperature' as const,
       value: reading ? `${forecastNumber(reading.temperature)}°C` : '—',
     },
     { metric: 'humidity' as const, value: reading ? `${forecastNumber(reading.humidity)}%` : '—' },
-    {
-      metric: 'soilPh' as const,
-      value: simulated ? simulated.soilPh.toFixed(1).replace('.', ',') : '—',
-    },
-    {
-      metric: 'rainfall' as const,
-      value: simulated ? `${forecastNumber(simulated.rainfall)} mm` : '—',
-    },
+    ...(configured.soilPhDevice
+      ? [
+          {
+            metric: 'soilPh' as const,
+            value:
+              configured.soilPh !== null ? configured.soilPh.toFixed(1).replace('.', ',') : '—',
+          },
+        ]
+      : []),
+    ...(configured.rainfallDevice
+      ? [
+          {
+            metric: 'rainfall' as const,
+            value:
+              configured.rainfall !== null ? `${forecastNumber(configured.rainfall)} mm` : '—',
+          },
+        ]
+      : []),
   ];
   return (
     <Pressable

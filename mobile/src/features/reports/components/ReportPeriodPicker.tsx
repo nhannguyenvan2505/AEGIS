@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Icon } from '../../../components/Design';
+import { VietnameseTextInput } from '../../../components/VietnameseTextInput';
 import { s } from '../../../styles/generated/styles';
 import { ProfileButton, ProfileNotice, profileColors } from '../../profile/components/ProfileUI';
 import {
@@ -59,7 +60,8 @@ export function ReportPeriodPicker({
         <Text style={s.profileFieldLabel}>Từ ngày</Text>
         <View style={s.profileInputRow}>
           <Icon name="calendar" size={18} color={profileColors.muted} />
-          <TextInput
+          <VietnameseTextInput
+            controlled
             testID="report-period-start"
             accessibilityLabel="Ngày bắt đầu"
             value={start}
@@ -78,7 +80,8 @@ export function ReportPeriodPicker({
         <Text style={s.profileFieldLabel}>Đến ngày</Text>
         <View style={s.profileInputRow}>
           <Icon name="calendar" size={18} color={profileColors.muted} />
-          <TextInput
+          <VietnameseTextInput
+            controlled
             testID="report-period-end"
             accessibilityLabel="Ngày kết thúc"
             value={end}

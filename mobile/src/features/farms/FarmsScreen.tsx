@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import type { Plot } from '../../types/domain';
 import { Button, Card } from '../../components/UI';
+import { VietnameseTextInput } from '../../components/VietnameseTextInput';
 import { s } from '../../styles/generated/styles';
 export function FarmsScreen({
   plots,
@@ -80,7 +81,7 @@ export function FarmsScreen({
       ))}
       <View style={s.card}>
         <Text style={s.heading}>{editing ? 'Chỉnh sửa ruộng' : 'Thêm ruộng mới'}</Text>
-        <TextInput
+        <VietnameseTextInput
           accessibilityLabel="Tên ruộng"
           placeholder="Tên ruộng"
           style={s.input}
@@ -90,7 +91,7 @@ export function FarmsScreen({
           autoCapitalize="none"
           maxLength={80}
         />
-        <TextInput
+        <VietnameseTextInput
           accessibilityLabel="Diện tích ha"
           placeholder="Diện tích (ha)"
           keyboardType="decimal-pad"

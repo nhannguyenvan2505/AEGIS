@@ -422,7 +422,6 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
             device_id = device['device_id'] if device else None
             if plot_id:
                 obs_dt = _parse_utc(normalized['observed_at'])
-                hour_dt = _floor_hour(obs_dt).replace(tzinfo=None)
                 synced_sensors = sync_simulated_plot_sensors(
                     cur,
                     plot_ids=[plot_id],
@@ -441,15 +440,6 @@ def save_esp32_reading(config, payload, *, topic='', source='esp32_mqtt',
                     rain_info = synced_sensors[(plot_id, 'rainfall')]
                     normalized['rainfall'] = rain_info['value']
                     normalized['rainfall_simulated'] = rain_info['is_simulated']
-                else:
-                    sim_rain = simulate_rainfall_mm(plot_id, normalized['observed_at'], normalized['humidity'])
-                    normalized['rainfall'] = sim_rain
-                    normalized['rainfall_simulated'] = True
-                    cur.execute('''INSERT INTO iot_sensor_readings
-                                   (device_uid, plot_id, metric, value, topic, source, observed_at, created_at)
-                                   VALUES (%s,%s,'rainfall',%s,%s,'simulated_from_rh',%s,UTC_TIMESTAMP(6))
-                                   ON DUPLICATE KEY UPDATE value=VALUES(value)''',
-                                (normalized['device_uid'], plot_id, sim_rain, topic[:200], hour_dt))
             if device is None or device['status'] != 'maintenance':
                 # Listed before the reading's own warnings, so those stay on top.
                 raise_reconnect_alerts(cur, plot_id=plot_id, device_id=device_id,
@@ -627,7 +617,11 @@ def query_esp32_telemetry(config, *, plot_ids, plot_id=None, device_uid=None, li
     sensor_devices = []
     with _db_cursor(config) as (cur, is_mysql):
         if is_mysql:
-            target_plots = [plot_id] if plot_id else (plot_ids if plot_ids and len(plot_ids) <= _PER_PLOT_LIMIT else None)
+            target_plots = (
+                [plot_id]
+                if plot_id
+                else (plot_ids if not device_uid and plot_ids and len(plot_ids) <= _PER_PLOT_LIMIT else None)
+            )
             if target_plots is not None:
                 sync_simulated_plot_sensors(cur, plot_ids=target_plots)
                 sensor_devices = query_plot_sensor_devices(cur, plot_ids=target_plots)

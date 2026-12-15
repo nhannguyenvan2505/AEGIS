@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,10 +21,9 @@ import { HomeRisk } from './components/HomeRisk';
 import { HomeSensors } from './components/HomeSensors';
 import { HomeStatusHero, type HomeStatus } from './components/HomeStatusHero';
 import { HomeSheet, homeColors as colors } from './components/HomeUI';
-import { simulatedSensors } from './simulatedSensors';
+import { resolveConfiguredPlotSensors } from './simulatedSensors';
 import { cachedHomePlot, claimFarmRestore, readHomePlot, saveHomePlot } from './homePlotStorage';
 
-const sensorLabels = ['Nhiệt độ', 'Độ ẩm không khí', 'pH đất', 'Lượng mưa'];
 // The API has no device presence flag, so a recent reading is what counts as online.
 const ONLINE_WINDOW_MS = 30 * 1000;
 
@@ -102,14 +101,19 @@ function DashboardHome() {
           : 'Chào buổi tối';
   const firstName = (session && profile.fullName.split(' ').filter(Boolean).at(-1)) || 'bạn';
   const shortDate = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-  // pH đất và lượng mưa: số mô phỏng (ESP32 không đo hai đại lượng này). Giao diện không gắn nhãn theo yêu cầu của
-  // nhóm; người thuyết trình tự báo cáo với hội đồng.
   const plotId = plot?.id;
-  const observedAt = readings.observedAt;
-  const simulated = useMemo(
-    () => (plotId ? simulatedSensors.get(plotId, observedAt ?? 'none') : null),
-    [plotId, observedAt],
-  );
+  const configuredSensors = resolveConfiguredPlotSensors(plotId, sensorDevices);
+  const plotSensorDevices = configuredSensors.devices;
+  const sheetRows = [
+    { label: 'Nhiệt độ', value: readings.temperature, unit: '°C' },
+    { label: 'Độ ẩm không khí', value: readings.humidity, unit: '%' },
+    ...(configuredSensors.soilPhDevice
+      ? [{ label: 'pH đất', value: configuredSensors.soilPh, unit: ' pH' }]
+      : []),
+    ...(configuredSensors.rainfallDevice
+      ? [{ label: 'Lượng mưa', value: configuredSensors.rainfall, unit: ' mm' }]
+      : []),
+  ];
   const measured = readings.observedAt ? new Date(readings.observedAt) : null;
   const stamp = measured
     ? `${measured.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · ${measured.toLocaleDateString('vi-VN')}`
@@ -237,13 +241,13 @@ function DashboardHome() {
             onOpenForecast={openForecast}
           />
           <HomeSensors
+            plotId={plotId}
             temperature={readings.temperature}
             humidity={readings.humidity}
             history={liveIot?.history ?? []}
             online={online}
             connection={connection}
-            simulated={simulated}
-            sensorDevices={sensorDevices}
+            sensorDevices={plotSensorDevices}
             onPress={() => setSheet('sensors')}
           />
           <HomeRisk token={session?.access_token} plotId={plot?.id} />
@@ -293,8 +297,8 @@ function DashboardHome() {
           </View>
           {!!highRisk && <Text style={s.homeSensorAdvice}>{highRisk.message}</Text>}
           <Text style={s.homePlotChoiceTitle}>{plot?.name ?? 'Ruộng đang xem'}</Text>
-          {sensorDevices.length > 0
-            ? [...sensorDevices].reverse().map(d => (
+          {plotSensorDevices.length > 0
+            ? [...plotSensorDevices].reverse().map(d => (
                 <Text key={d.id} style={s.homeUpdated}>
                   {d.device_name || d.device_code} ({d.device_code}) ·{' '}
                   {d.status === 'maintenance'
@@ -305,23 +309,14 @@ function DashboardHome() {
                 </Text>
               ))
             : !!liveIot && <Text style={s.homeUpdated}>Thiết bị ESP32 · {liveIot.deviceUid}</Text>}
-          {sensorLabels.map((label, index) => {
-            const value = [
-              readings.temperature,
-              readings.humidity,
-              readings.soilPh ?? simulated?.soilPh ?? null,
-              readings.rainfall ?? simulated?.rainfall ?? null,
-            ][index];
-            const unit = ['°C', '%', ' pH', ' mm'][index];
-            return (
-              <View key={label} style={s.homeSensorRow}>
-                <Text style={s.homeSensorName}>{label}</Text>
-                <Text style={s.homeSensorStatus}>
-                  {value !== null ? `${forecastNumber(value)}${unit}` : '—'}
-                </Text>
-              </View>
-            );
-          })}
+          {sheetRows.map(({ label, value, unit }) => (
+            <View key={label} style={s.homeSensorRow}>
+              <Text style={s.homeSensorName}>{label}</Text>
+              <Text style={s.homeSensorStatus}>
+                {value !== null ? `${forecastNumber(value)}${unit}` : '—'}
+              </Text>
+            </View>
+          ))}
           <Text style={s.homeUpdated}>Cập nhật {stamp}</Text>
           <Pressable
             accessibilityRole="button"
